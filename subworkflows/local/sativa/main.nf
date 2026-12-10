@@ -70,6 +70,10 @@ workflow SATIVA {
         .map { meta, taxonomy, alignment -> [ meta, alignment, taxonomy, taxcode ] }
         .join(TAXONOMY2PHYLOGENY.out.tree)
         .join(TAXONOMY2PHYLOGENY.out.model)
+        // The memory of the sativa-epang steps follows from the reference; conf/modules.config requests it.
+        .map { meta, alignment, taxonomy, taxcode_item, reftree, refmodel ->
+            [ meta + [ epang_memory: epangMemory(alignment, refmodel) ], alignment, taxonomy, taxcode_item, reftree, refmodel ]
+        }
     // ch_reference_input: [ meta, alignment, taxonomy, taxcode, reftree, refmodel ]
 
     SATIVAEPANG_REFERENCE(
@@ -131,6 +135,27 @@ workflow SATIVA {
     )
 
     emit:
-    mislabels = SATIVAEPANG_MISREPORT.out.mislabels // [ meta, tsv ]  putative mislabels, ranked
-    summary   = SATIVAEPANG_MISREPORT.out.summary   // [ meta, txt ]  run statistics
+    // epang_memory is only for this subworkflow's own steps: the outputs carry the input meta.
+    mislabels = SATIVAEPANG_MISREPORT.out.mislabels.map { meta, tsv -> [ meta - meta.subMap('epang_memory'), tsv ] } // [ meta, tsv ]  putative mislabels, ranked
+    summary   = SATIVAEPANG_MISREPORT.out.summary.map   { meta, txt -> [ meta - meta.subMap('epang_memory'), txt ] } // [ meta, txt ]  run statistics
+}
+
+// ─── Memory ───────────────────────────────────────────────────────────────────
+
+// Peak memory of one EPA-ng run on this reference, which sizes the sativa-epang steps.
+// EPA-ng 0.3.8 allocates, for each of the 2n - 3 branches of the tree:
+//   54 B per alignment column and rate category: the likelihood vectors and their scalers
+//   128 B per alignment column:                  the preplacement lookup table
+//   48 B per query in a chunk:                   preplacement buffers, for chunks of 1000 queries
+// This is within 3% of the peaks measured from 16,000 to 100,000 GTDB 16S sequences, and
+// independent of the number of queries and threads (nf-core/taxmarker#137). The 25% on top
+// leaves room for sativa-epang itself.
+def epangMemory(alignment, model) {
+    def branches   = Math.max(2 * alignment.countFasta() - 3, 1)
+    def columns    = alignment.splitFasta(record: [seqString: true], limit: 1)[0].seqString.length()
+    // +G4 or +R10, as RAxML-NG writes them; +G alone has 4 categories.
+    def rates      = model.text =~ /\+([GR])(\d*)/
+    def categories = rates.find() ? (rates.group(2) ? rates.group(2) as Integer : 4) : 1
+    def bytes      = branches * (54L * columns * categories + 128L * columns + 48L * 1000) * 1.25
+    return new nextflow.util.MemoryUnit(bytes as long)
 }

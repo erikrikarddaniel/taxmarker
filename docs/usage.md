@@ -302,7 +302,31 @@ Specify the path to a specific config file (this is a core Nextflow command). Se
 
 Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time. For most of the pipeline steps, if the job exits with any of the error codes specified [here](https://github.com/nf-core/rnaseq/blob/4c27ef5610c87db00c3c5a3eed10b1d161abf575/conf/base.config#L18) it will automatically be resubmitted with a higher resources request (2 x original). If it still fails after that then the pipeline execution is stopped, once the tasks that are already running have finished.
 
-The `sativa-epang` steps (`SATIVAEPANG_*`) are resubmitted twice, with 2 x and then 3 x the original request, because their memory grows with the number of tips of the reference tree.
+The `sativa-epang` steps that run EPA-ng (`SATIVAEPANG_REFERENCE`, `SATIVAEPANG_LOOPLACE` and `SATIVAEPANG_LOOSCORE`) request memory from the size of the reference.
+One EPA-ng run peaks at about
+
+```
+(2n - 3) x (54 x S x K + 128 x S + 48 x 1000) bytes
+```
+
+where `n` is the number of reference sequences, `S` the number of alignment columns and `K` the number of rate categories of the reference model (4 for `+G4`, 10 for `+R10`).
+The terms are the likelihood vectors of the tree, a lookup table, and buffers for a chunk of 1000 queries, all per branch.
+The pipeline requests 25% more than this, and at least 6 GB.
+`SATIVAEPANG_LOOPLACE` runs up to four EPA-ng at once, so it requests that many times as much; `--folds_per_job` lowers this when it gives each job fewer than four folds.
+For example, 100,000 16S sequences of 1,533 columns under `GTR+G` request about 134 GB for `SATIVAEPANG_REFERENCE` and 536 GB for `SATIVAEPANG_LOOPLACE`, and half of that at 50,000 sequences.
+An alignment of a shorter marker, such as ITS, needs proportionally less.
+To place one fold at a time instead, which needs a quarter of the memory and took 1.5 times as long at 16,000 sequences, pass `-fold-jobs 1` to `SATIVAEPANG_LOOPLACE`:
+
+```groovy
+process {
+    withName: 'SATIVAEPANG_LOOPLACE' {
+        ext.args = { (meta.nshards > 1 ? "-folds ${meta.shard} " : '') + '-fold-jobs 1' }
+        memory   = { [meta.epang_memory ?: 6.GB, 6.GB].max() * task.attempt }
+    }
+}
+```
+
+These steps are resubmitted twice, with 2 x and then 3 x the original request, in case the estimate is short.
 A setting for all processes, such as `process.maxRetries`, does not change them, as their value is set by process name.
 Change it with `withName: 'SATIVAEPANG_.*' { maxRetries = N }` in your configuration.
 

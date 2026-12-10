@@ -1,0 +1,67 @@
+nextflow_function {
+
+    name "Test Function epangMemory"
+    script "../main.nf"
+    function "epangMemory"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "taxmarker"
+    tag "subworkflows/sativa"
+
+    // A reference of n sequences and S columns, under a model as RAxML-NG writes it.
+    def reference = { int n, int columns, String model ->
+        """
+        def dir = java.nio.file.Files.createTempDirectory('epang').toFile()
+        def aln = new File(dir, 'aln.fasta')
+        aln.text = (1..${n}).collect { i -> '>s' + i + '\\n' + 'A' * ${columns} + '\\n' }.join()
+        def model = new File(dir, 'model.txt')
+        model.text = '${model}\\n'
+        input[0] = file(aln.path)
+        input[1] = file(model.path)
+        """
+    }
+
+    test("GTR+G4 counts four rate categories") {
+        when {
+            function {
+                """
+                ${reference(1000, 1500, 'GTR{1/2/1/1/4/1}+FU{0.25/0.25/0.25/0.25}+G4m{0.5}, noname = 1-1500')}
+                """
+            }
+        }
+        then {
+            // 1997 branches x (54 x 1500 x 4 + 128 x 1500 + 48 x 1000) B, plus 25%.
+            assert function.success
+            assert function.result.bytes == (1997L * (54 * 1500 * 4 + 128 * 1500 + 48000) * 1.25) as long
+        }
+    }
+
+    test("GTR+FO+I+R10 counts ten rate categories") {
+        when {
+            function {
+                """
+                ${reference(1000, 1500, 'GTR+FO+I+R10{0.1/0.2/0.3/0.4/0.5/0.6/0.7/0.8/0.9/1}, noname = 1-1500')}
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.bytes == (1997L * (54 * 1500 * 10 + 128 * 1500 + 48000) * 1.25) as long
+        }
+    }
+
+    test("A model without rate heterogeneity counts one category") {
+        when {
+            function {
+                """
+                ${reference(10, 300, 'JC, noname = 1-300')}
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.bytes == (17L * (54 * 300 + 128 * 300 + 48000) * 1.25) as long
+        }
+    }
+}
