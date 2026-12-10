@@ -19,19 +19,19 @@
                     "raxmlng": "2.0.3"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -48,7 +48,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-11T10:48:36.465714",
+        "timestamp": "2026-12-14T13:10:07.30556943",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -80,19 +80,19 @@
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -109,7 +109,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-11T10:51:41.391238",
+        "timestamp": "2026-12-14T13:11:44.7503346",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -141,19 +141,19 @@
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -170,7 +170,7 @@
                 }
             }
         ],
-        "timestamp": "2026-12-11T10:50:05.166048",
+        "timestamp": "2026-12-14T13:10:55.160268179",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
