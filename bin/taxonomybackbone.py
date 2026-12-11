@@ -16,14 +16,14 @@ Inputs and outputs:
   --warnings     one line per warning
 
 Decisions (column `decision` of the genus table):
-  kept       the backbone places the genus in the family the input gives (or the input's
-             family is a placeholder, so there is nothing to compare)
+  kept       the backbone places the genus in the family the input gives (or either the
+             input's or the backbone's family is missing, so there is nothing to compare)
   corrected  the backbone's single, accepted usage of the genus in the declared kingdom is
              in another family, and that family occurs in the input: the ranks down to the
              family are replaced by the input's most common lineage of that family
   review     the family differs but a correction is not safe: no declared kingdom, several
-             living usages, a usage that is not accepted, no family in the backbone, or a
-             backbone family the input does not use
+             living usages, a usage that is not accepted, or a backbone family the input
+             does not use
   not_found  no genus of that name in the backbone, or only in other kingdoms
   skipped    not checked: GTDB input, placeholder genus, prokaryote, unknown genus rank,
              failed request, or coverage below --min-coverage
@@ -460,6 +460,10 @@ def judge(genus, kingdom, family, order, results):
         return 'kept', 'input family is a placeholder or missing; not compared', chosen
     if found and found.lower() == family.lower():
         return 'kept', 'family agrees' + syn + (f'; {note}' if note else ''), chosen
+    if not found and not note:
+        # CoL leaves many fungal genera without a family (incertae sedis): nothing
+        # contradicts the input, the same as when the input's family is a placeholder.
+        return 'kept', 'backbone gives no family; not compared' + syn, chosen
     reason = f'input family {family}, backbone {found or "none"}'
     if not kingdom:
         return 'review', reason + '; no declared kingdom', chosen
@@ -494,7 +498,7 @@ def main(argv=None):
     p.add_argument('--col-release', default=DEFAULT_RELEASE, help='ChecklistBank dataset key of the CoL release')
     p.add_argument('--col-api', default=COL_API)
     p.add_argument('--cache', help='directory of raw CoL JSON responses, read before and written after each call')
-    p.add_argument('--min-coverage', type=float, default=0.5,
+    p.add_argument('--min-coverage', type=float, default=0.8,
                    help='skip the check when fewer than this share of the checked genera is found')
     p.add_argument('--kingdom', help='CoL kingdom of every genus, when the lineages do not declare one')
     p.add_argument('--ranks', help='comma-separated rank names of unprefixed lineages, e.g. kingdom,phylum,class,order,family,genus,species')

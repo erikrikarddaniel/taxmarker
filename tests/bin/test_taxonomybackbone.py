@@ -122,7 +122,7 @@ check('--backbone none leaves the taxonomy unchanged', code == 0 and out == ROWS
 
 
 print('\nNot found, coverage')
-code, out, t, *_ = run([('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')] + ROWS[:1])
+code, out, t, *_ = run([('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')] + ROWS[:1], 'col', '--min-coverage', '0')
 check('a genus the backbone does not know is not_found', t['Xyzzyella'][0]['decision'] == 'not_found')
 LOW = [('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella'), ROWS[2]]
 code, out, t, warn, _ = run(LOW, 'col', '--min-coverage', '0.9')
@@ -192,7 +192,7 @@ check('table mode: the same decisions as the CoL mode, offline',
 check('table mode: the release column names the table', t['Abarema'][0]['release'] == 'table.tsv')
 check('table mode: the corrected lineage is the same',
       dict(out)['L1'] == f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis')
-code, out, t, *_ = run([('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')] + ROWS[:1], str(written))
+code, out, t, *_ = run([('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')] + ROWS[:1], str(written), '--min-coverage', '0')
 check('table mode: a genus missing from the table is not_found', t['Xyzzyella'][0]['decision'] == 'not_found')
 shutil.rmtree(tmp)
 
