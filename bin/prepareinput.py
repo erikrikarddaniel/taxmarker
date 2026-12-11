@@ -5,7 +5,7 @@ import re
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
-from taxmarker_common import sanitize
+from taxmarker_common import rank_name, sanitize
 
 taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, aligned_out, unresolved_pattern = sys.argv[1:8]
 try:
@@ -44,11 +44,6 @@ def embedded_taxonomy(record):
     # A trailing `[key=value]` block (locus_tag, contig_len, ...) is dropped: it varies per record and would give same-taxon records different taxonomies.
     text = record.description[len(record.id):].strip()
     return text.split(' [', 1)[0]
-
-RANK_PREFIX = re.compile('^[A-Za-z]{1,3}__')
-
-def rank_name(rank):
-    return RANK_PREFIX.sub('', rank.strip(), count=1)
 
 # SATIVA reads a trailing placeholder or empty rank as a real taxon name, so every
 # lineage must end at its last named rank. A rank matching the pattern is never the

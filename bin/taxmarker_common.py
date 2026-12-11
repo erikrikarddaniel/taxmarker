@@ -15,3 +15,17 @@ def sanitize(name):
 # Alignment gap and missing-data characters. IUPAC ambiguity codes such as N count as
 # sequence: they are an uncertain base call, not an absent one.
 GAP_CHARS = '-.?'
+
+
+# A rank may carry a prefix of one to three letters and two underscores (UNITE's `k__`,
+# GTDB's `d__`); the name is what follows it.
+RANK_PREFIX = re.compile('^[A-Za-z]{1,3}__')
+
+
+def rank_name(rank):
+    return RANK_PREFIX.sub('', rank.strip(), count=1)
+
+
+# Columns of the taxonomic backbone genus table that TAXONOMYBACKBONE_BUILD writes and
+# TAXONOMYBACKBONE reads: one row per usage of a genus name, so a homonym has several.
+BACKBONE_COLUMNS = ('genus', 'kingdom', 'status', 'accepted_name', 'classification', 'id')
