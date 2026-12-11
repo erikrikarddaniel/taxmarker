@@ -164,6 +164,8 @@ workflow TAXMARKER {
             }
         }
         ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
+    } else if (taxonomy_backbone != 'none') {
+        log.info("Taxonomy backbone check skipped: with --upstream 'GTDB', the GTDB taxonomy is its own backbone.")
     }
     def ch_checked = ch_taxonomy_checked.join(PREPAREINPUT.out.sequences)
     def ch_aligned = PREPAREINPUT.out.aligned.map { meta, aligned -> [ meta, aligned == 'true' ] }
