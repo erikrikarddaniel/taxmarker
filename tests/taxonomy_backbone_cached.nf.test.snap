@@ -1,0 +1,25 @@
+{
+    "--taxonomy_backbone col: the release built by an earlier run is reused, nothing downloaded": {
+        "content": [
+            {
+                "PREPAREINPUT": {
+                    "biopython": 1.84,
+                    "python": "3.12.12"
+                },
+                "TAXONOMYBACKBONE_CHECK": {
+                    "python": "3.12.12"
+                },
+                "Workflow": {
+                    "nf-core/taxmarker": "v1.2.0dev"
+                }
+            },
+            "user-alignment.backbone.tax:md5,f5611c9fd1c4e2b18c9964c1279c6e40",
+            "user-alignment.backbone_decisions.tsv:md5,6ca429c5de621e22dd430a8bd66c040a"
+        ],
+        "timestamp": "2026-12-11T16:06:23.983619",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

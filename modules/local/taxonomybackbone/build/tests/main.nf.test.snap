@@ -1,0 +1,64 @@
+{
+    "TextTree archive": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "col_mini"
+                    },
+                    "col_mini.genera.tsv.gz:md5,09e06df8061ab1c648977926f23caa73",
+                    "col_mini.info.tsv:md5,c289e9563123a221e3847a69a3d9aee3"
+                ]
+            ],
+            [
+                "versions.yml:md5,578455c8a72816908cf8953e5c3d3973"
+            ]
+        ],
+        "timestamp": "2026-12-11T15:32:22.690936",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "TextTree archive - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "col_mini"
+                        },
+                        "col_mini.genera.tsv.gz:md5,b67fefb181989ddfa23a255bece82dd5",
+                        "col_mini.info.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    
+                ],
+                "2": [
+                    "versions.yml:md5,578455c8a72816908cf8953e5c3d3973"
+                ],
+                "archive": [
+                    
+                ],
+                "backbone": [
+                    [
+                        {
+                            "id": "col_mini"
+                        },
+                        "col_mini.genera.tsv.gz:md5,b67fefb181989ddfa23a255bece82dd5",
+                        "col_mini.info.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,578455c8a72816908cf8953e5c3d3973"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-11T15:32:27.68471",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- [#NNN](https://github.com/nf-core/taxmarker/pull/NNN) The genus lineages of the taxonomy are checked against a taxonomic backbone, the Catalogue of Life by default, right after the input preparation (`--taxonomy_backbone`, on by default with `auto`). A pinned release from `conf/taxonomy_backbones.config` is downloaded (53 MB) and built into a genus table once, and found again in `--taxonomy_backbone_cache` by later runs. A genus the backbone places, as its single accepted usage in the declared kingdom, under another order is given the input's own lineage of the backbone's family, as UNITE's Leichhardtia (filed under Pinales/Cupressaceae, an Apocynaceae genus) and Swartzia (filed as a moss, a legume); family differences within one order, ambiguous names and undeclared kingdoms are listed for review, never rewritten, and a cross-kingdom homonym is never moved. GTDB input and prokaryote genera are skipped, and so is everything below `--taxonomy_backbone_min_coverage`; with `auto`, a failed download skips the check with a warning. Every decision is in `taxonomybackbone/`. Fixes [#78](https://github.com/nf-core/taxmarker/issues/78) (by @Aaramis)
+
 ### `Changed`
 
 - [#144](https://github.com/nf-core/taxmarker/pull/144) The `test_*` profiles include `conf/test.config` instead of repeating its resource limits and `raxmlng_blopt`, and three pipeline tests that repeated subworkflow tests are dropped: model selection on the root part, model selection with the model in lower case, and alignment in chunks. Each costs a full run in CI, and the subworkflow tests check the same. Fixes [#129](https://github.com/nf-core/taxmarker/issues/129) (by @Aaramis)

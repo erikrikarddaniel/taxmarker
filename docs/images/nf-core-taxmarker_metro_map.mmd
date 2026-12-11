@@ -22,11 +22,13 @@
 %%metro line: raxtax_flagged | raxtax-flagged mislabel | #C0392B | dashed
 %%metro line: gtdb | GTDB weight translation | #8E44AD | dashed
 %%metro line: divided | Divided tree search | #2980B9 | dashed
+%%metro line: backbone | Taxonomy backbone | #16A085 | dashed
 
 %%metro file: seq_in | FASTA | Sequences
 %%metro file: tax_in | TSV | Taxonomy (optional)
 %%metro file: hmm_in | HMM | HMM profile (optional)
 %%metro file: gtdb_metadata_in | TSV | GTDB metadata (optional)
+%%metro file: backbone_in | ZIP | Catalogue of Life release (default)
 %%metro file: mislabels_raxtax_out | TSV | Mislabels (raxtax)
 %%metro file: mislabels_out | TSV | Mislabels
 %%metro file: ref_out | FASTA | Reference FASTA, N per species
@@ -43,6 +45,8 @@
 %%metro grid: report | 2,1
 
 %%metro process: prepareinput | PREPAREINPUT
+%%metro process: backbonebuild | TAXONOMY_BACKBONE:TAXONOMYBACKBONE_BUILD
+%%metro process: backbonecheck | TAXONOMY_BACKBONE:TAXONOMYBACKBONE_CHECK
 %%metro process: gtdbweight | GTDBWEIGHTTRANSLATE
 %%metro process: weightedclustering | WEIGHTED_CLUSTERING:.*
 %%metro process: hmmalign | ENSURE_ALIGNED:(HMMER_.*|FIND_CONCATENATE)
@@ -70,8 +74,14 @@ graph LR
         seq_in[ ]
         tax_in[ ]
         prepareinput[PREPAREINPUT]
+        backbone_in[ ]
+        backbonebuild[TAXONOMYBACKBONE_BUILD]
+        backbonecheck[TAXONOMYBACKBONE_CHECK]
         seq_in -->|main| prepareinput
         tax_in -->|main| prepareinput
+        prepareinput -->|main| backbonecheck
+        backbone_in -->|backbone| backbonebuild
+        backbonebuild -->|backbone| backbonecheck
     end
 
     subgraph align [Alignment]
@@ -142,7 +152,7 @@ graph LR
         multiqc -->|main| report_out
     end
 
-    prepareinput -->|main| weightedclustering
+    backbonecheck -->|main| weightedclustering
     raxtax -->|main| gapfilter
     hmmalign -->|unaligned| profilecover
     mafft -->|unaligned| gapfilter

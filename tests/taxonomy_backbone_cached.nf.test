@@ -1,0 +1,36 @@
+nextflow_pipeline {
+
+    name "Test pipeline with the taxonomy backbone check, cached release"
+    script "../main.nf"
+    tag "pipeline"
+    tag "taxonomy_backbone"
+    profile "test_taxonomy_backbone_cached"
+
+    // See conf/test_taxonomy_backbone.config and conf/test_taxonomy_backbone_cached.config.
+    // Nothing is downloaded: the first test builds a cut-down Catalogue of Life archive given
+    // by path, the second finds the genus table of the default release in the cache.
+
+    test("--taxonomy_backbone col: the release built by an earlier run is reused, nothing downloaded") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def taxonomy = workflow.success ? path("$outputDir/taxonomybackbone/user-alignment.backbone.tax").readLines() : []
+            assertAll(
+                { assert workflow.success },
+                { assert !workflow.trace.tasks().any { task -> task.name.contains('TAXONOMYBACKBONE_BUILD') } },
+                { assert taxonomy.contains('UnpCCeti\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis') },
+                { assert path("$outputDir/taxonomybackbone/user-alignment.backbone_warnings.txt").text.contains('COL26 Base (2026-12-04)') },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_taxmarker_software_mqc_versions.yml"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone.tax"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone_decisions.tsv")
+                ).match() }
+            )
+        }
+    }
+}

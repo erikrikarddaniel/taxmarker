@@ -1,0 +1,29 @@
+{
+    "--taxonomy_backbone <archive>: built, published to the cache, and applied": {
+        "content": [
+            {
+                "PREPAREINPUT": {
+                    "biopython": 1.84,
+                    "python": "3.12.12"
+                },
+                "TAXONOMYBACKBONE_BUILD": {
+                    "python": "3.12.12"
+                },
+                "TAXONOMYBACKBONE_CHECK": {
+                    "python": "3.12.12"
+                },
+                "Workflow": {
+                    "nf-core/taxmarker": "v1.2.0dev"
+                }
+            },
+            "user-alignment.backbone.tax:md5,f5611c9fd1c4e2b18c9964c1279c6e40",
+            "user-alignment.backbone_decisions.tsv:md5,6ca429c5de621e22dd430a8bd66c040a",
+            "user-alignment.backbone_warnings.txt:md5,b519f8598af728867993cba6a9213aa2"
+        ],
+        "timestamp": "2026-12-11T16:06:06.30896",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

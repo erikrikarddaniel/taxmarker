@@ -1,0 +1,95 @@
+{
+    "UNITE-style plants - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone.tax:md5,7d065fc5ae1a357977ba82c243cd493b"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_decisions.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
+                ],
+                "decisions": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_decisions.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "taxonomy": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone.tax:md5,7d065fc5ae1a357977ba82c243cd493b"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
+                ],
+                "warnings": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-11T15:34:05.838229",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "UNITE-style plants against a Catalogue of Life genus table": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test"
+                    },
+                    "test.backbone.tax:md5,f5611c9fd1c4e2b18c9964c1279c6e40"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "test"
+                    },
+                    "test.backbone_decisions.tsv:md5,bc0f68ca03522a4c1ce729f63e9d0a3b"
+                ]
+            ],
+            [
+                "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
+            ]
+        ],
+        "timestamp": "2026-12-11T15:33:47.035222",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

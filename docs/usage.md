@@ -79,6 +79,13 @@ Whichever source is used, sequence headers are stripped down to a bare id before
 
 Sequence name characters other than letters, digits, `_`, `.`, `-`, `|` and `/` are rewritten to underscores in both `--sequences` and `--taxonomy`, since tree tools such as RAxML-NG and EPA-ng can mangle them in leaf names, desyncing the alignment/taxonomy from the tree it builds.
 
+## Taxonomy backbone
+
+Before anything groups or compares sequences by taxon, the genus lineages of the taxonomy are checked against a taxonomic backbone, the [Catalogue of Life](https://www.catalogueoflife.org) by default, and a genus placed in another order than the backbone's is given the taxonomy's own lineage of its family (`--taxonomy_backbone`, `auto` by default; `none` to disable).
+A pinned release is downloaded (53 MB) and built into a genus table once, and later runs find it in `--taxonomy_backbone_cache` (by default `<outdir>/taxonomybackbone`; set it to a shared directory to reuse it across output directories).
+Nothing is downloaded for GTDB input or a taxonomy of prokaryotes.
+See [Taxonomy backbone](usage/taxonomy_backbone.md) for the values of `--taxonomy_backbone`, the decision rules, the backbone table format and how to run without internet.
+
 ## Weighted clustering
 
 Before alignment, raxtax and placement, the pipeline reduces the input to one representative sequence per (cluster, taxon) pair, collapsing near-duplicate sequences of the same taxon.
