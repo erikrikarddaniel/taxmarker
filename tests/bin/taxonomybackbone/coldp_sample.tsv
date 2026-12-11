@@ -1,0 +1,19 @@
+col:ID	col:parentID	col:status	col:rank	col:scientificName	col:authorship	col:kingdom	col:phylum	col:subphylum	col:class	col:subclass	col:order	col:suborder	col:superfamily	col:family	col:subfamily	col:tribe	col:subtribe	col:genus	col:subgenus	col:section	col:species	clb:taxGroup
+CRR5V	CRR4J	accepted	genus	Bacillus	Cohn, 1872 (Approved Lists 1980)	Bacillati	Bacillota		Bacilli		Caryophanales			Bacillaceae								bacteria
+925D8	929QQ	synonym	genus	Chromis	Hübner, 1819	Animalia	Arthropoda	Hexapoda	Insecta		Lepidoptera		Bombycoidea	Sphingidae	Macroglossinae	Macroglossini		Gnathothlibus				lepidoptera
+8NM9Y	8Q72H	accepted	genus	Bacillus	Berthold, 1827	Animalia	Arthropoda	Hexapoda	Insecta		Phasmida	Euphasmatodea	Bacilloidea	Bacillidae	Bacillinae	Bacillini						otherinsects
+KV4V6	KV2FP	provisionally accepted	genus	Chromis	Günther, 1862	Animalia	Chordata	Vertebrata	Teleostei		Cichliformes			Cichlidae								chordates
+KV4V7	KV4VB	ambiguous synonym	genus	Chromis	Günther, 1862	Animalia	Chordata	Vertebrata	Teleostei		Cichliformes			Cichlidae	Pseudocrenilabrinae			Tilapia				chordates
+KVJWM	KV6ZK	ambiguous synonym	genus	Moolgarda	Whitley, 1945	Animalia	Chordata	Vertebrata	Teleostei		Mugiliformes			Mugilidae				Crenimugil				chordates
+5V38	KVH3R	provisionally accepted	genus	Moolgarda	Whitley, 1945	Animalia	Chordata	Vertebrata	Teleostei		Mugiliformes			Mugilidae								chordates
+KV4V5	KVMJ7	accepted	genus	Chromis	Cuvier, 1814	Animalia	Chordata	Vertebrata	Teleostei					Pomacentridae								chordates
+5VCR	626M3	accepted	genus	Morus	Vieillot, 1816	Animalia	Chordata	Vertebrata	Aves		Suliformes			Sulidae								chordates
+7P74D	7NXTP	accepted	genus	Leichhardtia	J. C. Walker, 1988	Animalia	Mollusca		Gastropoda	Heterobranchia				Planorbidae	Miratestinae							gastropods
+9JNLJ	9JJTK	synonym	genus	Swartzia	Brid.	Plantae	Bryophyta		Bryopsida	Dicranidae	Distichiales			Distichiaceae				Distichium				bryophytes
+9CJHM	623QT	accepted	genus	Abarema	Pittier	Plantae	Tracheophyta		Magnoliopsida		Fabales			Fabaceae								angiosperms
+9CM5R	623QT	accepted	genus	Swartzia	Schreb.	Plantae	Tracheophyta		Magnoliopsida		Fabales			Fabaceae								angiosperms
+4Z2L	KVHTN	accepted	genus	Hoya	R.Br.	Plantae	Tracheophyta		Magnoliopsida		Gentianales			Apocynaceae	Asclepiadoideae	Marsdenieae						angiosperms
+8RZN6	KVHTN	accepted	genus	Leichhardtia	R.Br.	Plantae	Tracheophyta		Magnoliopsida		Gentianales			Apocynaceae	Asclepiadoideae	Marsdenieae						angiosperms
+8W3Z5	8WDY9	synonym	genus	Leichhardtia	F.Muell.	Plantae	Tracheophyta		Magnoliopsida		Malpighiales			Phyllanthaceae	Phyllanthoideae	Phyllantheae		Dendrophyllanthus				angiosperms
+5VCQ	KVK2V	accepted	genus	Morus	L.	Plantae	Tracheophyta		Magnoliopsida		Rosales			Moraceae		Moreae						angiosperms
+C6JVT	C6JTP	synonym	genus	Leichhardtia	T.Sheph. ex Gordon	Plantae	Tracheophyta		Pinopsida	Cupressidae	Cupressales			Cupressaceae				Callitris				gymnosperms

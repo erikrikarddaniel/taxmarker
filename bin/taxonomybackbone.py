@@ -2,7 +2,7 @@
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
 """Check the genus lineages of a prepared taxonomy against a taxonomic backbone.
 
-Each genus is looked up in the backbone (the Catalogue of Life through the ChecklistBank
+Each genus is looked up in the backbone (a CoL release downloaded once, the ChecklistBank
 API, or a local table). Only the placement of the genus is judged, at family rank, and a
 corrected genus is given the lineage the INPUT itself uses for the backbone's family: the
 higher ranks are never rewritten into the backbone's vocabulary.
@@ -10,7 +10,7 @@ higher ranks are never rewritten into the backbone's vocabulary.
 Inputs and outputs:
   --taxonomy     prepared taxonomy, `name<TAB>rank1;rank2;...` (ranks prefixed `k__`, `f__`,
                  `g__` ..., or positional, see --ranks)
-  --backbone     none | col | auto | <path to a backbone table>
+  --backbone     none | col | auto | <path to a backbone table or a ColDP export>
   --output       the taxonomy with corrected lineages: same rows, same names, same order
   --genus-table  one row per genus and source lineage, with the decision and its reason
   --warnings     one line per warning
@@ -37,13 +37,26 @@ accepted placement above the genus as `rank:name` pairs joined by `;`, e.g.
 `phylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae`.
 --write-table writes that format from what the CoL returned.
 
-CoL mode: one `nameusage/search?type=EXACT` call per genus on a pinned release
+Recommended: the download route, which makes no per-genus API call. ChecklistBank keeps
+finished exports of each release; the ColDP export with flattened classification of
+COL26.10 is 97 MB (one TSV of 2.7 M accepted names and 2.7 M synonyms):
+  curl 'https://api.checklistbank.org/export?datasetKey=316595&format=coldp'   # list, pick
+      # a finished job whose request has "classification": true, then fetch its "download"
+  curl -o col.zip https://download.checklistbank.org/job/d6/d6b0a8ba-9276-4215-84d4-5e4404b39262.zip
+  taxonomybackbone.py --backbone col.zip --write-table col_genera.tsv   # 315 k genus rows,
+      # 34 MB, 3 MB gzipped, about 10 s
+  taxonomybackbone.py --backbone col_genera.tsv.gz --taxonomy ...       # under a second
+--backbone also takes the ColDP zip directly (about 10 s per run to read it).
+
+CoL mode (live, for small inputs or a first look): one `nameusage/search?type=EXACT` call per genus on a pinned release
 (--col-release, a ChecklistBank dataset key), standard library only. Only genus names
 leave the machine. With --cache, the raw JSON responses are kept as
 <cache>/<release>/<genus>.json (and dataset.json, the release's provenance), read before
 any call and written after, so a rerun is offline. ChecklistBank answers 429 past a burst
-of about 30 requests at more than about 2 per second, so the calls are paced
-(--max-rps) and a 429 pauses every worker. `col` fails when the backbone cannot be
+of about 30 requests at more than about 2 per second, and its operators ask agents and
+pipelines to limit their load, so the calls are paced (--max-rps, at most 3) over at most
+2 connections (--workers), a 429 pauses every worker, and a cached name is never asked
+again. At the default 1.5 per second, 6,300 genera take 70 minutes: use a download. `col` fails when the backbone cannot be
 reached or a request fails; `auto` warns and skips what it could not check.
 
 The CoL usage selection is ported from CurateMake's col_taxonomic_matcher.py (EXACT
@@ -52,6 +65,8 @@ a synonym beat a living usage, accepted before plain synonym, ambiguous picks fl
 """
 import argparse
 import collections
+import gzip
+import io
 import json
 import os
 import re
@@ -61,6 +76,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 COL_API = 'https://api.checklistbank.org'
@@ -175,12 +191,12 @@ class ColBackbone:
     """ChecklistBank `nameusage/search` (EXACT) on a pinned CoL release, with a cache of
     the raw JSON responses: <cache>/<release>/<genus>.json and dataset.json."""
 
-    def __init__(self, release, cache=None, api=COL_API, workers=8, max_rps=1.5, timeout=30):
+    def __init__(self, release, cache=None, api=COL_API, workers=2, max_rps=1.5, timeout=30):
         self.release, self.api, self.workers, self.timeout = str(release), api.rstrip('/'), workers, timeout
         self.cache = os.path.join(cache, self.release) if cache else None
         if self.cache:
             os.makedirs(self.cache, exist_ok=True)
-        self.interval = 1.0 / max_rps
+        self.interval = 1.0 / min(max(max_rps, 0.1), 3.0)
         self.lock = threading.Lock()
         self.last = self.pause_until = 0.0
         self.stats = collections.Counter()
@@ -259,29 +275,58 @@ class ColBackbone:
                 f'dataset/{self.release}/nameusage/search',
                 {'q': genus, 'type': 'EXACT', 'content': 'SCIENTIFIC_NAME', 'limit': 50}))
             return genus, (None if data is None else data.get('result') or [])
-        with ThreadPoolExecutor(max_workers=max(1, min(self.workers, 32))) as pool:
+        with ThreadPoolExecutor(max_workers=max(1, min(self.workers, 2))) as pool:
             return dict(pool.map(one, sorted(genera)))
 
 
 class TableBackbone:
-    """A local backbone table, shaped into CoL search results so one matcher serves both."""
+    """A local backbone, shaped into CoL search results so one matcher serves both.
+
+    Either a backbone table (the format above, plain or gzipped), or a ColDP export of a
+    CoL release (the zip, or its NameUsage TSV with `col:` columns), of which only the
+    genus rows are read. In the ColDP, a synonym's `col:genus` is its accepted genus and
+    its parentID the accepted usage's id."""
 
     COLUMNS = ('genus', 'kingdom', 'status', 'accepted_name', 'classification', 'id')
 
     def __init__(self, path):
-        self.label = os.path.basename(path)
+        self.path, self.label = path, os.path.basename(path)
         self.stats = collections.Counter()
-        self.rows = collections.defaultdict(list)
-        with open(path) as fh:
-            header = fh.readline().rstrip('\n').split('\t')
-            missing = [c for c in self.COLUMNS if c not in header]
-            if missing:
-                sys.exit(f'Backbone table {path} lacks the column(s): {", ".join(missing)}')
+        with self._open() as fh:
+            self.header = fh.readline().rstrip('\n').split('\t')
+        self.coldp = 'col:rank' in self.header
+        missing = [c for c in self.COLUMNS if c not in self.header]
+        if missing and not self.coldp:
+            sys.exit(f'Backbone table {path} lacks the column(s): {", ".join(missing)}')
+
+    def _open(self):
+        if zipfile.is_zipfile(self.path):
+            archive = zipfile.ZipFile(self.path)
+            member = next(n for n in archive.namelist() if n.endswith(('.tsv', '.txt')) and 'metadata' not in n)
+            return io.TextIOWrapper(archive.open(member), encoding='utf-8')
+        if self.path.endswith('.gz'):
+            return gzip.open(self.path, 'rt')
+        return open(self.path)
+
+    def rows(self, wanted=None):
+        """Table-format rows, of the genera in `wanted` only when it is given."""
+        with self._open() as fh:
+            fh.readline()
             for line in fh:
                 if not line.strip() or line.startswith('#'):
                     continue
-                row = dict(zip(header, line.rstrip('\n').split('\t')))
-                self.rows[row['genus']].append(self._result(row))
+                row = dict(zip(self.header, line.rstrip('\n').split('\t')))
+                if self.coldp:
+                    if row.get('col:rank') != 'genus' or (wanted is not None and row['col:scientificName'] not in wanted):
+                        continue
+                    status = row['col:status']
+                    row = {'genus': row['col:scientificName'], 'kingdom': row.get('col:kingdom', ''), 'status': status,
+                           'accepted_name': row.get('col:genus', '') if is_any_synonym(status) else '',
+                           'classification': ';'.join(f'{r}:{row["col:" + r]}' for r in MAJOR[1:] if row.get('col:' + r)),
+                           'id': row['col:parentID'] if status == 'synonym' else row['col:ID']}
+                elif wanted is not None and row['genus'] not in wanted:
+                    continue
+                yield row
 
     @staticmethod
     def _result(row):
@@ -296,7 +341,10 @@ class TableBackbone:
         return {'usage': usage, 'classification': classification}
 
     def lookup(self, genera):
-        return {g: self.rows.get(g, []) for g in genera}
+        out = {g: [] for g in genera}
+        for row in self.rows(set(genera)):
+            out[row['genus']].append(self._result(row))
+        return out
 
 
 def table_rows(genus, results):
@@ -436,11 +484,12 @@ COLUMNS = ['genus', 'kingdom', 'source_lineage', 'backbone_kingdom', 'backbone_l
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    p.add_argument('--taxonomy', required=True)
-    p.add_argument('--backbone', required=True, help='none, col, auto, or the path of a backbone table')
-    p.add_argument('--output', required=True)
-    p.add_argument('--genus-table', required=True)
-    p.add_argument('--warnings', required=True)
+    p.add_argument('--taxonomy')
+    p.add_argument('--backbone', required=True,
+                   help='none, col, auto, or the path of a backbone table or of a ColDP export of a CoL release')
+    p.add_argument('--output')
+    p.add_argument('--genus-table')
+    p.add_argument('--warnings')
     p.add_argument('--upstream', default='', help='GTDB skips the check: GTDB is its own backbone')
     p.add_argument('--col-release', default=DEFAULT_RELEASE, help='ChecklistBank dataset key of the CoL release')
     p.add_argument('--col-api', default=COL_API)
@@ -451,11 +500,23 @@ def main(argv=None):
     p.add_argument('--ranks', help='comma-separated rank names of unprefixed lineages, e.g. kingdom,phylum,class,order,family,genus,species')
     p.add_argument('--unresolved-pattern', default=DEFAULT_UNRESOLVED,
                    help='names matching this are placeholders (as --unresolved_rank_pattern)')
-    p.add_argument('--workers', type=int, default=8)
+    p.add_argument('--workers', type=int, default=2, help='concurrent CoL requests, at most 2')
     p.add_argument('--max-rps', type=float, default=1.5,
-                   help='CoL requests per second; ChecklistBank sends 429 above about 2')
+                   help='CoL requests per second, at most 3; ChecklistBank sends 429 above about 2')
     p.add_argument('--write-table', help='also write the usages found as a backbone table')
     a = p.parse_args(argv)
+    if not a.taxonomy:
+        # Without a taxonomy: turn a ColDP export (or a table) into a genus table, once.
+        if not (a.write_table and os.path.isfile(a.backbone)):
+            p.error('--taxonomy, --output, --genus-table and --warnings are required, except to convert '
+                    'a backbone file with --write-table')
+        with open(a.write_table, 'w') as fh:
+            print(*TableBackbone.COLUMNS, sep='\t', file=fh)
+            for row in TableBackbone(a.backbone).rows():
+                print(*[row[c] for c in TableBackbone.COLUMNS], sep='\t', file=fh)
+        return
+    if not (a.output and a.genus_table and a.warnings):
+        p.error('--output, --genus-table and --warnings are required')
 
     unresolved = re.compile(a.unresolved_pattern) if a.unresolved_pattern else None
     ranks = [r.strip().lower() for r in a.ranks.split(',')] if a.ranks else None

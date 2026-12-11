@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -195,6 +196,31 @@ code, out, t, *_ = run([('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')] 
 check('table mode: a genus missing from the table is not_found', t['Xyzzyella'][0]['decision'] == 'not_found')
 shutil.rmtree(tmp)
 
+
+
+print('\nColDP export (download route)')
+# coldp_sample.tsv: the header and the genus rows of these genera, cut from the ColDP export
+# of COL26.10 (with flattened classification) that ChecklistBank serves for dataset 316595.
+COLDP = HERE / 'taxonomybackbone' / 'coldp_sample.tsv'
+tmp = Path(tempfile.mkdtemp())
+with zipfile.ZipFile(tmp / 'col.zip', 'w') as z:
+    z.writestr('metadata.yaml', 'key: 316595\n')
+    z.write(COLDP, 'dataset-316595.tsv')
+reference = run(ROWS)
+for label, path in (('the ColDP TSV', COLDP), ('the ColDP zip', tmp / 'col.zip')):
+    code, out, t, *_ = run(ROWS, str(path))
+    check(f'{label}: same output as the CoL API', code == 0 and out == reference[1])
+    check(f'{label}: same decisions and usage ids',
+          {g: (r[0]['decision'], r[0]['col_usage_id'], r[0]['backbone_lineage']) for g, r in t.items()}
+          == {g: (r[0]['decision'], r[0]['col_usage_id'], r[0]['backbone_lineage']) for g, r in reference[2].items()})
+p = subprocess.run([sys.executable, str(SCRIPT), '--backbone', str(tmp / 'col.zip'), '--write-table', str(tmp / 'g.tsv')],
+                   capture_output=True, text=True)
+lines = (tmp / 'g.tsv').read_text().splitlines() if p.returncode == 0 else []
+check('a ColDP export converts to a genus table without a taxonomy', len(lines) == 19
+      and 'Leichhardtia\tPlantae\tsynonym\tCallitris\tphylum:Tracheophyta;class:Pinopsida;order:Cupressales;family:Cupressaceae\tC6JTP' in lines)
+code, out, t, *_ = run(ROWS, str(tmp / 'g.tsv'))
+check('and that table gives the same output', code == 0 and out == reference[1])
+shutil.rmtree(tmp)
 
 print(f"\n{'PASSED' if failed == 0 else 'FAILED'} {passed}/{passed + failed}")
 sys.exit(0 if failed == 0 else 1)
