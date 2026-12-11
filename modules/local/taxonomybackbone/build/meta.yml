@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "taxonomybackbone_build"
+description: |
+  Turn a Catalogue of Life (CoL) release into the genus table TAXONOMYBACKBONE_CHECK reads:
+  one row per usage of a genus name (a homonym has several), with its kingdom, status
+  (accepted, provisionally accepted, synonym, ambiguous synonym), accepted name for a synonym,
+  and accepted placement above the genus (phylum, class, order, family). Reads the TextTree
+  archive ChecklistBank publishes each month (`<date>_txtree.zip`), or a ColDP export with the
+  flattened classification. Also writes the release's provenance and citation, so the genus
+  table can be published and reused with `--taxonomy_backbone <table>`.
+keywords:
+  - taxonomy
+  - catalogue of life
+  - backbone
+  - taxmarker
+tools:
+  - "python":
+      description: "Python programming language."
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      licence: ["PSF-2.0"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing the backbone information. e.g. `[ id:'col_2026-12-04' ]`
+    - archive:
+        type: file
+        description: |
+          A CoL release: a TextTree archive (zip with a `.txtree` file and `metadata.yaml`) or a
+          plain `.txtree`, or a ColDP export with the flattened classification (zip or NameUsage TSV).
+        pattern: "*.{zip,txtree,tsv}"
+    - url:
+        type: string
+        description: |
+          URL of the release, downloaded by the task itself (once: the archive is emitted to be
+          published and reused), or an empty string when `archive` is given. Pass `[]` as
+          `archive` with a URL.
+  - citation:
+      type: string
+      description: Citation of the release, written to the info file. Must not contain a single quote.
+output:
+  backbone:
+    - - meta:
+          type: map
+          description: Groovy Map containing the backbone information. e.g. `[ id:'col_2026-12-04' ]`
+      - "*.genera.tsv.gz":
+          type: file
+          description: |
+            Gzipped genus table, with header `genus kingdom status accepted_name classification id`;
+            classification is `phylum:..;class:..;order:..;family:..`, id the CoL usage id (empty for
+            a TextTree, which has none).
+          pattern: "*.genera.tsv.gz"
+      - "*.info.tsv":
+          type: file
+          description: Provenance of the release (title, alias, version, issued, doi, license, key), the input format, the number of genus usages, and the citation, one `key<TAB>value` per line.
+          pattern: "*.info.tsv"
+  archive:
+    - - meta:
+          type: map
+          description: Groovy Map containing the backbone information. e.g. `[ id:'col_2026-12-04' ]`
+      - "downloaded/*":
+          type: file
+          description: The archive downloaded from `url`, to publish and reuse; absent when `archive` was given.
+          pattern: "downloaded/*"
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The version of Python
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The version of Python
+authors:
+  - "@Aaramis"
+maintainers:
+  - "@Aaramis"

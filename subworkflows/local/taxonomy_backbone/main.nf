@@ -1,0 +1,114 @@
+//
+// Check the genus lineages of the prepared taxonomy against a taxonomic backbone
+// (nf-core/taxmarker#78), and correct the genera the backbone places in another order.
+//
+// --taxonomy_backbone is a key of the catalogue (conf/taxonomy_backbones.config, as
+// nf-core/ampliseq's conf/ref_databases.config), `auto` or `col` for its default entry, a
+// genus table, or a CoL archive. A release is downloaded and built at most once per
+// cache directory: TAXONOMYBACKBONE_BUILD publishes its genus table and info file into
+// cache_dir, and the next run finds them there and runs neither the download nor the
+// build. This is nf-core/funcscan's "use the database given, else download it, and
+// publish what was downloaded" pattern, with the lookup done by the pipeline itself
+// rather than by the user, and without the deprecated storeDir. The download is done
+// inside the build task, as funcscan's AMP_DATABASE_DOWNLOAD does, so that a failure can
+// be tolerated with --taxonomy_backbone auto.
+//
+include { TAXONOMYBACKBONE_BUILD } from '../../../modules/local/taxonomybackbone/build/main'
+include { TAXONOMYBACKBONE_CHECK } from '../../../modules/local/taxonomybackbone/check/main'
+
+workflow TAXONOMY_BACKBONE {
+
+    take:
+    ch_taxonomy        // channel: [ val(meta), path(taxonomy) ]
+    backbone           // value:   auto, col, a catalogue key such as col=2026-12-04, a genus table or a CoL archive
+    catalogue          // value:   map of catalogue entries (id, file, title, version, citation)
+    cache_dir          // value:   directory where built backbones are published and looked up
+    upstream           // value:   upstream data source ('GTDB'), or null/empty
+    unresolved_pattern // value:   placeholder names, as --unresolved_rank_pattern
+
+    main:
+
+    // What to build, unless a previous run left it in cache_dir: a catalogue release, or a
+    // CoL archive given by path. A genus table given by path is used as it is.
+    def id        = null
+    def source    = null
+    def citation  = ''
+    def table     = null
+    def key = backbone in ['auto', 'col'] ? 'col' : backbone
+    if (catalogue.containsKey(key)) {
+        id       = catalogue[key].id
+        source   = catalogue[key].file
+        citation = catalogue[key].citation
+    } else if (key ==~ /^[a-z]+=.*/) {
+        error("--taxonomy_backbone '${backbone}' is not in the catalogue. Known: auto, none, ${catalogue.keySet().join(', ')}, or the path of a genus table or a CoL archive.")
+    } else {
+        source = file(backbone, checkIfExists: true)
+        if (isGenusTable(source)) {
+            table = source
+        } else {
+            id = source.name.replaceAll(/(\.gz)?$/, '').replaceAll(/\.(zip|txtree|tsv|txt)$/, '')
+        }
+    }
+
+    def ch_backbone // channel: [ path(table), path(info) ], or [ [], [] ] when none could be built
+    def cached_table = id ? file("${cache_dir}/${id}.genera.tsv.gz") : null
+    def cached_info  = id ? file("${cache_dir}/${id}.info.tsv")      : null
+    if (table) {
+        ch_backbone = channel.value([ table, [] ])
+    } else if (cached_table.exists() && cached_info.exists()) {
+        log.info("Taxonomy backbone: reusing ${cached_table}, built by an earlier run; nothing is downloaded.")
+        ch_backbone = channel.value([ cached_table, cached_info ])
+    } else {
+        // A URL is downloaded by the build itself, once: the archive is published next to
+        // the genus table, and used from there if only the table is missing. With auto, a
+        // failed download or build leaves [ [], [] ] and the check is skipped with a
+        // warning (TAXONOMYBACKBONE_BUILD's errorStrategy in conf/modules.config). The
+        // build runs only when some genus can be checked at all: a taxonomy of
+        // prokaryotes or of GTDB lineages needs no backbone and must not cost a download.
+        def url = source instanceof Path ? null : source.toString()
+        def cached_archive = url ? file("${cache_dir}/${url.tokenize('/')[-1]}") : null
+        def ch_source = url && !cached_archive.exists() ? [ [], url ] : [ url ? cached_archive : source, '' ]
+        TAXONOMYBACKBONE_BUILD(
+            ch_taxonomy
+                .filter { _meta, taxonomy -> needsBackbone(taxonomy) }
+                .map { _meta, _taxonomy -> [ [ id: id ] ] + ch_source },
+            citation ?: ''
+        )
+        ch_backbone = TAXONOMYBACKBONE_BUILD.out.backbone
+            .map { _meta, genera, information -> [ genera, information ] }
+            .ifEmpty([ [], [] ])
+    }
+
+    TAXONOMYBACKBONE_CHECK(
+        ch_taxonomy.combine(ch_backbone),
+        upstream ?: '',
+        unresolved_pattern ?: ''
+    )
+
+    emit:
+    taxonomy  = TAXONOMYBACKBONE_CHECK.out.taxonomy  // channel: [ val(meta), path(taxonomy) ]
+    decisions = TAXONOMYBACKBONE_CHECK.out.decisions // channel: [ val(meta), path(tsv) ]
+    warnings  = TAXONOMYBACKBONE_CHECK.out.warnings  // channel: [ val(meta), path(txt) ]
+}
+
+// A genus table (header `genus<TAB>kingdom...`, plain or gzipped) is used as it is; any
+// other file is taken as a CoL archive to build.
+def isGenusTable(given) {
+    if (!(given.name ==~ /.*\.(tsv|txt)(\.gz)?$/)) {
+        return false
+    }
+    return given.withInputStream { stream ->
+        def input = given.name.endsWith('.gz') ? new java.util.zip.GZIPInputStream(stream) : stream
+        def header = new BufferedReader(new InputStreamReader(input, 'UTF-8')).readLine() ?: ''
+        header.startsWith('genus\t')
+    }
+}
+
+// True when some lineage is neither GTDB's (`d__` first rank) nor a prokaryote's: those
+// are skipped by the check, so a taxonomy made only of them needs no backbone.
+def needsBackbone(taxonomy) {
+    return taxonomy.readLines().any { line ->
+        def first = line.tokenize('\t')[1]?.tokenize(';')?.getAt(0)?.trim() ?: ''
+        !first.startsWith('d__') && !(first.replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() in ['bacteria', 'archaea', 'prokaryota'])
+    }
+}

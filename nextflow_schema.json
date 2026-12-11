@@ -94,6 +94,38 @@
                 }
             }
         },
+        "taxonomy_backbone_options": {
+            "title": "Taxonomic backbone options",
+            "type": "object",
+            "fa_icon": "fas fa-sitemap",
+            "description": "Check the genus lineages of the taxonomy against a taxonomic backbone, the Catalogue of Life by default.",
+            "properties": {
+                "taxonomy_backbone": {
+                    "type": "string",
+                    "default": "auto",
+                    "description": "Backbone to check genus lineages against: auto, col, col=2026-12-04, none, or the path of a genus table or a Catalogue of Life archive.",
+                    "help_text": "Each genus of the taxonomy is looked up in a taxonomic backbone, and a genus the backbone places, as its single accepted usage in the declared kingdom, under another order (or higher rank) than the taxonomy does is given the taxonomy's own lineage of the backbone's family; the genus and species are kept, and ranks are never renamed into the backbone's vocabulary. Differences within one order (a family concept that changed), ambiguous names and undeclared kingdoms are listed for review and not rewritten. GTDB input (`--upstream GTDB`) and prokaryote genera are skipped. Every decision is in `taxonomybackbone/<id>.backbone_decisions.tsv`.\n\n- `auto` (default): the pinned Catalogue of Life release of `conf/taxonomy_backbones.config` (`col`), downloaded once (53 MB) and built into a genus table; if the download or the build fails, the check is skipped with a warning.\n- `col`: the same release, but a failure stops the pipeline.\n- `col=2026-12-04`: a release of the catalogue by date.\n- `none`: no check.\n- a path: a genus table written by an earlier run (`<id>.genera.tsv.gz`, reused as it is, with no download), or a Catalogue of Life TextTree archive (`<date>_txtree.zip` from https://download.checklistbank.org/col/monthly/) or ColDP export with the flattened classification, built into a genus table.\n\nA built genus table is published to `--taxonomy_backbone_cache` and found there by the next run, which then downloads and builds nothing.",
+                    "fa_icon": "fas fa-sitemap",
+                    "pattern": "^[^']*$"
+                },
+                "taxonomy_backbone_min_coverage": {
+                    "type": "number",
+                    "default": 0.8,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Skip the backbone check when a smaller share of the checked genera is found in the backbone.",
+                    "help_text": "A low coverage means the backbone does not fit the data (a wrong or undeclared kingdom, a group the backbone barely covers), and then its answers are not trusted. On UNITE plants and fungi 97 to 99.7% of the genera are found in the Catalogue of Life.",
+                    "fa_icon": "fas fa-percent"
+                },
+                "taxonomy_backbone_cache": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Directory where built backbones are published and looked up, so a release is downloaded and built only once. Default: `<outdir>/taxonomybackbone`.",
+                    "help_text": "Set it to a directory shared between runs (for example in an institutional or user config) so that every run reuses the genus table the first one built, whatever its `--outdir`.",
+                    "fa_icon": "fas fa-folder-open"
+                }
+            }
+        },
         "weighted_clustering_options": {
             "title": "Weighted clustering options",
             "type": "object",
@@ -503,6 +535,9 @@
         },
         {
             "$ref": "#/$defs/upstream_options"
+        },
+        {
+            "$ref": "#/$defs/taxonomy_backbone_options"
         },
         {
             "$ref": "#/$defs/weighted_clustering_options"

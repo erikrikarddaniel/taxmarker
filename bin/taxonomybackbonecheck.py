@@ -293,6 +293,9 @@ def main(argv=None):
     if (a.upstream or '').upper() == 'GTDB' or any(lin.gtdb for lin in parsed):
         return skip_all('GTDB input', 'Taxonomy backbone check skipped: GTDB input is its own backbone.')
     if not a.backbone:
+        if all('decision' in row for row in table):
+            return skip_all('no backbone', 'Taxonomy backbone check: nothing to check (only prokaryote or placeholder '
+                            'genera), so no backbone was needed.')
         return skip_all('no backbone', 'Taxonomy backbone check skipped: no backbone table could be built '
                         '(download or build failed); see the TAXONOMYBACKBONE_BUILD task.')
 

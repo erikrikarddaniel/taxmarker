@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
-"""Offline tests of bin/taxonomybackbonebuild.py and bin/taxonomybackbone.py.
+"""Offline tests of bin/taxonomybackbonebuild.py and bin/taxonomybackbonecheck.py.
 
 Run: python3 tests/bin/test_taxonomybackbone.py
 
@@ -45,7 +45,7 @@ def run(rows, backbone, *extra, info=''):
     """(exit code, output rows, genus table rows by genus, warnings, stderr)."""
     d = Path(tempfile.mkdtemp(dir=TMP))
     (d / 'in.tsv').write_text(''.join(f'{n}\t{l}\n' for n, l in rows))
-    p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbone.py'), '--taxonomy', str(d / 'in.tsv'),
+    p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tsv'),
                         '--backbone', str(backbone), '--info', str(info), '--output', str(d / 'out.tsv'),
                         '--genus-table', str(d / 'genera.tsv'), '--warnings', str(d / 'warnings.txt'),
                         '--unresolved-pattern', r'(?i)[ _]spp?[.]?$|Incertae[ _]sedis|^unidentified', *extra],

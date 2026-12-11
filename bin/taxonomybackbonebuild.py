@@ -4,7 +4,9 @@
 
 usage: taxonomybackbonebuild.py ARCHIVE TABLE_OUT INFO_OUT [CITATION]
 
-ARCHIVE is a CoL release as ChecklistBank publishes it, zipped or not:
+ARCHIVE is a CoL release as ChecklistBank publishes it, zipped or not, or its http(s)
+URL, which is downloaded once into downloaded/ (one GET; the pipeline publishes it next
+to the genus table, so neither is fetched or built again):
   * TextTree (`<date>_txtree.zip` of https://download.checklistbank.org/col/monthly/):
     an indented tree, `Name Authorship [rank]` per line, a synonym prefixed `=` and
     placed under its accepted name, a provisionally accepted name prefixed `?`, an
@@ -25,7 +27,10 @@ import collections
 import gzip
 import io
 import re
+import os
+import shutil
 import sys
+import urllib.request
 import zipfile
 from taxmarker_common import BACKBONE_COLUMNS
 
@@ -111,11 +116,30 @@ def metadata(text):
     return out
 
 
+def download(url):
+    """Fetch `url` into downloaded/<its name> and return that path."""
+    os.makedirs('downloaded', exist_ok=True)
+    target = os.path.join('downloaded', os.path.basename(url.split('?', 1)[0]) or 'archive.zip')
+    request = urllib.request.Request(url, headers={'User-Agent': 'nf-core-taxmarker (+https://github.com/nf-core/taxmarker)'})
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response, open(target + '.part', 'wb') as out:
+            shutil.copyfileobj(response, out, 1 << 20)
+    except OSError as err:
+        sys.exit(f'Could not download {url}: {err}')
+    with open(target + '.part', 'rb') as fh:
+        if fh.read(64).lstrip().lower().startswith((b'<!doctype', b'<html')):
+            sys.exit(f'{url} answered with an HTML page, not an archive (a server error or a bot challenge).')
+    os.replace(target + '.part', target)
+    return target
+
+
 def main():
     if len(sys.argv) not in (4, 5):
         sys.exit(__doc__.split('\n\n')[1])
     archive, table_out, info_out = sys.argv[1:4]
     citation = sys.argv[4] if len(sys.argv) == 5 else ''
+    if archive.startswith(('http://', 'https://')):
+        archive = download(archive)
     fh, meta_text = open_members(archive)
     with fh:
         first = fh.readline()
@@ -127,7 +151,9 @@ def main():
             source = 'TextTree'
     if not rows:
         sys.exit(f'{archive}: no genus found; is it a CoL TextTree or ColDP release?')
-    with gzip.open(table_out, 'wt') as out:
+    # mtime 0 and no file name in the gzip header: the same release gives the same bytes.
+    with open(table_out, 'wb') as raw, gzip.GzipFile(filename='', fileobj=raw, mode='wb', mtime=0) as packed, \
+            io.TextIOWrapper(packed, encoding='utf-8') as out:
         print(*BACKBONE_COLUMNS, sep='\t', file=out)
         for row in rows:
             print(*row, sep='\t', file=out)

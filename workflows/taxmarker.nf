@@ -9,6 +9,7 @@ include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pi
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_taxmarker_pipeline'
 include { PREPAREINPUT           } from '../modules/local/prepareinput/main'
+include { TAXONOMY_BACKBONE      } from '../subworkflows/local/taxonomy_backbone'
 include { GTDBWEIGHTTRANSLATE    } from '../modules/local/gtdbweighttranslate/main'
 include { SEQKIT_GREP            } from '../modules/nf-core/seqkit/grep/main'
 include { WEIGHTED_CLUSTERING    } from '../subworkflows/local/weighted_clustering'
@@ -34,6 +35,9 @@ workflow TAXMARKER {
     seqgrep              // value: keep only --sequences records whose header matches this pattern, or null/empty to skip filtering
     unresolved_rank_pattern // value: regular expression for placeholder ranks to trim from the end of a lineage, or null/empty for none
     upstream             // value: name of an upstream data source ('GTDB'), or null/empty for none
+    taxonomy_backbone    // value: auto, col, a catalogue key, none, or the path of a genus table or a CoL archive
+    taxonomy_backbones   // value: the catalogue of backbones (conf/taxonomy_backbones.config)
+    taxonomy_backbone_cache // value: directory where built backbones are published and looked up
     gtdb_bac120_metadata // value: path to GTDB bac120 metadata, or null/empty if not needed
     gtdb_ar53_metadata   // value: path to GTDB ar53 metadata, or null/empty if not needed
     skip_clustering      // value: skip WEIGHTED_CLUSTERING entirely?
@@ -135,6 +139,32 @@ workflow TAXMARKER {
         }
     }
     def ch_taxonomy_checked = PREPAREINPUT.out.taxonomy
+
+    //
+    // SUBWORKFLOW: TAXONOMY_BACKBONE (on by default, --taxonomy_backbone none to disable)
+    //
+    // Check each genus's lineage against a taxonomic backbone (the Catalogue of Life by
+    // default) and give a genus placed in another order the input's own lineage of its
+    // backbone family, before anything groups or compares sequences by taxon. Skipped
+    // for GTDB input, which is its own backbone, so nothing is downloaded for it.
+    //
+    if (taxonomy_backbone != 'none' && upstream != 'GTDB') {
+        TAXONOMY_BACKBONE(
+            ch_taxonomy_checked,
+            taxonomy_backbone,
+            taxonomy_backbones,
+            taxonomy_backbone_cache,
+            upstream,
+            unresolved_rank_pattern
+        )
+        TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file ->
+            def text = warnings_file.text.trim()
+            if (text) {
+                log.warn(text)
+            }
+        }
+        ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
+    }
     def ch_checked = ch_taxonomy_checked.join(PREPAREINPUT.out.sequences)
     def ch_aligned = PREPAREINPUT.out.aligned.map { meta, aligned -> [ meta, aligned == 'true' ] }
 
