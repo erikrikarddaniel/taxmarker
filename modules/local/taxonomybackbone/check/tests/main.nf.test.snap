@@ -80,14 +80,14 @@
             "nextflow": "26.04.6"
         }
     },
-    "UNITE-style plants against a Catalogue of Life genus table": {
+    "UNITE-style plants against a Catalogue of Life name table": {
         "content": [
             [
                 [
                     {
                         "id": "test"
                     },
-                    "test.backbone.tax:md5,f5611c9fd1c4e2b18c9964c1279c6e40"
+                    "test.backbone.tax:md5,d6c886ead4cf0766da77b0eb41b5f88d"
                 ]
             ],
             [
@@ -95,14 +95,14 @@
                     {
                         "id": "test"
                     },
-                    "test.backbone_decisions.tsv:md5,bc0f68ca03522a4c1ce729f63e9d0a3b"
+                    "test.backbone_decisions.tsv:md5,c00f68d9323d22db1a55555251f8cd67"
                 ]
             ],
             [
                 "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
             ]
         ],
-        "timestamp": "2026-12-11T15:33:47.035222",
+        "timestamp": "2026-12-12T18:35:04.811447",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

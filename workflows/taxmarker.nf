@@ -35,7 +35,7 @@ workflow TAXMARKER {
     seqgrep              // value: keep only --sequences records whose header matches this pattern, or null/empty to skip filtering
     unresolved_rank_pattern // value: regular expression for placeholder ranks to trim from the end of a lineage, or null/empty for none
     upstream             // value: name of an upstream data source ('GTDB'), or null/empty for none
-    taxonomy_backbone    // value: auto, col, a catalogue key, none, or the path of a genus table or a CoL archive
+    taxonomy_backbone    // value: auto, col, a catalogue key, none, or the path of a name table or a CoL archive
     taxonomy_backbones   // value: the catalogue of backbones (conf/taxonomy_backbones.config)
     taxonomy_backbone_cache // value: directory where built backbones are published and looked up
     gtdb_bac120_metadata // value: path to GTDB bac120 metadata, or null/empty if not needed

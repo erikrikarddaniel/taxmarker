@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
 name: "taxonomy_backbone"
 description: |
-  Check the genus lineages of the prepared taxonomy against a taxonomic backbone, the
-  Catalogue of Life by default, and give a genus the backbone places in another order the
-  taxonomy's own lineage of the backbone's family (nf-core/taxmarker#78). The backbone is a
-  catalogue entry (conf/taxonomy_backbones.config), a genus table, or a CoL archive. A release
-  is downloaded and built once: TAXONOMYBACKBONE_BUILD publishes its genus table, info file and
+  Check the lineages of the prepared taxonomy against a taxonomic backbone, the Catalogue of
+  Life by default, and rewrite what the backbone places elsewhere in the taxonomy's own
+  vocabulary (nf-core/taxmarker#78). The backbone is a catalogue entry
+  (conf/taxonomy_backbones.config), a name table, or a CoL archive. A release is downloaded
+  and built once: TAXONOMYBACKBONE_BUILD publishes its name table, info file and
   archive into the cache directory, where the next run finds them. Nothing is downloaded for a
   taxonomy of prokaryotes or GTDB lineages. With `auto`, a failed download or build skips the
   check with a warning.
@@ -26,7 +26,7 @@ input:
   - backbone:
       type: string
       description: |
-        auto, col, a catalogue key such as col=2026-12-04, or the path of a genus table or of a
+        auto, col, a catalogue key such as col=2026-12-04, or the path of a name table or of a
         Catalogue of Life archive
   - catalogue:
       type: map

@@ -1,15 +1,15 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "taxonomybackbone_check"
 description: |
-  Check the genus lineages of a prepared taxonomy against a taxonomic backbone (a genus table
-  from TAXONOMYBACKBONE_BUILD). Only the placement of each genus is judged, in the input's own
-  vocabulary: a genus that the backbone places, as its single accepted usage in the declared
-  kingdom, in a family the input files under another order or higher rank is given the input's
-  own lineage of that family (e.g. UNITE's Leichhardtia, filed under Pinales/Cupressaceae, gets
-  UNITE's Gentianales/Apocynaceae); genus and species are kept. A family that differs within
-  one order, a backbone family the input does not use, an ambiguous or non-accepted usage, or
-  an undeclared kingdom goes to review and is not rewritten. A genus only known in another
-  kingdom is not found, never moved. Prokaryote genera, GTDB's among them, are skipped, and so is everything when fewer than `--min-coverage` (`ext.args`,
+  Check the lineages of a prepared taxonomy against a taxonomic backbone (a name table from
+  TAXONOMYBACKBONE_BUILD). Each lineage is anchored on its finest name of `--check-ranks`
+  (`ext.args`; species, genus, family and order by default) known in the declared kingdom; a
+  synonym is followed only when its accepted placement shares the lineage's family, order or
+  class. What the backbone places elsewhere is rewritten in the input's own vocabulary (e.g.
+  UNITE's Leichhardtia, filed under Pinales/Cupressaceae, gets UNITE's Gentianales/Apocynaceae).
+  A change confined to an unchecked rank, an unsupported synonym, an ambiguous usage or an
+  undeclared kingdom goes to review and is not rewritten. A name only known in another kingdom
+  is not found, never moved. Prokaryote genera, GTDB's among them, are skipped, and so is everything when fewer than `--min-coverage` (`ext.args`,
   default 0.8) of the genera are found or no backbone could be built.
 keywords:
   - taxonomy
@@ -35,7 +35,7 @@ input:
         pattern: "*.{tax,tsv}"
     - backbone:
         type: file
-        description: Genus table from TAXONOMYBACKBONE_BUILD, plain or gzipped. Pass `[]` when none could be built; the check is then skipped with a warning.
+        description: Name table from TAXONOMYBACKBONE_BUILD, plain or gzipped. Pass `[]` when none could be built; the check is then skipped with a warning.
         pattern: "*.{tsv,tsv.gz}"
     - info:
         type: file
@@ -60,8 +60,8 @@ output:
       - "*.backbone_decisions.tsv":
           type: file
           description: |
-            One row per genus and source lineage: genus, declared kingdom, source lineage above the
-            genus, backbone kingdom and lineage, new lineage when rewritten, decision
+            One row per distinct lineage: genus, declared kingdom, source lineage, anchor rank, name
+            and status, backbone kingdom and placement, new lineage when rewritten, decision
             (kept, corrected, review, not_found, skipped), the highest rank that differs, reason,
             backbone usage id, release, and the number of taxonomy rows.
           pattern: "*.backbone_decisions.tsv"

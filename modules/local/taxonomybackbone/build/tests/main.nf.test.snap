@@ -6,15 +6,15 @@
                     {
                         "id": "col_mini"
                     },
-                    "col_mini.genera.tsv.gz:md5,09e06df8061ab1c648977926f23caa73",
-                    "col_mini.info.tsv:md5,af522ad7a3c469e412bbe33d94a1f432"
+                    "col_mini.names.tsv.gz:md5,ac796b85576b8739f4bd9f05e38a7c54",
+                    "col_mini.info.tsv:md5,a34146220c107dddd93f9fca1452e8ee"
                 ]
             ],
             [
                 "versions.yml:md5,578455c8a72816908cf8953e5c3d3973"
             ]
         ],
-        "timestamp": "2026-12-12T16:41:37.704285",
+        "timestamp": "2026-12-12T18:34:57.183645",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -28,7 +28,7 @@
                         {
                             "id": "col_mini"
                         },
-                        "col_mini.genera.tsv.gz:md5,b67fefb181989ddfa23a255bece82dd5",
+                        "col_mini.names.tsv.gz:md5,8feef00b9a32b86ff52963712fb7a0f5",
                         "col_mini.info.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
@@ -46,7 +46,7 @@
                         {
                             "id": "col_mini"
                         },
-                        "col_mini.genera.tsv.gz:md5,b67fefb181989ddfa23a255bece82dd5",
+                        "col_mini.names.tsv.gz:md5,8feef00b9a32b86ff52963712fb7a0f5",
                         "col_mini.info.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
@@ -55,7 +55,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-11T15:32:27.68471",
+        "timestamp": "2026-12-12T18:35:01.000093",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

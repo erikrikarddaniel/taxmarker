@@ -67,9 +67,9 @@ main.nf
               │     match, writes FASTA
               ├── TAXONOMY_BACKBONE     (subworkflows/local/taxonomy_backbone/) -- on by default,
               │     --taxonomy_backbone none to disable; TAXONOMYBACKBONE_BUILD turns a pinned
-              │     Catalogue of Life release (conf/taxonomy_backbones.config) into a genus table,
-              │     once per --taxonomy_backbone_cache, and TAXONOMYBACKBONE_CHECK gives a genus
-              │     the backbone places in another order the input's own lineage of its family;
+              │     Catalogue of Life release (conf/taxonomy_backbones.config) into a name table,
+              │     once per --taxonomy_backbone_cache, and TAXONOMYBACKBONE_CHECK rewrites, in the
+              │     input's own vocabulary, the lineages the backbone places elsewhere;
               │     skipped for GTDB input and prokaryotes
               ├── GTDBWEIGHTTRANSLATE   (modules/local/gtdbweighttranslate/) -- optional,
               │     --upstream 'GTDB' to enable; computes --sequence_weights automatically

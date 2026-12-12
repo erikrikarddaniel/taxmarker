@@ -58,14 +58,14 @@ nextflow_function {
         }
     }
 
-    test("isBuilt: a table whose info counts its genus usages is reused") {
+    test("isBuilt: a table whose info counts its name usages is reused") {
         function "isBuilt"
         when {
             function {
                 """
                 def dir = java.nio.file.Files.createTempDirectory('cache')
-                def table = dir.resolve('col.genera.tsv.gz'); table.text = 'x'
-                def info = dir.resolve('col.info.tsv'); info.text = 'alias\\tCOL26 Base\\ngenus_usages\\t26\\n'
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = 'alias\\tCOL26 Base\\nusages\\t26\\n'
                 input[0] = table
                 input[1] = info
                 """
@@ -83,7 +83,7 @@ nextflow_function {
             function {
                 """
                 def dir = java.nio.file.Files.createTempDirectory('cache')
-                def table = dir.resolve('col.genera.tsv.gz'); table.text = 'x'
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
                 def info = dir.resolve('col.info.tsv'); info.text = ''
                 input[0] = table
                 input[1] = info
@@ -96,14 +96,14 @@ nextflow_function {
         }
     }
 
-    test("isBuilt: an info file that counts no genus usage is not reused") {
+    test("isBuilt: an info file that counts no name usage is not reused") {
         function "isBuilt"
         when {
             function {
                 """
                 def dir = java.nio.file.Files.createTempDirectory('cache')
-                def table = dir.resolve('col.genera.tsv.gz'); table.text = 'x'
-                def info = dir.resolve('col.info.tsv'); info.text = 'genus_usages\\t0\\n'
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t0\\n'
                 input[0] = table
                 input[1] = info
                 """
@@ -121,8 +121,8 @@ nextflow_function {
             function {
                 """
                 def dir = java.nio.file.Files.createTempDirectory('cache')
-                def info = dir.resolve('col.info.tsv'); info.text = 'genus_usages\\t26\\n'
-                input[0] = dir.resolve('col.genera.tsv.gz')
+                def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t26\\n'
+                input[0] = dir.resolve('col.names.tsv.gz')
                 input[1] = info
                 """
             }

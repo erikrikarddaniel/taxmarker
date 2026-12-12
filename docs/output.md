@@ -27,7 +27,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - Input preparation
   - [Sequence selection](#sequence-selection) - Keep only the sequences whose header matches `--seqgrep`
   - [Taxonomy and names](#taxonomy-and-names) - Read the taxonomy from `--taxonomy` or from the sequence headers, make the names safe, check that sequences and taxonomy name the same sequences, and write the sequences as FASTA
-  - [Taxonomy backbone](#taxonomy-backbone) - Check each genus's lineage against the Catalogue of Life, and correct the genera placed in another order
+  - [Taxonomy backbone](#taxonomy-backbone) - Check each lineage against the Catalogue of Life, and correct what it places elsewhere
 - Weighted clustering
   - [GTDB weights](#gtdb-weights) - Sequence weights computed from GTDB genome metadata
   - [Weight filter](#weight-filter) - Drop sequences below `--min_weight` and make an ungapped copy for VSEARCH
@@ -159,17 +159,17 @@ This step also finds out whether the sequences are already aligned, that is, whe
 
 - `taxonomybackbone/`
   - `*.backbone.tax`: the taxonomy with the corrected lineages, the one all later steps use; same rows, names and order as `prepareinput/*.prepared.tax`.
-  - `*.backbone_decisions.tsv`: one row per genus and source lineage, with the declared kingdom, the lineage above the genus, the backbone's kingdom and lineage, the new lineage when it was rewritten, the decision (`kept`, `corrected`, `review`, `not_found` or `skipped`), the highest rank that differs, the reason, the backbone usage id, the release, and the number of taxonomy rows.
+  - `*.backbone_decisions.tsv`: one row per distinct lineage, with its genus and declared kingdom, the anchor (the finest name found: rank, name, status), the backbone's kingdom and placement of it, the new lineage when it was rewritten, the decision (`kept`, `corrected`, `review`, `not_found` or `skipped`), the highest rank that differs, the reason, the backbone usage id, the release, and the number of taxonomy rows.
   - `*.backbone_summary.txt`: the share of genera found and the decision counts, or why nothing needed checking. It is also shown in the log.
   - `*.backbone_warnings.txt`: why the check was skipped, when no backbone could be built or too few genera were found. It is also shown as a warning in the log.
-  - `<id>.genera.tsv.gz`, `<id>.info.tsv` and the downloaded archive (for example `col_2026-12-04.genera.tsv.gz`, `col_2026-12-04.info.tsv` and `2026-12-04_txtree.zip`): the backbone built from a Catalogue of Life release, its provenance and citation. They are written to `--taxonomy_backbone_cache` (by default here), where the next run finds them and downloads and builds nothing; the genus table can also be given to `--taxonomy_backbone`.
+  - `<id>.names.tsv.gz`, `<id>.info.tsv` and the downloaded archive (for example `col_2026-12-04.names.tsv.gz`, `col_2026-12-04.info.tsv` and `2026-12-04_txtree.zip`): the name table built from a Catalogue of Life release, and its provenance. They are written to `--taxonomy_backbone_cache` (by default here), where the next run finds them and downloads and builds nothing; the name table can also be given to `--taxonomy_backbone`.
 
 </details>
 
 Not with `--taxonomy_backbone none` or `--upstream GTDB`.
-Each genus is looked up in the backbone, and only its placement is judged, in the taxonomy's own vocabulary: ranks are never renamed into the backbone's (UNITE's `p__Anthophyta` stays).
-A genus is `corrected` when the backbone's single accepted usage of it in the declared kingdom is in a family that the taxonomy itself files under another order or higher rank, and the backbone puts in another order too: the ranks down to the family are replaced by the taxonomy's most common lineage of that family, and the genus and species are kept.
-A family that differs within one order, a backbone family the taxonomy does not use, an ambiguous name and an undeclared kingdom give `review`, and are not rewritten.
+Each lineage is anchored on its finest name of `--taxonomy_backbone_ranks` (species, genus, family, order by default) that the backbone knows in the declared kingdom; a synonym is followed only when its accepted placement shares the lineage's family, order or class.
+A lineage the backbone places elsewhere is `corrected` in the taxonomy's own vocabulary: down to the finest taxon it also has above the disagreement, the taxonomy's own lineage of that taxon, and below it the backbone's names (UNITE's `p__Anthophyta` stays).
+A change confined to an unchecked rank, an unsupported synonym, an ambiguous name and an undeclared kingdom give `review`, and are not rewritten.
 See [Taxonomy backbone](usage/taxonomy_backbone.md).
 
 ## Weighted clustering

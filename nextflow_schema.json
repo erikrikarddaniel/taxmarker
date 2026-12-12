@@ -103,17 +103,25 @@
                 "taxonomy_backbone": {
                     "type": "string",
                     "default": "auto",
-                    "description": "Backbone to check genus lineages against: auto, col, col=2026-12-04, none, or the path of a genus table or a Catalogue of Life archive.",
-                    "help_text": "Each genus of the taxonomy is looked up in a taxonomic backbone, and a genus the backbone places, as its single accepted usage in the declared kingdom, under another order (or higher rank) than the taxonomy does is given the taxonomy's own lineage of the backbone's family; the genus and species are kept, and ranks are never renamed into the backbone's vocabulary. Differences within one order (a family concept that changed), ambiguous names and undeclared kingdoms are listed for review and not rewritten. GTDB input (`--upstream GTDB`) and prokaryote genera are skipped. Every decision is in `taxonomybackbone/<id>.backbone_decisions.tsv`.\n\n- `auto` (default): the pinned Catalogue of Life release of `conf/taxonomy_backbones.config` (`col`), downloaded once (53 MB) and built into a genus table; if the download or the build fails, the check is skipped with a warning.\n- `col`: the same release, but a failure stops the pipeline.\n- `col=2026-12-04`: a release of the catalogue by date.\n- `none`: no check.\n- a path: a genus table written by an earlier run (`<id>.genera.tsv.gz`, reused as it is, with no download), or a Catalogue of Life TextTree archive (`<date>_txtree.zip` from https://download.checklistbank.org/col/monthly/) or ColDP export with the flattened classification, built into a genus table.\n\nA built genus table is published to `--taxonomy_backbone_cache` and found there by the next run, which then downloads and builds nothing.",
+                    "description": "Backbone to check lineages against: auto, col, col=2026-12-04, none, or the path of a name table or a Catalogue of Life archive.",
+                    "help_text": "Each lineage of the taxonomy is anchored on its finest name of `--taxonomy_backbone_ranks` that a taxonomic backbone knows in the declared kingdom, and what the backbone places elsewhere is rewritten in the taxonomy's own vocabulary: down to the finest taxon the taxonomy also has above the disagreement, its own lineage of that taxon, below it the backbone's names. Unsupported synonyms, ambiguous names, undeclared kingdoms and changes confined to an unchecked rank are listed for review and not rewritten. GTDB input (`--upstream GTDB`) and prokaryotes are skipped. Every decision is in `taxonomybackbone/<id>.backbone_decisions.tsv`.\n\n- `auto` (default): the pinned Catalogue of Life release of `conf/taxonomy_backbones.config` (`col`), downloaded once (53 MB) and built into a name table; if the download or the build fails, the check is skipped with a warning.\n- `col`: the same release, but a failure stops the pipeline.\n- `col=2026-12-04`: a release of the catalogue by date.\n- `none`: no check.\n- a path: a name table written by an earlier run (`<id>.names.tsv.gz`, reused as it is, with no download), or a Catalogue of Life TextTree archive (`<date>_txtree.zip` from https://download.checklistbank.org/col/monthly/) or ColDP export with the flattened classification, built into a name table.\n\nA built name table is published to `--taxonomy_backbone_cache` and found there by the next run, which then downloads and builds nothing.",
                     "fa_icon": "fas fa-sitemap",
                     "pattern": "^[^']*$"
+                },
+                "taxonomy_backbone_ranks": {
+                    "type": "string",
+                    "default": "all",
+                    "pattern": "^(all|(species|genus|family|order)(,(species|genus|family|order))*)$",
+                    "description": "Ranks whose names are looked up in the backbone and whose placement is checked: all (species, genus, family, order), or a comma-separated list of them.",
+                    "help_text": "Each lineage is anchored on its finest name of these ranks that the backbone knows. A synonym is followed to its accepted name only when the accepted placement shares the lineage's family, order or class. A change confined to a rank that is not checked is left for review: with `genus`, a family difference within one order is reviewed, not rewritten.",
+                    "fa_icon": "fas fa-layer-group"
                 },
                 "taxonomy_backbone_min_coverage": {
                     "type": "number",
                     "default": 0.8,
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "Skip the backbone check when a smaller share of the checked genera is found in the backbone.",
+                    "description": "Skip the backbone check when a smaller share of the checked genera (or, without the genus rank, names of the finest checked rank) is found in the backbone.",
                     "help_text": "A low coverage means the backbone does not fit the data (a wrong or undeclared kingdom, a group the backbone barely covers), and then its answers are not trusted. On UNITE plants and fungi 97 to 99.7% of the genera are found in the Catalogue of Life.",
                     "fa_icon": "fas fa-percent"
                 },
@@ -121,7 +129,7 @@
                     "type": "string",
                     "format": "directory-path",
                     "description": "Directory where built backbones are published and looked up, so a release is downloaded and built only once. Default: `<outdir>/taxonomybackbone`.",
-                    "help_text": "Set it to a directory shared between runs (for example in an institutional or user config) so that every run reuses the genus table the first one built, whatever its `--outdir`.",
+                    "help_text": "Set it to a directory shared between runs (for example in an institutional or user config) so that every run reuses the name table the first one built, whatever its `--outdir`.",
                     "fa_icon": "fas fa-folder-open"
                 }
             }

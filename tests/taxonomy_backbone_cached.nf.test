@@ -8,7 +8,7 @@ nextflow_pipeline {
 
     // See conf/test_taxonomy_backbone.config and conf/test_taxonomy_backbone_cached.config.
     // Nothing is downloaded: the first test builds a cut-down Catalogue of Life archive given
-    // by path, the second finds the genus table of the default release in the cache.
+    // by path, the second finds the name table of the default release in the cache.
 
     test("--taxonomy_backbone col: the release built by an earlier run is reused, nothing downloaded") {
 

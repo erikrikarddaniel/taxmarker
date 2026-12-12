@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "taxonomybackbone_build"
 description: |
-  Turn a Catalogue of Life (CoL) release into the genus table TAXONOMYBACKBONE_CHECK reads:
-  one row per usage of a genus name (a homonym has several), with its kingdom, status
-  (accepted, provisionally accepted, synonym, ambiguous synonym), accepted name for a synonym,
-  and accepted placement above the genus (phylum, class, order, family). Reads the TextTree
-  archive ChecklistBank publishes each month (`<date>_txtree.zip`), or a ColDP export with the
-  flattened classification. Also writes the release's provenance, so the genus
+  Turn a Catalogue of Life (CoL) release into the name table TAXONOMYBACKBONE_CHECK reads:
+  one row per usage of a class, order, family, genus or species name (a homonym has several),
+  with its rank, kingdom, status (accepted, provisionally accepted, synonym, ambiguous synonym),
+  accepted name for a synonym, and accepted placement above it. Reads the TextTree archive
+  ChecklistBank publishes each month (`<date>_txtree.zip`), streamed in two passes, or a ColDP
+  export with the flattened classification. Also writes the release's provenance, so the name
   table can be published and reused with `--taxonomy_backbone <table>`.
 keywords:
   - taxonomy
@@ -42,16 +42,16 @@ output:
     - - meta:
           type: map
           description: Groovy Map containing the backbone information. e.g. `[ id:'col_2026-12-04' ]`
-      - "*.genera.tsv.gz":
+      - "*.names.tsv.gz":
           type: file
           description: |
-            Gzipped genus table, with header `genus kingdom status accepted_name classification id`;
-            classification is `phylum:..;class:..;order:..;family:..`, id the CoL usage id (empty for
-            a TextTree, which has none).
-          pattern: "*.genera.tsv.gz"
+            Gzipped name table, with header `name rank kingdom status accepted_name classification id`;
+            a species is its binomial, classification is `phylum:..;class:..;order:..;family:..;genus:..`
+            above the name, id the CoL usage id (empty for a TextTree, which has none).
+          pattern: "*.names.tsv.gz"
       - "*.info.tsv":
           type: file
-          description: Provenance of the release (title, alias, version, issued, doi, license, key), the input format and the number of genus usages, one `key<TAB>value` per line.
+          description: Provenance of the release (title, alias, version, issued, doi, license, key), the input format and the number of name usages, one `key<TAB>value` per line.
           pattern: "*.info.tsv"
   archive:
     - - meta:

@@ -81,8 +81,8 @@ Sequence name characters other than letters, digits, `_`, `.`, `-`, `|` and `/` 
 
 ## Taxonomy backbone
 
-Before anything groups or compares sequences by taxon, the genus lineages of the taxonomy are checked against a taxonomic backbone, the [Catalogue of Life](https://www.catalogueoflife.org) by default, and a genus placed in another order than the backbone's is given the taxonomy's own lineage of its family (`--taxonomy_backbone`, `auto` by default; `none` to disable).
-A pinned release is downloaded (53 MB) and built into a genus table once, and later runs find it in `--taxonomy_backbone_cache` (by default `<outdir>/taxonomybackbone`; set it to a shared directory to reuse it across output directories).
+Before anything groups or compares sequences by taxon, the lineages of the taxonomy are checked against a taxonomic backbone, the [Catalogue of Life](https://www.catalogueoflife.org) by default, at the species, genus, family and order (`--taxonomy_backbone_ranks`), and what the backbone places elsewhere is rewritten in the taxonomy's own vocabulary (`--taxonomy_backbone`, `auto` by default; `none` to disable).
+A pinned release is downloaded (53 MB) and built into a name table once, and later runs find it in `--taxonomy_backbone_cache` (by default `<outdir>/taxonomybackbone`; set it to a shared directory to reuse it across output directories).
 Nothing is downloaded for GTDB input or a taxonomy of prokaryotes.
 See [Taxonomy backbone](usage/taxonomy_backbone.md) for the values of `--taxonomy_backbone`, the decision rules, the backbone table format and how to run without internet.
 

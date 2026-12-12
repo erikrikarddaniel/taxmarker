@@ -32,11 +32,13 @@ def rank_name(rank):
     return RANK_PREFIX.sub('', rank.strip(), count=1)
 
 
-# Columns of the taxonomic backbone genus table that TAXONOMYBACKBONE_BUILD writes and
-# TAXONOMYBACKBONE reads: one row per usage of a genus name, so a homonym has several.
-BACKBONE_COLUMNS = ('genus', 'kingdom', 'status', 'accepted_name', 'classification', 'id')
-# The ranks of a genus's placement in the table, kingdom first.
-BACKBONE_RANKS = ('kingdom', 'phylum', 'class', 'order', 'family')
+# Columns of the taxonomic backbone table that TAXONOMYBACKBONE_BUILD writes and
+# TAXONOMYBACKBONE_CHECK reads: one row per usage of a name at one of BACKBONE_NAMED, so a
+# homonym has several. The classification is the accepted placement above the usage.
+BACKBONE_COLUMNS = ('name', 'rank', 'kingdom', 'status', 'accepted_name', 'classification', 'id')
+# The ranks of a placement, coarsest first, and those whose names the table holds.
+BACKBONE_RANKS = ('kingdom', 'phylum', 'class', 'order', 'family', 'genus', 'species')
+BACKBONE_NAMED = ('class', 'order', 'family', 'genus', 'species')
 
 
 # CoL statuses of a usage that is not accepted: synonym, ambiguous synonym, misapplied.

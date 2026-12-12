@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
-"""Check the genus lineages of a prepared taxonomy against a taxonomic backbone.
+"""Check the lineages of a prepared taxonomy against a taxonomic backbone.
 
-Each genus is looked up in the genus table of taxonomybackbonebuild.py, in its declared
-kingdom. A genus the backbone places, as its single accepted usage, in a family the input
-files under another order is `corrected`: its ranks down to the family become the input's
-own lineage of that family, so no rank is renamed into the backbone's vocabulary. A family
-difference within one order, an ambiguous usage or an undeclared kingdom is listed for
-`review`; otherwise the genus is `kept`, `not_found` or `skipped` (prokaryote, placeholder,
-genus rank unknown, no backbone, coverage below --min-coverage).
+Each lineage is anchored on its finest name the backbone knows in its declared kingdom,
+among the ranks of --check-ranks (species, genus, family, order), as CurateMake's matcher
+does. A synonym is followed to its accepted name only when the accepted placement shares
+the lineage's family, order or class. The lineage is then rewritten from the backbone's
+placement of the anchor, in the input's own vocabulary: the ranks down to the finest
+taxon the input also has, and agrees on, come from the input's own lineage of that taxon,
+and only the ranks below it take the backbone's names. A lineage is `kept`, `corrected`,
+listed for `review` (no declared kingdom, an ambiguous or unsupported usage, a change
+confined to an unchecked rank, a name the input lacks at an unchecked rank, another
+depth), `not_found` or `skipped` (prokaryote, placeholder, rank unknown, no backbone,
+coverage below --min-coverage).
 
 Ranks are named by their `k__`-style prefixes, by --ranks, or, without either, by a
-trailing binomial (genus, with the family and order the two ranks above it).
+trailing binomial (species and genus, with the family and order the two ranks above it).
 """
 import argparse
 import collections
@@ -34,9 +38,14 @@ KINGDOMS = {
     'protozoa': 'Protozoa', 'amoebozoa': 'Protozoa',
 }
 PROKARYOTES = {'bacteria', 'archaea', 'prokaryota'}
-UNKNOWN_RANK = 'genus rank unknown (prefix the ranks, or give --ranks)'
-COLUMNS = ['genus', 'kingdom', 'source_lineage', 'backbone_kingdom', 'backbone_lineage', 'new_lineage',
-           'decision', 'differs_at', 'reason', 'backbone_id', 'release', 'rows']
+CHECKABLE = ('species', 'genus', 'family', 'order')
+UNKNOWN_RANK = 'rank unknown (prefix the ranks, or give --ranks)'
+COLUMNS = ['genus', 'kingdom', 'source_lineage', 'anchor_rank', 'anchor', 'anchor_status', 'backbone_kingdom',
+           'backbone_lineage', 'new_lineage', 'decision', 'differs_at', 'reason', 'backbone_id', 'release', 'rows']
+
+
+def coarser(rank):
+    return BACKBONE_RANKS[:BACKBONE_RANKS.index(rank)]
 
 
 class Lineage:
@@ -57,7 +66,7 @@ class Lineage:
                 self.pos.setdefault(rank, i)
         elif len(self.names) >= 2 and re.split(r'[ _]', self.names[-1].strip(), maxsplit=1)[0] == self.names[-2]:
             g = len(self.names) - 2
-            self.pos.update({r: i for r, i in (('genus', g), ('family', g - 1), ('order', g - 2)) if i >= 0})
+            self.pos.update({r: i for r, i in (('species', g + 1), ('genus', g), ('family', g - 1), ('order', g - 2)) if i >= 0})
         self.unresolved = unresolved
 
     def get(self, rank):
@@ -68,13 +77,17 @@ class Lineage:
         name = self.names[i].strip()
         return None if not name or (self.unresolved and self.unresolved.search(name)) else name
 
-    def above_genus(self):
-        g = self.pos.get('genus')
-        return ';'.join(self.raw[:g]) if g is not None else None
-
-    def through_family(self):
-        f = self.pos.get('family')
-        return self.raw[:f + 1] if f is not None else None
+    def key(self, rank):
+        """The name to look up at `rank`: a species as its binomial, and only when it
+        agrees with the genus."""
+        name = self.get(rank)
+        if rank != 'species' or not name:
+            return name
+        words = name.replace('_', ' ').split()
+        genus = self.get('genus')
+        if len(words) == 1 and genus:
+            words = [genus] + words
+        return ' '.join(words[:2]) if len(words) >= 2 and (not genus or words[0] == genus) else None
 
     def kingdom(self, override=None):
         """(CoL kingdom, prokaryote?) declared by the lineage."""
@@ -91,7 +104,7 @@ class Lineage:
 
 
 def read_backbone(path, wanted):
-    """{genus: [usage]} for the genera in `wanted`; a usage is a table row with its ranks."""
+    """{(rank, name): [usage]} for the names in `wanted`; a usage is a table row with its ranks."""
     usages = collections.defaultdict(list)
     with opener(path) as fh:
         header = fh.readline().rstrip('\n').split('\t')
@@ -100,10 +113,10 @@ def read_backbone(path, wanted):
             sys.exit(f'Backbone table {path} lacks the column(s): {", ".join(missing)}')
         for line in fh:
             row = dict(zip(header, line.rstrip('\n').split('\t')))
-            if row['genus'] in wanted:
+            if (row['rank'], row['name']) in wanted:
                 row['ranks'] = {'kingdom': row['kingdom'],
                                 **dict(p.split(':', 1) for p in row['classification'].split(';') if ':' in p)}
-                usages[row['genus']].append(row)
+                usages[(row['rank'], row['name'])].append(row)
     return usages
 
 
@@ -112,11 +125,15 @@ def live(u):
 
 
 def resolved_name(u):
-    return u['accepted_name'] if is_any_synonym(u['status']) else u['genus']
+    return u['accepted_name'] if is_any_synonym(u['status']) else u['name']
 
 
 def at(u, rank):
     return u['ranks'].get(rank) or None
+
+
+def same(a, b):
+    return bool(a) and bool(b) and a.lower() == b.lower()
 
 
 def narrow(cand, rank, value):
@@ -125,24 +142,27 @@ def narrow(cand, rank, value):
     of Callitris, and the accepted Apocynaceae genus must still win."""
     if not value:
         return cand
-    kept = [u for u in cand if (at(u, rank) or '').lower() == value.lower()]
+    kept = [u for u in cand if same(at(u, rank), value)]
     if not kept or (any(map(live, cand)) and not any(map(live, kept))):
         return cand
     return kept
 
 
-def pick(cand, family, order):
-    """The usage to judge the genus by, and a note when that choice is a guess."""
-    cand = narrow(narrow(cand, 'family', family), 'order', order)
+def pick(cand, lin, rank):
+    """The usage to anchor on, and a note when that choice is a guess."""
+    for r in ('family', 'order'):
+        if r in coarser(rank):
+            cand = narrow(cand, r, lin.get(r))
     accepted = [u for u in cand if u['status'] == 'accepted']
-    plain = [u for u in cand if u['status'] == 'synonym']
-    chosen = accepted[0] if accepted else (plain[0] if plain else cand[0])
     living = [u for u in cand if live(u)]
+    plain = [u for u in cand if u['status'] == 'synonym']
+    chosen = (accepted or living or plain or cand)[0]
     if len(living) == 1 and living[0]['status'] == 'accepted':
         return chosen, None
-    signatures = {(resolved_name(u), at(u, 'family')) for u in cand}
+    parent = coarser(rank)[-1]
+    signatures = {(resolved_name(u), at(u, parent)) for u in cand}
     if len(signatures) > 1:
-        shown = ', '.join(sorted(f"{n or '?'} ({f or 'no family'})" for n, f in signatures)[:4])
+        shown = ', '.join(sorted(f"{n or '?'} ({f or 'no ' + parent})" for n, f in signatures)[:4])
         if not accepted:
             statuses = ', '.join(sorted({u['status'] for u in cand}))
             return chosen, f'ambiguous: no accepted usage among {len(cand)} ({statuses}): {shown}'
@@ -150,39 +170,21 @@ def pick(cand, family, order):
     return chosen, None
 
 
-def judge(kingdom, family, order, usages):
-    """(decision, reason, chosen usage) before the input's vocabulary is consulted; a
-    `corrected` here still has to pass the order test in main()."""
-    if not usages:
-        return 'not_found', 'no genus of that name', None
-    if kingdom:
-        inside = [u for u in usages if (at(u, 'kingdom') or '').lower() == kingdom.lower()]
-        if not inside:
-            others = sorted({at(u, 'kingdom') or '?' for u in usages})
-            return 'not_found', f'not in {kingdom}; only in {", ".join(others)}', None
-        usages = inside
-    chosen, note = pick(usages, family, order)
-    found = at(chosen, 'family')
-    syn = f" ({chosen['status']} of {resolved_name(chosen)})" if is_any_synonym(chosen['status']) else ''
-    if not family:
-        return 'kept', 'input family is a placeholder or missing; not compared', chosen
-    if found and found.lower() == family.lower():
-        return 'kept', 'family agrees' + syn + (f'; {note}' if note else ''), chosen
-    if not found and not note:
-        return 'kept', 'backbone gives no family; not compared' + syn, chosen
-    reason = f'input family {family}, backbone {found or "none"}'
-    if not kingdom:
-        return 'review', reason + '; no declared kingdom', chosen
-    if note:
-        return 'review', f'{reason}; {note}', chosen
-    if chosen['status'] != 'accepted':
-        return 'review', f"{reason}; backbone usage is {chosen['status']}", chosen
-    if not found:
-        return 'review', reason + '; backbone usage has no family', chosen
-    agree = [u for u in usages if (at(u, 'family') or '').lower() == family.lower()]
-    if agree:
-        reason += f"; input family matches only a {agree[0]['status']} usage (-> {resolved_name(agree[0])})"
-    return 'corrected', reason, chosen
+def anchor(lin, kingdom, ranks, backbone):
+    """(rank, usage, note, misses) of the finest name of `ranks` the backbone knows in the
+    declared kingdom; a homonym in another kingdom is never taken."""
+    misses = []
+    for rank in ranks:
+        name = lin.key(rank)
+        if not name:
+            continue
+        usages = backbone.get((rank, name), [])
+        inside = [u for u in usages if same(at(u, 'kingdom'), kingdom)] if kingdom else usages
+        if inside:
+            return rank, *pick(inside, lin, rank), misses
+        others = sorted({at(u, 'kingdom') or '?' for u in usages})
+        misses.append(f'{rank} {name} ' + (f'not in {kingdom}; only in {", ".join(others)}' if usages else 'not found'))
+    return None, None, None, misses
 
 
 def release_label(table, info):
@@ -196,22 +198,34 @@ def release_label(table, info):
     return os.path.basename(table)
 
 
+def styled(raw, name, rank):
+    """`name` written as `raw` writes its rank: the same prefix, `_` in a binomial if used."""
+    m = RANK_PREFIX.match(raw.strip())
+    if rank == 'species' and '_' in raw:
+        name = name.replace(' ', '_')
+    return (m.group(0) if m else '') + name
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--taxonomy', required=True, help='prepared taxonomy, name<TAB>rank1;rank2;...')
-    p.add_argument('--backbone', default='', help='genus table; empty when none could be built')
+    p.add_argument('--backbone', default='', help='name table; empty when none could be built')
     p.add_argument('--info', default='', help='info file of the build, for the release column')
     p.add_argument('--output', required=True, help='the taxonomy with corrected lineages: same rows, same order')
-    p.add_argument('--genus-table', required=True, help='one row per genus and source lineage')
+    p.add_argument('--genus-table', required=True, help='one row per distinct lineage, with its decision')
     p.add_argument('--warnings', required=True, help='what needs the user\'s attention, such as a skipped check')
     p.add_argument('--summary', required=True, help='the coverage and decision counts, or why nothing was checked')
+    p.add_argument('--check-ranks', default='all', help='ranks looked up and checked: all, or some of ' + ','.join(CHECKABLE))
     p.add_argument('--min-coverage', type=float, default=0.8,
-                   help='skip the check when a smaller share of the checked genera is found')
-    p.add_argument('--kingdom', help='CoL kingdom of every genus, when the lineages declare none')
+                   help='skip the check when a smaller share of the checked names is found')
+    p.add_argument('--kingdom', help='CoL kingdom of every lineage, when the lineages declare none')
     p.add_argument('--ranks', help='comma-separated rank names of unprefixed lineages')
     p.add_argument('--unresolved-pattern', default='', help='placeholder names, as --unresolved_rank_pattern')
     a = p.parse_args(argv)
 
+    checked_ranks = CHECKABLE if a.check_ranks == 'all' else tuple(r for r in CHECKABLE if r in a.check_ranks.split(','))
+    if not checked_ranks or a.check_ranks != 'all' and len(checked_ranks) != len(a.check_ranks.split(',')):
+        sys.exit(f'--check-ranks {a.check_ranks}: give all, or some of {", ".join(CHECKABLE)}.')
     unresolved = re.compile(a.unresolved_pattern) if a.unresolved_pattern else None
     ranks = [r.strip().lower() for r in a.ranks.split(',')] if a.ranks else None
     rows = []
@@ -220,26 +234,24 @@ def main(argv=None):
             if line.strip():
                 name, _, text = line.rstrip('\n').partition('\t')
                 rows.append((name, text))
-    parsed = [Lineage(text, ranks, unresolved) for _, text in rows]
     warnings = []
     summary_lines = []
     release = release_label(a.backbone, a.info) if a.backbone else ''
 
-    # One entry per genus and source lineage above it: a genus filed in two places is
-    # judged twice.
+    # One entry per distinct lineage.
     groups = collections.OrderedDict()
-    for i, lin in enumerate(parsed):
-        g = lin.pos.get('genus')
-        genus = lin.names[g].strip() if g is not None and g < len(lin.names) else None
-        groups.setdefault((genus, lin.above_genus()) if genus else (None, rows[i][1]), []).append(i)
+    for i, (_, text) in enumerate(rows):
+        groups.setdefault(text, []).append(i)
+    lins = {text: Lineage(text, ranks, unresolved) for text in groups}
     table = []
-    for (genus, above), idx in groups.items():
-        kingdom, prokaryote = parsed[idx[0]].kingdom(a.kingdom)
-        row = dict(genus=genus or '', kingdom=kingdom or '', source_lineage=above or '', release=release, rows=len(idx))
-        if genus is None:
+    for text, idx in groups.items():
+        lin = lins[text]
+        kingdom, prokaryote = lin.kingdom(a.kingdom)
+        row = dict(genus=lin.names[lin.pos['genus']].strip() if 'genus' in lin.pos else '', kingdom=kingdom or '', source_lineage=text, release=release, rows=len(idx))
+        if not any(r in lin.pos for r in checked_ranks):
             row.update(decision='skipped', reason=UNKNOWN_RANK)
-        elif not genus or (unresolved and unresolved.search(genus)):
-            row.update(decision='skipped', reason='placeholder genus')
+        elif not any(lin.key(r) for r in checked_ranks):
+            row.update(decision='skipped', reason='placeholder names only')
         elif prokaryote:
             row.update(decision='skipped', reason='prokaryote: the CoL is not its backbone')
         table.append(row)
@@ -269,92 +281,176 @@ def main(argv=None):
     if all('decision' in row for row in table):
         unknown = sum(row['reason'] == UNKNOWN_RANK for row in table)
         if unknown:
-            warnings.append(f'Taxonomy backbone check: nothing checked, the genus rank of {unknown} lineage(s) is '
+            warnings.append(f'Taxonomy backbone check: nothing checked, the ranks of {unknown} lineage(s) are '
                             'unknown. Prefix the ranks (k__ ... g__), or give --ranks through ext.args.')
         else:
-            summary_lines.append('Taxonomy backbone check: nothing to check (only prokaryote or placeholder genera).')
+            summary_lines.append('Taxonomy backbone check: nothing to check (only prokaryote or placeholder names).')
         return finish([None] * len(rows))
     if not a.backbone:
         return skip_all('no backbone', 'Taxonomy backbone check skipped: no backbone table could be built '
                         '(download or build failed); see the TAXONOMYBACKBONE_BUILD task.')
 
-    todo = {key: row for key, row in zip(groups, table) if 'decision' not in row}
-    backbone = read_backbone(a.backbone, {genus for genus, _ in todo})
-    for (genus, above), row in todo.items():
-        lin = parsed[groups[(genus, above)][0]]
-        decision, reason, chosen = judge(row['kingdom'] or None, lin.get('family'), lin.get('order'), backbone.get(genus, []))
-        row.update(decision=decision, reason=reason)
-        if chosen is not None:
-            row.update(backbone_kingdom=at(chosen, 'kingdom') or '', backbone_id=chosen['id'], target=at(chosen, 'family'),
-                       backbone_order=at(chosen, 'order'),
-                       backbone_lineage=';'.join(f'{k}:{at(chosen, k)}' for k in BACKBONE_RANKS if at(chosen, k)))
+    todo = {text: row for text, row in zip(groups, table) if 'decision' not in row}
+    backbone = read_backbone(a.backbone, {(r, lins[t].key(r)) for t in todo for r in checked_ranks if lins[t].key(r)})
 
-    # Coverage counts genera, each in its declared kingdom, not the lineages they come in.
-    checked = [r for r in table if r['decision'] in ('kept', 'corrected', 'review', 'not_found')]
-    genera = {(r['kingdom'], r['genus']) for r in checked}
-    found = {(r['kingdom'], r['genus']) for r in checked if r['decision'] != 'not_found'}
-    coverage = len(found) / len(genera)
+    # Coverage counts names at the coverage rank (the genus when it is checked), each in its
+    # declared kingdom, not the lineages they come in.
+    cov_rank = 'genus' if 'genus' in checked_ranks else checked_ranks[0]
+    names, found = set(), set()
+    for text in todo:
+        lin, kingdom = lins[text], todo[text]['kingdom']
+        name = lin.key(cov_rank)
+        if name:
+            names.add((kingdom, name))
+            if any(not kingdom or same(at(u, 'kingdom'), kingdom) for u in backbone.get((cov_rank, name), [])):
+                found.add((kingdom, name))
+    coverage = len(found) / len(names) if names else 1.0
     by_kingdom = collections.defaultdict(lambda: [0, 0])
-    for kingdom, genus in genera:
+    for kingdom, name in names:
         by_kingdom[kingdom or 'undeclared'][1] += 1
-        by_kingdom[kingdom or 'undeclared'][0] += (kingdom, genus) in found
+        by_kingdom[kingdom or 'undeclared'][0] += (kingdom, name) in found
     summary = '; '.join(f'{k} {f}/{n}' for k, (f, n) in sorted(by_kingdom.items()))
-    if coverage < a.min_coverage:
-        for r in checked:
-            r.update(decision='skipped', reason=f'coverage {coverage:.1%} below {a.min_coverage:.0%}; was {r["decision"]}: {r["reason"]}')
-        warnings.append(f'Taxonomy backbone check skipped: {coverage:.1%} of {len(genera)} genera found in {release}, '
-                        f'below --taxonomy_backbone_min_coverage {a.min_coverage:.0%} ({summary}).')
-        return finish([None] * len(rows))
+    # The anchor of each lineage, and the backbone's placement of it.
+    placed = {}
+    for text, row in todo.items():
+        lin = lins[text]
+        rank, chosen, note, misses = anchor(lin, row['kingdom'] or None, checked_ranks, backbone)
+        if chosen is None:
+            row.update(decision='not_found', reason='; '.join(misses))
+            continue
+        col = {r: at(chosen, r) for r in coarser(rank) if at(chosen, r)}
+        col[rank] = resolved_name(chosen)
+        row.update(anchor_rank=rank, anchor=chosen['name'], anchor_status=chosen['status'],
+                   backbone_kingdom=at(chosen, 'kingdom') or '', backbone_id=chosen['id'],
+                   backbone_lineage=';'.join(f'{r}:{col[r]}' for r in BACKBONE_RANKS if r in col),
+                   reason='; '.join(misses + ([] if row['kingdom'] else ['no declared kingdom']) + ([note] if note else [])))
+        if not live(chosen) and not any(same(col.get(r), lin.get(r)) for r in ('family', 'order', 'class')):
+            row.update(decision='review', reason=f"{chosen['status']} of {col[rank]}, whose placement "
+                       f"({row['backbone_lineage']}) shares no family, order or class with the lineage")
+            continue
+        placed[text] = (rank, chosen, note, col)
 
-    # The input's own lineage of each family, voted by the genera the backbone confirms
-    # there, or by any genus of the family when none is confirmed.
-    votes, fallback = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
-    for row, idx in zip(table, groups.values()):
-        for i in idx:
-            prefix, family = parsed[i].through_family(), parsed[i].get('family')
-            if prefix and family:
-                fallback[family.lower()][tuple(prefix)] += 1
-                if row['decision'] == 'kept':
-                    votes[family.lower()][tuple(prefix)] += 1
+    # The input's own lineage of each taxon, voted by the lineages that agree with the
+    # backbone on their anchor's parent, or by all of them when none does.
+    votes = collections.defaultdict(lambda: (collections.Counter(), collections.Counter()))
+    owner = {}
+    for text, idx in groups.items():
+        lin = lins[text]
+        agrees = False
+        if text in placed:
+            parent = coarser(placed[text][0])[-1]
+            agrees = same(lin.get(parent), placed[text][3].get(parent))
+        for r, i in lin.pos.items():
+            name = lin.get(r)
+            if name and r in BACKBONE_RANKS:
+                prefix = tuple(lin.raw[:i + 1])
+                owner.setdefault(prefix, lin)
+                everyone, agreeing = votes[(r, name.lower())]
+                everyone[prefix] += len(idx)
+                if agrees:
+                    agreeing[prefix] += len(idx)
+
+    def source_lineage(rank, name):
+        everyone, agreeing = votes.get((rank, name.lower()), (None, None))
+        pool = agreeing or everyone
+        return pool.most_common(1)[0][0] if pool else None
+
     new_lineages = [None] * len(rows)
-    for row, idx in zip(table, groups.values()):
-        target = row.pop('target', None)
-        backbone_order = row.pop('backbone_order', None)
-        if row['decision'] != 'corrected':
+    for (text, idx), row in zip(groups.items(), table):
+        if text not in placed:
             continue
-        pool = votes.get(target.lower()) or fallback.get(target.lower())
-        if not pool:
-            row.update(decision='review', reason=row['reason'] + f'; {target} is not a family of the input')
+        lin = lins[text]
+        rank, chosen, note, col = placed[text]
+        parent = coarser(rank)[-1]
+        if not col.get(parent) or not lin.get(parent):
+            row.update(decision='kept', reason=row['reason'] or f'{parent} missing or a placeholder in the backbone or the '
+                       'lineage; not compared')
             continue
-        prefix = list(pool.most_common(1)[0][0])
-        source = parsed[idx[0]].through_family()
-        # The highest rank where the input's lineage of the backbone family differs from
-        # the genus's own, named by the prefix when there is one.
-        first = next((i for i, (x, y) in enumerate(zip(prefix, source)) if x != y), len(prefix) - 1)
-        names = {i: r for r, i in parsed[idx[0]].pos.items()}
-        row['differs_at'] = names.get(first, f'rank {first + 1}')
-        if first == len(prefix) - 1:
-            row.update(decision='review', reason=row['reason'] + '; same order in the input, a family concept, not rewritten')
+        # Each taxon of the placement the input has is placed by the input as the backbone
+        # does, or not, when its rank is checked; the rewrite starts from the finest taxon
+        # above every disagreement, so the input's own lineage is kept down to it.
+        chain = [r for r in BACKBONE_RANKS[:BACKBONE_RANKS.index(rank) + 1] if col.get(r)]
+        own = {r: (tuple(lin.raw[:lin.pos[r] + 1]) if r == rank else source_lineage(r, col[r])) for r in chain}
+        disagree = None
+        for r in chain:
+            if r == rank and not same(col[rank], lin.key(rank)):
+                disagree = disagree or r
+                continue
+            up = next((c for c in reversed(coarser(r)) if col.get(c)), None)
+            if own[r] is None or r not in checked_ranks or up is None:
+                continue
+            theirs = (lin if r == rank else owner[own[r]]).get(up)
+            if not same(theirs, col[up]) and (r == rank or source_lineage(up, col[up]) is not None):
+                disagree = disagree or r
+        usable = [r for r in chain if own[r] is not None]
+        if disagree:
+            usable = usable[:next((i for i, r in enumerate(usable) if r == disagree or
+                                   BACKBONE_RANKS.index(r) >= BACKBONE_RANKS.index(disagree)), len(usable))]
+        if not usable:
+            row.update(decision='review', reason='; '.join(filter(None, [row['reason'], f'no rank of the backbone placement '
+                       f'({row["backbone_lineage"]}) above the disagreement is in the taxonomy'])))
             continue
-        # The input may itself file the backbone family elsewhere than the backbone does
-        # (UNITE has Hydrophyllaceae outside Boraginales): when the backbone puts the
-        # family in the genus's own order, that is a family concept too.
-        source_order = parsed[idx[0]].get('order')
-        if source_order and backbone_order and source_order.lower() == backbone_order.lower():
-            row.update(decision='review', reason=row['reason'] + f'; the backbone keeps it in {backbone_order}, not rewritten')
+        star = usable[-1]
+        prefix = own[star]
+        new = list(prefix)
+        problem = None
+        if lin.pos.get(star) != len(new) - 1:
+            problem = 'ranks between those the backbone gives, or a lineage of another depth, not rewritten'
+        for r in BACKBONE_RANKS[BACKBONE_RANKS.index(star) + 1:BACKBONE_RANKS.index(rank) + 1]:
+            if problem:
+                break
+            if r not in lin.pos:
+                continue
+            if lin.pos[r] != len(new) or not col.get(r):
+                problem = (f'the backbone gives no {r}' if not col.get(r) else
+                           'ranks between those the backbone gives, or a lineage of another depth, not rewritten')
+                break
+            raw = lin.raw[lin.pos[r]]
+            new.append(raw if same(rank_name(raw).replace('_', ' '), col[r]) else styled(raw, col[r], r))
+        if not problem:
+            new += lin.raw[len(new):]
+            if len(new) != len(lin.raw):
+                problem = 'ranks between those the backbone gives, or a lineage of another depth, not rewritten'
+        if problem:
+            row.update(decision='review', reason='; '.join(filter(None, [row['reason'], problem])))
             continue
-        # Only a family right above the genus is replaced, by a lineage of the same depth,
-        # so that every rank keeps its position.
-        if any(parsed[i].pos['genus'] != len(prefix) for i in idx):
-            row.update(decision='review', reason=row['reason'] + '; ranks between family and genus, or a lineage '
-                       'of another depth, not rewritten')
+        changed = [r for r in BACKBONE_RANKS if r in lin.pos and not same(rank_name(new[lin.pos[r]]), lin.names[lin.pos[r]].strip())]
+        if not changed:
+            row.update(decision='kept', reason=row['reason'] or 'the backbone agrees')
             continue
-        row['new_lineage'] = ';'.join(prefix)
+        new_lin = Lineage(';'.join(new), ranks, unresolved)
+        reasons = []
+        if chosen['status'] != 'accepted' and live(chosen):
+            reasons.append(f"backbone usage is {chosen['status']}")
+        if len(changed) == 1 and changed[0] not in checked_ranks:
+            reasons.append(f'only the {changed[0]} differs, and {changed[0]} is not checked: a {changed[0]} concept, not rewritten')
+        for r in changed:
+            if same(lin.get(r), col.get(r)):
+                reasons.append(f'the backbone keeps it in {col[r]}, not rewritten')
+            elif BACKBONE_RANKS.index(r) > BACKBONE_RANKS.index(star) and r not in checked_ranks and not source_lineage(r, col[r]):
+                reasons.append(f'{col[r]} is not a {r} of the input')
+        species = new_lin.key('species') if 'species' in lin.pos and lin.get('species') else 'ok'
+        if species is None:
+            reasons.append(f"the species {lin.get('species')} does not fit the genus {new_lin.get('genus')}")
+        row['differs_at'] = changed[0]
+        if reasons or note or not row['kingdom']:
+            row.update(decision='review', reason='; '.join(filter(None, [row['reason']] + reasons)))
+            continue
+        row.update(decision='corrected', new_lineage=';'.join(new),
+                   reason='; '.join(filter(None, [row['reason']] + [f'{r}: {lin.get(r) or "none"} -> {rank_name(new[lin.pos[r]])}'
+                                                                     for r in changed])))
         for i in idx:
-            new_lineages[i] = ';'.join(prefix + parsed[i].raw[len(prefix):])
+            new_lineages[i] = ';'.join(new)
+    if names and coverage < a.min_coverage:
+        for row in todo.values():
+            row.update(decision='skipped', new_lineage='', reason=f'coverage {coverage:.1%} below {a.min_coverage:.0%}; '
+                       f"was {row['decision']}: {row['reason']}")
+        warnings.append(f'Taxonomy backbone check skipped: {coverage:.1%} of {len(names)} names at {cov_rank} found in '
+                        f'{release}, below --taxonomy_backbone_min_coverage {a.min_coverage:.0%} ({summary}).')
+        return finish([None] * len(rows))
     n = collections.Counter(r['decision'] for r in table)
-    summary_lines.append(f'Taxonomy backbone {release}: {len(found)}/{len(genera)} genera found ({coverage:.1%}; {summary}); '
-                    + ', '.join(f'{k} {v}' for k, v in sorted(n.items())) + '.')
+    summary_lines.append(f'Taxonomy backbone {release}: {len(found)}/{len(names)} names at {cov_rank} found '
+                         f'({coverage:.1%}; {summary}); ' + ', '.join(f'{k} {v}' for k, v in sorted(n.items())) + '.')
     finish(new_lineages)
 
 

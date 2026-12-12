@@ -1,41 +1,41 @@
 #!/usr/bin/env python3
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
-"""Turn a Catalogue of Life release into the genus table TAXONOMYBACKBONE reads.
+"""Turn a Catalogue of Life release into the name table TAXONOMYBACKBONE_CHECK reads.
 
 usage: taxonomybackbonebuild.py ARCHIVE TABLE_OUT INFO_OUT
 
 ARCHIVE is a CoL release as ChecklistBank publishes it, zipped or not, or its http(s)
 URL, which is downloaded once into downloaded/ (one GET; the pipeline publishes it next
-to the genus table, so neither is fetched or built again):
+to the table, so neither is fetched or built again):
   * TextTree (`<date>_txtree.zip` of https://download.checklistbank.org/col/monthly/):
     an indented tree, `Name Authorship [rank]` per line, a synonym prefixed `=` and
     placed under its accepted name, a provisionally accepted name prefixed `?`, an
     extinct one `†`. It has no identifiers, so the `id` column stays empty.
   * ColDP with the flattened classification (a ChecklistBank export with
     "classification": true): one NameUsage TSV with `col:` columns.
-TABLE_OUT is the gzipped genus table (columns BACKBONE_COLUMNS): one row per usage of a
-genus name, its kingdom, status, accepted name for a synonym, and its accepted placement
-as `phylum:..;class:..;order:..;family:..`. INFO_OUT holds the release's provenance
-(from the archive's metadata.yaml), one `key<TAB>value` per line.
+TABLE_OUT is the gzipped name table (columns BACKBONE_COLUMNS): one row per usage of a
+class, order, family, genus or species name (the binomial), with its kingdom, status,
+accepted name for a synonym, and its accepted placement as `phylum:..;class:..;...`.
+INFO_OUT holds the release's provenance (from the archive's metadata.yaml), one
+`key<TAB>value` per line.
 
 TextTree does not tell an ambiguous synonym from a plain one. CoL calls a synonym
 ambiguous when it points at several accepted names, and TextTree then lists it under
 each of them: the same name and authorship under two parents is written as an
-ambiguous synonym.
+ambiguous synonym. That takes a first pass over the tree.
 """
-import collections
 import gzip
 import io
-import itertools
 import re
 import os
 import shutil
 import sys
 import urllib.request
 import zipfile
-from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_RANKS, is_any_synonym, opener
+from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_NAMED, BACKBONE_RANKS, is_any_synonym, opener
 
 LINE = re.compile(r'^( *)([=?†×]*)(.*?)\s*\[([^\]]+)\]\s*$')
+SPECIES_RANKS = {'species', 'subspecies', 'variety', 'subvariety', 'form', 'subform', 'infraspecific name'}
 METADATA_KEYS = ('title', 'alias', 'version', 'issued', 'doi', 'license', 'key')
 
 
@@ -45,8 +45,11 @@ def open_members(path):
         archive = zipfile.ZipFile(path)
         names = archive.namelist()
         meta = next((n for n in names if n.endswith('metadata.yaml')), None)
-        # A ColDP export holds other tables (references, distributions...) next to NameUsage.
+        # The TextTree, or the NameUsage table of a ColDP archive beside its other tables
+        # (references, distributions...), or the one table of a flattened export.
         data = [n for n in names if n.endswith('.txtree') or os.path.basename(n).lower() in ('nameusage.tsv', 'nameusage.txt')]
+        tables = [n for n in names if n.endswith(('.tsv', '.txt')) and n != meta]
+        data = data or (tables if len(tables) == 1 else [])
         if len(data) != 1:
             sys.exit(f'{path}: expected one TextTree or ColDP NameUsage file in the archive, found {data or "none"}.')
         meta_text = archive.read(meta).decode('utf-8') if meta else ''
@@ -54,10 +57,20 @@ def open_members(path):
     return opener(path), ''
 
 
-def txtree_rows(fh):
-    """Genus rows of a TextTree. Each line's ancestors give its classification."""
+def split_name(text, rank):
+    """(name, authorship) of a TextTree line: the binomial for a species or below (a
+    hybrid sign or a subgenus in parentheses is left out), else the first word."""
+    words = [w for w in text.split(' ') if w and w != '×']
+    if rank not in SPECIES_RANKS or len(words) < 2:
+        return words[0] if words else '', ' '.join(words[1:])
+    if words[1].startswith('(') and len(words) > 2:
+        words = [words[0]] + words[2:]
+    return f'{words[0]} {words[1]}', ' '.join(words[2:])
+
+
+def txtree_usages(fh):
+    """(name, rank, authorship, accepted ancestors, synonym of) per named usage of a TextTree."""
     stack = []  # (indent, rank, name, synonym?)
-    rows = []
     for line in fh:
         m = LINE.match(line.rstrip('\n'))
         if not m:
@@ -65,46 +78,55 @@ def txtree_rows(fh):
         indent, marks, text, rank = len(m.group(1)), m.group(2), m.group(3), m.group(4).lower()
         while stack and stack[-1][0] >= indent:
             stack.pop()
-        name, _, authorship = text.partition(' ')
+        name, authorship = split_name(text, rank)
         synonym = '=' in marks
-        if rank == 'genus':
-            accepted = [s for s in stack if not s[3]]
-            placement = {r: n for _, r, n, _ in accepted if r in BACKBONE_RANKS}
-            if synonym:
-                parent = stack[-1] if stack else None
-                status, accepted_name = 'synonym', (parent[2] if parent else '')
-            else:
-                status, accepted_name = ('provisionally accepted' if '?' in marks else 'accepted'), ''
-            rows.append([name, placement.get('kingdom', ''), status, accepted_name,
-                         ';'.join(f'{r}:{placement[r]}' for r in BACKBONE_RANKS[1:] if r in placement), '', authorship])
+        if rank in BACKBONE_NAMED and name:
+            parent = stack[-1][2] if synonym and stack else ''
+            yield name, rank, authorship, [s for s in stack if not s[3]], (parent if synonym else None), marks
         stack.append((indent, rank, name, synonym))
-    # The same synonym (name and authorship) under several accepted names is ambiguous.
-    parents = collections.defaultdict(set)
-    for row in rows:
-        if row[2] == 'synonym':
-            parents[(row[0], row[6])].add(row[3])
-    for row in rows:
-        if row[2] == 'synonym' and len(parents[(row[0], row[6])]) > 1:
-            row[2] = 'ambiguous synonym'
-    return [row[:6] for row in rows]
+
+
+def txtree_rows(open_tree):
+    """Rows of a TextTree; `open_tree()` opens it again for each of the two passes."""
+    # The same synonym (rank, name and authorship) under several accepted names is
+    # ambiguous. Hashes keep the 2 million synonyms of a release in little memory.
+    first, ambiguous = {}, set()
+    with open_tree() as fh:
+        for name, rank, authorship, _, parent, _ in txtree_usages(fh):
+            if parent is not None:
+                key = hash((rank, name, authorship))
+                if first.setdefault(key, hash(parent)) != hash(parent):
+                    ambiguous.add(key)
+    del first
+    with open_tree() as fh:
+        for name, rank, authorship, accepted, parent, marks in txtree_usages(fh):
+            coarser = BACKBONE_RANKS[:BACKBONE_RANKS.index(rank)]
+            placement = {r: n for _, r, n, _ in accepted if r in coarser}
+            if parent is not None:
+                status = 'ambiguous synonym' if hash((rank, name, authorship)) in ambiguous else 'synonym'
+            else:
+                status, parent = ('provisionally accepted' if '?' in marks else 'accepted'), ''
+            yield [name, rank, placement.get('kingdom', ''), status, parent,
+                   ';'.join(f'{r}:{placement[r]}' for r in coarser[1:] if r in placement), '']
 
 
 def coldp_rows(fh, header):
-    """Genus rows of a ColDP NameUsage file with the flattened classification. A synonym's
-    `col:genus` is its accepted genus."""
+    """Rows of a ColDP NameUsage file with the flattened classification, whose columns
+    give a synonym's accepted placement, its own rank's column its accepted name."""
     missing = [c for c in ('col:rank', 'col:status', 'col:scientificName', 'col:kingdom', 'col:family') if c not in header]
     if missing:
         sys.exit('The ColDP file lacks ' + ', '.join(missing) + ': use an export with the flattened classification, '
                  'or the TextTree archive.')
     for line in fh:
         row = dict(zip(header, line.rstrip('\n').split('\t')))
-        if row.get('col:rank') != 'genus':
+        rank = row.get('col:rank')
+        if rank not in BACKBONE_NAMED:
             continue
         status = row['col:status']
-        synonym = is_any_synonym(status)
-        yield [row['col:scientificName'], row['col:kingdom'], status, row.get('col:genus', '') if synonym else '',
-               ';'.join(f'{r}:{row["col:" + r]}' for r in BACKBONE_RANKS[1:] if row.get('col:' + r)),
-               row.get('col:ID', '')]
+        coarser = BACKBONE_RANKS[1:BACKBONE_RANKS.index(rank)]
+        name = split_name(row['col:scientificName'], rank)[0]
+        yield [name, rank, row['col:kingdom'], status, row.get('col:' + rank, '') if is_any_synonym(status) else '',
+               ';'.join(f'{r}:{row["col:" + r]}' for r in coarser if row.get('col:' + r)), row.get('col:ID', '')]
 
 
 def metadata(text):
@@ -143,27 +165,32 @@ def main():
     fh, meta_text = open_members(archive)
     with fh:
         first = fh.readline()
-        if first.startswith('col:') or '\tcol:' in first:
-            rows = list(coldp_rows(fh, first.rstrip('\n').split('\t')))
-            source = 'ColDP'
-        else:
-            rows = txtree_rows(itertools.chain([first], fh))
-            source = 'TextTree'
-    if not rows:
-        sys.exit(f'{archive}: no genus found; is it a CoL TextTree or ColDP release?')
+    coldp = first.startswith('col:') or '\tcol:' in first
     # mtime 0 and no file name in the gzip header: the same release gives the same bytes.
+    usages = 0
     with open(table_out, 'wb') as raw, gzip.GzipFile(filename='', fileobj=raw, mode='wb', mtime=0) as packed, \
             io.TextIOWrapper(packed, encoding='utf-8') as out:
         print(*BACKBONE_COLUMNS, sep='\t', file=out)
-        for row in rows:
-            print(*row, sep='\t', file=out)
+        if coldp:
+            fh = open_members(archive)[0]
+            with fh:
+                rows = coldp_rows(fh, fh.readline().rstrip('\n').split('\t'))
+                for row in rows:
+                    print(*row, sep='\t', file=out)
+                    usages += 1
+        else:
+            for row in txtree_rows(lambda: open_members(archive)[0]):
+                print(*row, sep='\t', file=out)
+                usages += 1
+    if not usages:
+        sys.exit(f'{archive}: no name found; is it a CoL TextTree or ColDP release?')
     meta = metadata(meta_text)
     with open(info_out, 'w') as out:
         for key in METADATA_KEYS:
             if key in meta:
                 print(key, meta[key], sep='\t', file=out)
-        print('format', source, sep='\t', file=out)
-        print('genus_usages', len(rows), sep='\t', file=out)
+        print('format', 'ColDP' if coldp else 'TextTree', sep='\t', file=out)
+        print('usages', usages, sep='\t', file=out)
 
 
 if __name__ == '__main__':

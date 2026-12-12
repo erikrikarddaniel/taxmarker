@@ -11,7 +11,7 @@ process TAXONOMYBACKBONE_BUILD {
     tuple val(meta), path(archive), val(url)
 
     output:
-    tuple val(meta), path("*.genera.tsv.gz"), path("*.info.tsv"), emit: backbone
+    tuple val(meta), path("*.names.tsv.gz"),  path("*.info.tsv"), emit: backbone
     tuple val(meta), path("downloaded/*"),                        emit: archive, optional: true
     path "versions.yml",                                          emit: versions, topic: versions
 
@@ -24,7 +24,7 @@ process TAXONOMYBACKBONE_BUILD {
     // pipeline whatever the errorStrategy, and --taxonomy_backbone auto must survive it.
     def source = url ?: "${archive}"
     """
-    taxonomybackbonebuild.py "${source}" "${prefix}.genera.tsv.gz" "${prefix}.info.tsv"
+    taxonomybackbonebuild.py "${source}" "${prefix}.names.tsv.gz" "${prefix}.info.tsv"
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -35,7 +35,7 @@ process TAXONOMYBACKBONE_BUILD {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    echo -e 'genus\\tkingdom\\tstatus\\taccepted_name\\tclassification\\tid' | gzip > ${prefix}.genera.tsv.gz
+    echo -e 'name\\trank\\tkingdom\\tstatus\\taccepted_name\\tclassification\\tid' | gzip > ${prefix}.names.tsv.gz
     touch ${prefix}.info.tsv
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
