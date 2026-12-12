@@ -47,7 +47,8 @@ nextflow_process {
                 { assert decision['Swartzia'] == 'corrected' },
                 { assert decision['Acer'] == 'review' },
                 { assert decision['Morus'] == 'kept' },
-                { assert path(process.out.warnings[0][1]).text.contains('8/8 genera found') },
+                { assert path(process.out.summary[0][1]).text.contains('8/8 genera found') },
+                { assert path(process.out.warnings[0][1]).text.isEmpty() },
                 { assert snapshot(process.out.taxonomy, process.out.decisions, process.out.versions).match() }
             )
         }
@@ -102,7 +103,8 @@ nextflow_process {
             assertAll(
                 { assert path(process.out.taxonomy[0][1]).readLines()[0] == 'UnpCCeti\tk__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis' },
                 { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[6] == 'skipped' } },
-                { assert path(process.out.warnings[0][1]).text.contains('GTDB input is its own backbone') }
+                { assert path(process.out.summary[0][1]).text.contains('GTDB input is its own backbone') },
+                { assert path(process.out.warnings[0][1]).text.isEmpty() }
             )
         }
     }

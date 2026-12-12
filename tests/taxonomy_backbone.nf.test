@@ -31,7 +31,8 @@ nextflow_pipeline {
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_taxmarker_software_mqc_versions.yml"),
                     path("$outputDir/taxonomybackbone/user-alignment.backbone.tax"),
                     path("$outputDir/taxonomybackbone/user-alignment.backbone_decisions.tsv"),
-                    path("$outputDir/taxonomybackbone/user-alignment.backbone_warnings.txt")
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone_warnings.txt"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone_summary.txt")
                 ).match() }
             )
         }

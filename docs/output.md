@@ -160,7 +160,8 @@ This step also finds out whether the sequences are already aligned, that is, whe
 - `taxonomybackbone/`
   - `*.backbone.tax`: the taxonomy with the corrected lineages, the one all later steps use; same rows, names and order as `prepareinput/*.prepared.tax`.
   - `*.backbone_decisions.tsv`: one row per genus and source lineage, with the declared kingdom, the lineage above the genus, the backbone's kingdom and lineage, the new lineage when it was rewritten, the decision (`kept`, `corrected`, `review`, `not_found` or `skipped`), the highest rank that differs, the reason, the backbone usage id, the release, and the number of taxonomy rows.
-  - `*.backbone_warnings.txt`: the share of genera found and the decision counts, or why the check was skipped.
+  - `*.backbone_summary.txt`: the share of genera found and the decision counts, or why nothing needed checking. It is also shown in the log.
+  - `*.backbone_warnings.txt`: why the check was skipped, when no backbone could be built or too few genera were found. It is also shown as a warning in the log.
   - `<id>.genera.tsv.gz`, `<id>.info.tsv` and the downloaded archive (for example `col_2026-12-04.genera.tsv.gz`, `col_2026-12-04.info.tsv` and `2026-12-04_txtree.zip`): the backbone built from a Catalogue of Life release, its provenance and citation. They are written to `--taxonomy_backbone_cache` (by default here), where the next run finds them and downloads and builds nothing; the genus table can also be given to `--taxonomy_backbone`.
 
 </details>

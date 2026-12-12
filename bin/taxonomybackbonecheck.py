@@ -225,7 +225,8 @@ def main(argv=None):
     p.add_argument('--info', default='', help='info file of the build, for the release column')
     p.add_argument('--output', required=True, help='the taxonomy with corrected lineages: same rows, same order')
     p.add_argument('--genus-table', required=True, help='one row per genus and source lineage')
-    p.add_argument('--warnings', required=True)
+    p.add_argument('--warnings', required=True, help='what needs the user\'s attention, such as a skipped check')
+    p.add_argument('--summary', required=True, help='the coverage and decision counts, or why nothing was checked')
     p.add_argument('--upstream', default='', help='GTDB skips the check')
     p.add_argument('--min-coverage', type=float, default=0.8,
                    help='skip the check when a smaller share of the checked genera is found')
@@ -244,6 +245,7 @@ def main(argv=None):
                 rows.append((name, text))
     parsed = [Lineage(text, ranks, unresolved) for _, text in rows]
     warnings = []
+    summary_lines = []
     release = release_label(a.backbone, a.info) if a.backbone else ''
 
     # One entry per genus and source lineage above it: a genus filed in two places is
@@ -276,20 +278,23 @@ def main(argv=None):
         with open(a.warnings, 'w') as fh:
             for w in warnings:
                 print(w, file=fh)
+        with open(a.summary, 'w') as fh:
+            for s in summary_lines:
+                print(s, file=fh)
 
-    def skip_all(reason, warning):
-        warnings.append(warning)
+    def skip_all(reason, message, warn=True):
+        (warnings if warn else summary_lines).append(message)
         for row in table:
             if 'decision' not in row:
                 row.update(decision='skipped', reason=reason)
         finish([None] * len(rows))
 
     if (a.upstream or '').upper() == 'GTDB' or any(lin.gtdb for lin in parsed):
-        return skip_all('GTDB input', 'Taxonomy backbone check skipped: GTDB input is its own backbone.')
+        return skip_all('GTDB input', 'Taxonomy backbone check skipped: GTDB input is its own backbone.', warn=False)
     if not a.backbone:
         if all('decision' in row for row in table):
             return skip_all('no backbone', 'Taxonomy backbone check: nothing to check (only prokaryote or placeholder '
-                            'genera), so no backbone was needed.')
+                            'genera), so no backbone was needed.', warn=False)
         return skip_all('no backbone', 'Taxonomy backbone check skipped: no backbone table could be built '
                         '(download or build failed); see the TAXONOMYBACKBONE_BUILD task.')
 
@@ -361,7 +366,7 @@ def main(argv=None):
             g = parsed[i].pos['genus']
             new_lineages[i] = ';'.join(prefix + parsed[i].raw[g:])
     n = collections.Counter(r['decision'] for r in table)
-    warnings.append(f'Taxonomy backbone {release}: {len(found)}/{len(checked)} genera found ({coverage:.1%}; {summary}); '
+    summary_lines.append(f'Taxonomy backbone {release}: {len(found)}/{len(checked)} genera found ({coverage:.1%}; {summary}); '
                     + ', '.join(f'{k} {v}' for k, v in sorted(n.items())) + '.')
     finish(new_lineages)
 

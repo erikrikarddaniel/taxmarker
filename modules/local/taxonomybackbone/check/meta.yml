@@ -75,8 +75,16 @@ output:
           description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
       - "*.backbone_warnings.txt":
           type: file
-          description: The coverage and decision counts, or why the check was skipped.
+          description: What needs the user's attention, such as a check skipped because no backbone could be built or too few genera were found.
           pattern: "*.backbone_warnings.txt"
+  summary:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+      - "*.backbone_summary.txt":
+          type: file
+          description: The coverage and decision counts, or why nothing needed checking.
+          pattern: "*.backbone_summary.txt"
   versions:
     - - ${task.process}:
           type: string

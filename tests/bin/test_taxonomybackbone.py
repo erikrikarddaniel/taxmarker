@@ -42,22 +42,22 @@ def build(archive, name):
 
 
 def run(rows, backbone, *extra, info=''):
-    """(exit code, output rows, genus table rows by genus, warnings, stderr)."""
+    """(exit code, output rows, genus table rows by genus, warnings, summary, stderr)."""
     d = Path(tempfile.mkdtemp(dir=TMP))
     (d / 'in.tsv').write_text(''.join(f'{n}\t{l}\n' for n, l in rows))
     p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tsv'),
                         '--backbone', str(backbone), '--info', str(info), '--output', str(d / 'out.tsv'),
-                        '--genus-table', str(d / 'genera.tsv'), '--warnings', str(d / 'warnings.txt'),
+                        '--genus-table', str(d / 'genera.tsv'), '--warnings', str(d / 'warnings.txt'), '--summary', str(d / 'summary.txt'),
                         '--unresolved-pattern', r'(?i)[ _]spp?[.]?$|Incertae[ _]sedis|^unidentified', *extra],
                        capture_output=True, text=True)
     if p.returncode:
-        return p.returncode, None, None, None, p.stderr
+        return p.returncode, None, None, None, None, p.stderr
     out = [tuple(l.rstrip('\n').split('\t', 1)) for l in open(d / 'out.tsv')]
     table = {}
     with open(d / 'genera.tsv') as fh:
         for r in csv.DictReader(fh, delimiter='\t'):
             table.setdefault(r['genus'], []).append(r)
-    return 0, out, table, (d / 'warnings.txt').read_text(), p.stderr
+    return 0, out, table, (d / 'warnings.txt').read_text(), (d / 'summary.txt').read_text(), p.stderr
 
 
 print('\nBuild')
@@ -111,7 +111,7 @@ ROWS = [
 ]
 
 print('\nCheck: kept, corrected at order, review at family')
-code, out, t, warn, err = run(ROWS, TABLE, info=INFO)
+code, out, t, warn, summary, err = run(ROWS, TABLE, info=INFO)
 check('the run succeeds', code == 0)
 check('same rows, same names, same order', [n for n, _ in out] == [n for n, _ in ROWS])
 check('a genus in the backbone family is kept, unchanged',
@@ -132,7 +132,8 @@ check('Swartzia, filed as a moss, is corrected to Fabaceae',
 acer = t['Acer'][0]
 check('a family difference within one order (Aceraceae, Sapindaceae) goes to review',
       acer['decision'] == 'review' and acer['differs_at'] == 'family' and dict(out)['C1'] == ROWS[7][1])
-check('the warnings give coverage and decisions', 'genera found (100.0%' in warn and 'corrected 2' in warn)
+check('the summary gives coverage and decisions, and nothing is warned',
+      'genera found (100.0%' in summary and 'corrected 2' in summary and not warn)
 
 code, out, t, *_ = run([r for r in ROWS if r[0] != 'A1'], TABLE)
 check('a backbone family the input does not use goes to review, unchanged',
@@ -161,11 +162,11 @@ check('a prokaryote is skipped', t['Bacillus'][0]['decision'] == 'skipped' and '
 
 print('\nSkips')
 GTDB = [('G1', 'd__Bacteria;p__Bacillota;c__Bacilli;o__Bacillales;f__Bacillaceae;g__Bacillus;s__Bacillus_subtilis')]
-code, out, t, warn, _ = run(GTDB, TABLE)
-check('d__ prefixes skip the check', code == 0 and out == GTDB and t['Bacillus'][0]['decision'] == 'skipped' and 'GTDB' in warn)
-code, out, t, warn, _ = run(ROWS, TABLE, '--upstream', 'GTDB')
-check('--upstream GTDB skips it, nothing rewritten', out == ROWS and 'GTDB' in warn)
-code, out, t, warn, _ = run(ROWS, '')
+code, out, t, warn, summary, _ = run(GTDB, TABLE)
+check('d__ prefixes skip the check', code == 0 and out == GTDB and t['Bacillus'][0]['decision'] == 'skipped' and 'GTDB' in summary and not warn)
+code, out, t, warn, summary, _ = run(ROWS, TABLE, '--upstream', 'GTDB')
+check('--upstream GTDB skips it, nothing rewritten', out == ROWS and 'GTDB' in summary and not warn)
+code, out, t, warn, _, _ = run(ROWS, '')
 check('no backbone (auto, build failed): warned, all skipped, unchanged',
       code == 0 and out == ROWS and 'no backbone table' in warn and all(r[0]['decision'] == 'skipped' for r in t.values()))
 code, out, t, *_ = run([('I1', f'{PLANT};o__Fabales;f__Fabaceae;g__Fabaceae_gen_Incertae_sedis')], TABLE)
@@ -173,7 +174,7 @@ check('a placeholder genus is skipped', t['Fabaceae_gen_Incertae_sedis'][0]['dec
 code, out, t, *_ = run([('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')] + ROWS[:1], TABLE, '--min-coverage', '0')
 check('an unknown genus is not_found', t['Xyzzyella'][0]['decision'] == 'not_found')
 LOW = [('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella'), ROWS[2]]
-code, out, t, warn, _ = run(LOW, TABLE)
+code, out, t, warn, _, _ = run(LOW, TABLE)
 check('below the default 80% coverage all is skipped, nothing rewritten',
       out == LOW and t['Leichhardtia'][0]['decision'] == 'skipped' and 'below --taxonomy_backbone_min_coverage' in warn)
 check('the skipped row says what it would have been', 'was corrected' in t['Leichhardtia'][0]['reason'])

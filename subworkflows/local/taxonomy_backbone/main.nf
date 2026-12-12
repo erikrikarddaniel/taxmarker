@@ -89,6 +89,7 @@ workflow TAXONOMY_BACKBONE {
     taxonomy  = TAXONOMYBACKBONE_CHECK.out.taxonomy  // channel: [ val(meta), path(taxonomy) ]
     decisions = TAXONOMYBACKBONE_CHECK.out.decisions // channel: [ val(meta), path(tsv) ]
     warnings  = TAXONOMYBACKBONE_CHECK.out.warnings  // channel: [ val(meta), path(txt) ]
+    summary   = TAXONOMYBACKBONE_CHECK.out.summary   // channel: [ val(meta), path(txt) ]
 }
 
 // A genus table (header `genus<TAB>kingdom...`, plain or gzipped) is used as it is; any

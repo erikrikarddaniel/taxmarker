@@ -132,12 +132,7 @@ workflow TAXMARKER {
         ch_sequences_for_resolve.combine(ch_taxonomy).map { meta, seq, tax -> [ meta, tax ?: [], seq ] },
         unresolved_rank_pattern ?: ''
     )
-    PREPAREINPUT.out.warnings.subscribe { _meta, warnings_file ->
-        def text = warnings_file.text.trim()
-        if (text) {
-            log.warn(text)
-        }
-    }
+    PREPAREINPUT.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     def ch_taxonomy_checked = PREPAREINPUT.out.taxonomy
 
     //
@@ -157,12 +152,8 @@ workflow TAXMARKER {
             upstream,
             unresolved_rank_pattern
         )
-        TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file ->
-            def text = warnings_file.text.trim()
-            if (text) {
-                log.warn(text)
-            }
-        }
+        TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
+        TAXONOMY_BACKBONE.out.summary.subscribe { _meta, summary_file -> logText(summary_file, false) }
         ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
     } else if (taxonomy_backbone != 'none') {
         log.info("Taxonomy backbone check skipped: with --upstream 'GTDB', the GTDB taxonomy is its own backbone.")
@@ -341,12 +332,7 @@ workflow TAXMARKER {
             export_counts,
             export_species_rank ?: ''
         )
-        EXPORTREFERENCE.out.warnings.subscribe { _meta, warnings_file ->
-            def text = warnings_file.text.trim()
-            if (text) {
-                log.warn(text)
-            }
-        }
+        EXPORTREFERENCE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     }
 
     //
@@ -404,6 +390,14 @@ workflow TAXMARKER {
     )
     emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
+}
+
+// Show a step's report file in the log, as a warning or as information, unless it is empty.
+def logText(report, warn) {
+    def text = report.text.trim()
+    if (text) {
+        warn ? log.warn(text) : log.info(text)
+    }
 }
 
 /*

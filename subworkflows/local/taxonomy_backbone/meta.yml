@@ -58,9 +58,15 @@ output:
   - warnings:
       type: file
       description: |
-        Coverage and decision counts, or why the check was skipped
+        What needs the user's attention, such as a skipped check
         Structure: [ val(meta), path(txt) ]
       pattern: "*.backbone_warnings.txt"
+  - summary:
+      type: file
+      description: |
+        Coverage and decision counts, or why nothing needed checking
+        Structure: [ val(meta), path(txt) ]
+      pattern: "*.backbone_summary.txt"
 authors:
   - "@Aaramis"
 maintainers:

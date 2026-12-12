@@ -16,6 +16,7 @@ process TAXONOMYBACKBONE_CHECK {
     tuple val(meta), path("*.backbone.tax"),           emit: taxonomy
     tuple val(meta), path("*.backbone_decisions.tsv"), emit: decisions
     tuple val(meta), path("*.backbone_warnings.txt"),  emit: warnings
+    tuple val(meta), path("*.backbone_summary.txt"),   emit: summary
     path "versions.yml",                               emit: versions, topic: versions
 
     when:
@@ -37,6 +38,7 @@ process TAXONOMYBACKBONE_CHECK {
         --output "${prefix}.backbone.tax" \\
         --genus-table "${prefix}.backbone_decisions.tsv" \\
         --warnings "${prefix}.backbone_warnings.txt" \\
+        --summary "${prefix}.backbone_summary.txt" \\
         ${args}
 
     cat <<-END_VERSIONS > versions.yml
@@ -49,7 +51,7 @@ process TAXONOMYBACKBONE_CHECK {
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
     cp "${taxonomy}" ${prefix}.backbone.tax
-    touch ${prefix}.backbone_decisions.tsv ${prefix}.backbone_warnings.txt
+    touch ${prefix}.backbone_decisions.tsv ${prefix}.backbone_warnings.txt ${prefix}.backbone_summary.txt
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')
