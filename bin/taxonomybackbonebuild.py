@@ -32,9 +32,8 @@ import shutil
 import sys
 import urllib.request
 import zipfile
-from taxmarker_common import BACKBONE_COLUMNS, opener
+from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_RANKS, is_any_synonym, opener
 
-MAJOR = ('kingdom', 'phylum', 'class', 'order', 'family')
 LINE = re.compile(r'^( *)([=?†×]*)(.*?)\s*\[([^\]]+)\]\s*$')
 METADATA_KEYS = ('title', 'alias', 'version', 'issued', 'doi', 'license', 'key')
 
@@ -68,14 +67,14 @@ def txtree_rows(fh):
         synonym = '=' in marks
         if rank == 'genus':
             accepted = [s for s in stack if not s[3]]
-            placement = {r: n for _, r, n, _ in accepted if r in MAJOR}
+            placement = {r: n for _, r, n, _ in accepted if r in BACKBONE_RANKS}
             if synonym:
                 parent = stack[-1] if stack else None
                 status, accepted_name = 'synonym', (parent[2] if parent else '')
             else:
                 status, accepted_name = ('provisionally accepted' if '?' in marks else 'accepted'), ''
             rows.append([name, placement.get('kingdom', ''), status, accepted_name,
-                         ';'.join(f'{r}:{placement[r]}' for r in MAJOR[1:] if r in placement), '', authorship])
+                         ';'.join(f'{r}:{placement[r]}' for r in BACKBONE_RANKS[1:] if r in placement), '', authorship])
         stack.append((indent, rank, name.split(' ')[0], synonym))
     # The same synonym (name and authorship) under several accepted names is ambiguous.
     parents = collections.defaultdict(set)
@@ -100,9 +99,9 @@ def coldp_rows(fh, header):
         if row.get('col:rank') != 'genus':
             continue
         status = row['col:status']
-        synonym = 'synonym' in status or 'misapplied' in status
+        synonym = is_any_synonym(status)
         yield [row['col:scientificName'], row.get('col:kingdom', ''), status, row.get('col:genus', '') if synonym else '',
-               ';'.join(f'{r}:{row["col:" + r]}' for r in MAJOR[1:] if row.get('col:' + r)),
+               ';'.join(f'{r}:{row["col:" + r]}' for r in BACKBONE_RANKS[1:] if row.get('col:' + r)),
                row.get('col:parentID', '') if status == 'synonym' else row.get('col:ID', '')]
 
 

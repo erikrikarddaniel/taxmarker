@@ -40,7 +40,7 @@ import collections
 import os
 import re
 import sys
-from taxmarker_common import BACKBONE_COLUMNS, RANK_PREFIX, opener, rank_name
+from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_RANKS, RANK_PREFIX, is_any_synonym, opener, rank_name
 
 PREFIX_RANK = {'k': 'kingdom', 'd': 'domain', 'p': 'phylum', 'c': 'class', 'o': 'order',
                'f': 'family', 'g': 'genus', 's': 'species'}
@@ -56,7 +56,6 @@ KINGDOMS = {
     'protozoa': 'Protozoa', 'amoebozoa': 'Protozoa',
 }
 PROKARYOTES = {'bacteria', 'archaea', 'prokaryota'}
-MAJOR = ('kingdom', 'phylum', 'class', 'order', 'family')
 COLUMNS = ['genus', 'kingdom', 'source_lineage', 'backbone_kingdom', 'backbone_lineage', 'new_lineage',
            'decision', 'differs_at', 'reason', 'backbone_id', 'release', 'rows']
 
@@ -128,10 +127,6 @@ def read_backbone(path, wanted):
                                 **dict(p.split(':', 1) for p in row['classification'].split(';') if ':' in p)}
                 usages[row['genus']].append(row)
     return usages
-
-
-def is_any_synonym(status):
-    return 'synonym' in status or 'misapplied' in status
 
 
 def live(u):
@@ -307,7 +302,7 @@ def main(argv=None):
         if chosen is not None:
             row.update(backbone_kingdom=at(chosen, 'kingdom') or '', backbone_id=chosen['id'], target=at(chosen, 'family'),
                        backbone_order=at(chosen, 'order'),
-                       backbone_lineage=';'.join(f'{k}:{at(chosen, k)}' for k in MAJOR if at(chosen, k)))
+                       backbone_lineage=';'.join(f'{k}:{at(chosen, k)}' for k in BACKBONE_RANKS if at(chosen, k)))
 
     checked = [r for r in table if r['decision'] in ('kept', 'corrected', 'review', 'not_found')]
     found = [r for r in checked if r['decision'] != 'not_found']

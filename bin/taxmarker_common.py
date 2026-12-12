@@ -35,3 +35,10 @@ def rank_name(rank):
 # Columns of the taxonomic backbone genus table that TAXONOMYBACKBONE_BUILD writes and
 # TAXONOMYBACKBONE reads: one row per usage of a genus name, so a homonym has several.
 BACKBONE_COLUMNS = ('genus', 'kingdom', 'status', 'accepted_name', 'classification', 'id')
+# The ranks of a genus's placement in the table, kingdom first.
+BACKBONE_RANKS = ('kingdom', 'phylum', 'class', 'order', 'family')
+
+
+# CoL statuses of a usage that is not accepted: synonym, ambiguous synonym, misapplied.
+def is_any_synonym(status):
+    return 'synonym' in status or 'misapplied' in status
