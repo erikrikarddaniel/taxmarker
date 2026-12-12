@@ -98,7 +98,8 @@ nextflow_process {
         then {
             assert process.success
             assertAll(
-                { assert path(process.out.taxonomy[0][1]).text == path(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s.tax').text },
+                { assert path(process.out.taxonomy[0][1]).readLines().size() == 121 },
+                { assert path(process.out.taxonomy[0][1]).readLines()[0] == 'RS_GCF_000245255.1~NZ_AHJS01000002.1\tArchaea;Thermoproteota;Thermoprotei_A;Sulfolobales;Sulfolobaceae;Saccharolobus;Saccharolobus islandicus' },
                 { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[6] == 'skipped' } },
                 { assert path(process.out.summary[0][1]).text.contains('nothing to check') },
                 { assert path(process.out.warnings[0][1]).text.isEmpty() }

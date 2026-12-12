@@ -27,6 +27,14 @@
                     ]
                 ],
                 "3": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_summary.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
                     "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
                 ],
                 "decisions": [
@@ -35,6 +43,14 @@
                             "id": "test"
                         },
                         "test.backbone_decisions.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_summary.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "taxonomy": [
@@ -58,7 +74,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-11T15:34:05.838229",
+        "timestamp": "2026-12-12T16:42:00.87275",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
