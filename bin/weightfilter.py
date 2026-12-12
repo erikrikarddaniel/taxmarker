@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004, and released under the MIT license, as part of nf-core/taxmarker.
-import gzip
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
-from taxmarker_common import sanitize, GAP_CHARS
+from taxmarker_common import opener, sanitize, GAP_CHARS
 
 taxonomy_in, sequences_in, weights_in, min_weight, out_taxonomy, out_sequences, out_ungapped, out_excluded = sys.argv[1:9]
 min_weight = float(min_weight)
-
-def opener(path):
-    return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
 # Input may be aligned (ENSURE_ALIGNED runs later) but VSEARCH_CLUSTER needs plain sequences.
 # Write a separate ungapped copy: degapping in place would make aligned input look unaligned to ENSURE_ALIGNED.

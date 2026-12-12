@@ -37,11 +37,10 @@ or --kingdom.
 """
 import argparse
 import collections
-import gzip
 import os
 import re
 import sys
-from taxmarker_common import BACKBONE_COLUMNS, RANK_PREFIX, rank_name
+from taxmarker_common import BACKBONE_COLUMNS, RANK_PREFIX, opener, rank_name
 
 PREFIX_RANK = {'k': 'kingdom', 'd': 'domain', 'p': 'phylum', 'c': 'class', 'o': 'order',
                'f': 'family', 'g': 'genus', 's': 'species'}
@@ -117,7 +116,7 @@ class Lineage:
 def read_backbone(path, wanted):
     """{genus: [usage]} for the genera in `wanted`; a usage is a table row with its ranks."""
     usages = collections.defaultdict(list)
-    with (gzip.open(path, 'rt') if path.endswith('.gz') else open(path)) as fh:
+    with opener(path) as fh:
         header = fh.readline().rstrip('\n').split('\t')
         missing = [c for c in BACKBONE_COLUMNS if c not in header]
         if missing:
@@ -243,7 +242,7 @@ def main(argv=None):
     unresolved = re.compile(a.unresolved_pattern) if a.unresolved_pattern else None
     ranks = [r.strip().lower() for r in a.ranks.split(',')] if a.ranks else None
     rows = []
-    with (gzip.open(a.taxonomy, 'rt') if a.taxonomy.endswith('.gz') else open(a.taxonomy)) as fh:
+    with opener(a.taxonomy) as fh:
         for line in fh:
             if line.strip():
                 name, _, text = line.rstrip('\n').partition('\t')

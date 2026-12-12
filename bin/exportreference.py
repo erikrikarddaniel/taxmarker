@@ -5,15 +5,12 @@ import gzip
 import re
 import sys
 from Bio import SeqIO
-from taxmarker_common import sanitize, GAP_CHARS
+from taxmarker_common import opener, sanitize, GAP_CHARS
 
 sequences_in, taxonomy_in, selection_in, verified_in, alignment_in, mislabels_in, prefix, warnings_out = sys.argv[1:9]
 species_rank = int(sys.argv[9]) if sys.argv[9] else None
 counts = [None if n == 'all' else int(n) for n in sys.argv[10:]]
 
-
-def opener(path):
-    return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
 def sniff_format(path):
     with opener(path) as fh:

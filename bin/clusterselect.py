@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004, and released under the MIT license, as part of nf-core/taxmarker.
-import gzip
 import sys
 from Bio import SeqIO
-from taxmarker_common import sanitize, GAP_CHARS
+from taxmarker_common import opener, sanitize, GAP_CHARS
 
 taxonomy_in, sequences_in, uc_in, weights_in, out_taxonomy, out_sequences, out_selection = sys.argv[1:8]
 
 weights = {}
 if weights_in:
-    weights_opener = gzip.open if weights_in.endswith('.gz') else open
-    with weights_opener(weights_in, 'rt') as fh:
+    with opener(weights_in) as fh:
         for line in fh:
             line = line.rstrip('\n')
             if not line:
@@ -31,8 +29,7 @@ records = {record.id: record for record in SeqIO.parse(sequences_in, 'fasta')}
 
 # vsearch --uc: S (seed) and H (hit) rows give cluster id (col 2) and sequence label (col 9); C rows are redundant.
 cluster_of = {}
-opener = gzip.open if uc_in.endswith('.gz') else open
-with opener(uc_in, 'rt') as fh:
+with opener(uc_in) as fh:
     for line in fh:
         line = line.rstrip('\n')
         if not line:

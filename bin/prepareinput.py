@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from stev004 and Auguste Gardette, and released under the MIT license, as part of nf-core/taxmarker.
-import gzip
 import re
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
-from taxmarker_common import rank_name, sanitize
+from taxmarker_common import opener, rank_name, sanitize
 
 taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, aligned_out, unresolved_pattern = sys.argv[1:8]
 try:
     unresolved = re.compile(unresolved_pattern) if unresolved_pattern else None
 except re.error as err:
     sys.exit('--unresolved_rank_pattern is not a valid Python regular expression (a (?i) flag must come first): ' + str(err))
-
-def opener(path):
-    return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
 def find_duplicates(names):
     seen, dups = set(), set()

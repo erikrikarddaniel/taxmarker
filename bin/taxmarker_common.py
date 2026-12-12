@@ -1,5 +1,6 @@
 # Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
 """Constants shared by the bin/ scripts, so that all of them treat names and gaps the same way."""
+import gzip
 import re
 
 # Tree tools such as RAxML-NG and EPA-ng can mangle other characters in leaf names,
@@ -10,6 +11,11 @@ UNSAFE_CHARS = re.compile(r'[^A-Za-z0-9_.|/-]')
 
 def sanitize(name):
     return UNSAFE_CHARS.sub('_', name)
+
+
+# Inputs may be gzipped; their name says so.
+def opener(path):
+    return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
 
 # Alignment gap and missing-data characters. IUPAC ambiguity codes such as N count as

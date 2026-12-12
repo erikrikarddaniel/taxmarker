@@ -32,7 +32,7 @@ import shutil
 import sys
 import urllib.request
 import zipfile
-from taxmarker_common import BACKBONE_COLUMNS
+from taxmarker_common import BACKBONE_COLUMNS, opener
 
 MAJOR = ('kingdom', 'phylum', 'class', 'order', 'family')
 LINE = re.compile(r'^( *)([=?†×]*)(.*?)\s*\[([^\]]+)\]\s*$')
@@ -50,7 +50,7 @@ def open_members(path):
             sys.exit(f'{path}: expected one TextTree or ColDP NameUsage file in the archive, found {data or "none"}.')
         meta_text = archive.read(meta).decode('utf-8') if meta else ''
         return io.TextIOWrapper(archive.open(data[0]), encoding='utf-8'), meta_text
-    return (gzip.open(path, 'rt') if path.endswith('.gz') else open(path)), ''
+    return opener(path), ''
 
 
 def txtree_rows(fh):
