@@ -36,8 +36,8 @@ def check(name, ok):
 
 def build(archive, name):
     table, info = TMP / f'{name}.genera.tsv.gz', TMP / f'{name}.info.tsv'
-    p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonebuild.py'), str(archive), str(table), str(info),
-                        'Catalogue of Life checklist (2026). CC BY 4.0.'], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonebuild.py'), str(archive), str(table), str(info)],
+                       capture_output=True, text=True)
     return p, table, info
 
 
@@ -76,9 +76,9 @@ check('a synonym carries its accepted name and the accepted placement',
 check('a ? genus is provisionally accepted', any(l.startswith('Moolgarda\tAnimalia\tprovisionally accepted') for l in lines))
 check('every homonym is a row (Leichhardtia: plant, snail, two synonyms)', sum(l.startswith('Leichhardtia\t') for l in lines) == 4)
 info = dict(l.split('\t', 1) for l in INFO.read_text().splitlines())
-check('the info file has the release and the citation',
+check('the info file has the release',
       info.get('alias') == 'COL26 Base' and info.get('issued') == '2026-12-04' and info.get('doi') == '10.48580/dgzzv'
-      and info.get('format') == 'TextTree' and 'CC BY' in info.get('citation', ''))
+      and info.get('format') == 'TextTree')
 p, plain, _ = build(DATA / 'col_mini.txtree', 'plain')
 check('a plain TextTree builds the same table', p.returncode == 0
       and gzip.open(plain, 'rt').read().splitlines() == lines)
@@ -93,6 +93,13 @@ p, coldp, _ = build(DATA / 'coldp_sample.tsv', 'coldp')
 check('a ColDP export with the flattened classification builds, with ids',
       p.returncode == 0 and 'Leichhardtia\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae\t8RZN6'
       in gzip.open(coldp, 'rt').read())
+with zipfile.ZipFile(TMP / 'coldp.zip', 'w') as z:
+    z.write(DATA / 'coldp_sample.tsv', 'NameUsage.tsv')
+    z.writestr('Reference.tsv', 'col:ID\tcol:citation\n')
+    z.write(DATA / 'metadata.yaml', 'metadata.yaml')
+p, zipped, _ = build(TMP / 'coldp.zip', 'coldp_zip')
+check('a zipped ColDP export builds from its NameUsage table, beside its other tables',
+      p.returncode == 0 and gzip.open(zipped, 'rt').read() == gzip.open(coldp, 'rt').read())
 bad = TMP / 'bad.txt'
 bad.write_text('nothing here\n')
 check('an archive without a genus fails', build(bad, 'bad')[0].returncode != 0)
@@ -163,9 +170,32 @@ check('a prokaryote is skipped', t['Bacillus'][0]['decision'] == 'skipped' and '
 print('\nSkips')
 GTDB = [('G1', 'd__Bacteria;p__Bacillota;c__Bacilli;o__Bacillales;f__Bacillaceae;g__Bacillus;s__Bacillus_subtilis')]
 code, out, t, warn, summary, _ = run(GTDB, TABLE)
-check('d__ prefixes skip the check', code == 0 and out == GTDB and t['Bacillus'][0]['decision'] == 'skipped' and 'GTDB' in summary and not warn)
-code, out, t, warn, summary, _ = run(ROWS, TABLE, '--upstream', 'GTDB')
-check('--upstream GTDB skips it, nothing rewritten', out == ROWS and 'GTDB' in summary and not warn)
+check('GTDB lineages are prokaryotes: skipped, nothing to check',
+      code == 0 and out == GTDB and t['Bacillus'][0]['decision'] == 'skipped' and 'nothing to check' in summary and not warn)
+code, out, t, warn, summary, _ = run(ROWS + GTDB, TABLE)
+check('a GTDB lineage among plants is skipped alone, the plants are still checked',
+      t['Bacillus'][0]['decision'] == 'skipped' and t['Leichhardtia'][0]['decision'] == 'corrected' and out[-1] == GTDB[0])
+SILVA = [('V1', 'd__Eukaryota;p__Tracheophyta;c__Magnoliopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis')]
+code, out, t, *_ = run(SILVA, TABLE, '--min-coverage', '0')
+check('a d__Eukaryota lineage (SILVA) is checked', t['Leichhardtia'][0]['decision'] != 'skipped')
+GENUS_LAST = [('W1', 'Eukaryota;Archaeplastida;Pinales;Cupressaceae;Leichhardtia'), ('W2', 'Eukaryota;Archaeplastida;Fabales;Fabaceae;Abarema')]
+code, out, t, warn, summary, _ = run(GENUS_LAST, TABLE)
+check('lineages whose genus rank is unknown: nothing checked, and warned', out == GENUS_LAST and 'genus rank' in warn and not summary)
+DEEP = [('D1', 'Viridiplantae;Coniferophyta;Pinopsida;Pinales;Cupressaceae;Leichhardtia;Leichhardtia australis'),
+        ('D2', 'Viridiplantae;Anthophyta;Eudicotyledonae;Gentianales;Apocynaceae;Hoya;Hoya carnosa')]
+RANKS = ('--ranks', 'kingdom,phylum,class,order,family,genus,species', '--min-coverage', '0')
+code, out, t, *_ = run(DEEP, TABLE, *RANKS)
+check('positional ranks of one depth are corrected in place', t['Leichhardtia'][0]['decision'] == 'corrected'
+      and out[0][1] == 'Viridiplantae;Anthophyta;Eudicotyledonae;Gentianales;Apocynaceae;Leichhardtia;Leichhardtia australis')
+SHALLOW = [('D1', 'Viridiplantae;Pinopsida;Pinales;Cupressaceae;Leichhardtia;Leichhardtia australis'), DEEP[1]]
+code, out, t, *_ = run(SHALLOW, TABLE, '--ranks', 'kingdom,class,order,family,genus,species', '--min-coverage', '0')
+check('a correction that would change the lineage depth is left for review',
+      t['Leichhardtia'][0]['decision'] == 'review' and out == SHALLOW)
+TRIBE = [('T1', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;t__Callitrideae;g__Leichhardtia;s__Leichhardtia_australis'),
+         ('T2', f'{PLANT};o__Gentianales;f__Apocynaceae;g__Hoya;s__Hoya_carnosa')]
+code, out, t, *_ = run(TRIBE, TABLE, '--min-coverage', '0')
+check('a rank between family and genus is never dropped: review, not rewritten',
+      t['Leichhardtia'][0]['decision'] == 'review' and out == TRIBE)
 code, out, t, warn, _, _ = run(ROWS, '')
 check('no backbone (auto, build failed): warned, all skipped, unchanged',
       code == 0 and out == ROWS and 'no backbone table' in warn and all(r[0]['decision'] == 'skipped' for r in t.values()))
@@ -193,6 +223,29 @@ check('no declared kingdom and a differing family: review',
 code, out, t, *_ = run(UNPREFIXED, TABLE, '--kingdom', 'Plantae')
 check('unprefixed ranks: the genus is found from the binomial, --kingdom declares it',
       t['Leichhardtia'][0]['kingdom'] == 'Plantae' and t['Leichhardtia'][0]['decision'] != 'skipped')
+
+
+print('\nEdge cases')
+code, out, t, warn, summary, _ = run([], TABLE)
+check('an empty taxonomy gives empty outputs and nothing to check', code == 0 and out == [] and not t and 'nothing to check' in summary)
+TWICE = [('L1', ROWS[2][1]), ('L3', f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia'),
+         ('Z1', f'{PLANT};o__Fabales;f__Fabaceae;g__Xyzzyella')]
+code, out, t, warn, summary, _ = run(TWICE, TABLE, '--min-coverage', '0')
+check('a genus filed in two lineages is judged twice but counted once in the coverage',
+      len(t['Leichhardtia']) == 2 and '1/2 genera found' in summary)
+d = Path(tempfile.mkdtemp(dir=TMP))
+with gzip.open(d / 'in.tax.gz', 'wt') as fh:
+    fh.write(''.join(f'{n}\t{l}\r\n' for n, l in ROWS))
+p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tax.gz'), '--backbone', str(TABLE),
+                    '--info', str(INFO), '--output', str(d / 'out.tsv'), '--genus-table', str(d / 'g.tsv'),
+                    '--warnings', str(d / 'w.txt'), '--summary', str(d / 's.txt')], capture_output=True, text=True)
+names = [l.split('\t', 1)[0] for l in open(d / 'out.tsv').read().splitlines()]
+check('a gzipped taxonomy with CRLF line ends keeps every name, in order', p.returncode == 0 and names == [n for n, _ in ROWS])
+bad_coldp = TMP / 'bad_coldp.tsv'
+bad_coldp.write_text('col:ID\tcol:rank\tcol:status\tcol:scientificName\nX1\tgenus\taccepted\tAbarema\n')
+p, *_ = build(bad_coldp, 'bad_coldp')
+check('a ColDP export without the flattened classification fails with a clear message',
+      p.returncode != 0 and 'flattened classification' in p.stderr)
 
 
 shutil.rmtree(TMP)

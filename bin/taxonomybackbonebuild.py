@@ -2,7 +2,7 @@
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
 """Turn a Catalogue of Life release into the genus table TAXONOMYBACKBONE reads.
 
-usage: taxonomybackbonebuild.py ARCHIVE TABLE_OUT INFO_OUT [CITATION]
+usage: taxonomybackbonebuild.py ARCHIVE TABLE_OUT INFO_OUT
 
 ARCHIVE is a CoL release as ChecklistBank publishes it, zipped or not, or its http(s)
 URL, which is downloaded once into downloaded/ (one GET; the pipeline publishes it next
@@ -16,7 +16,7 @@ to the genus table, so neither is fetched or built again):
 TABLE_OUT is the gzipped genus table (columns BACKBONE_COLUMNS): one row per usage of a
 genus name, its kingdom, status, accepted name for a synonym, and its accepted placement
 as `phylum:..;class:..;order:..;family:..`. INFO_OUT holds the release's provenance
-(from the archive's metadata.yaml) and CITATION, one `key<TAB>value` per line.
+(from the archive's metadata.yaml), one `key<TAB>value` per line.
 
 TextTree does not tell an ambiguous synonym from a plain one. CoL calls a synonym
 ambiguous when it points at several accepted names, and TextTree then lists it under
@@ -26,6 +26,7 @@ ambiguous synonym.
 import collections
 import gzip
 import io
+import itertools
 import re
 import os
 import shutil
@@ -44,7 +45,8 @@ def open_members(path):
         archive = zipfile.ZipFile(path)
         names = archive.namelist()
         meta = next((n for n in names if n.endswith('metadata.yaml')), None)
-        data = [n for n in names if n.endswith(('.txtree', '.tsv', '.txt')) and n != meta]
+        # A ColDP export holds other tables (references, distributions...) next to NameUsage.
+        data = [n for n in names if n.endswith('.txtree') or os.path.basename(n).lower() in ('nameusage.tsv', 'nameusage.txt')]
         if len(data) != 1:
             sys.exit(f'{path}: expected one TextTree or ColDP NameUsage file in the archive, found {data or "none"}.')
         meta_text = archive.read(meta).decode('utf-8') if meta else ''
@@ -75,7 +77,7 @@ def txtree_rows(fh):
                 status, accepted_name = ('provisionally accepted' if '?' in marks else 'accepted'), ''
             rows.append([name, placement.get('kingdom', ''), status, accepted_name,
                          ';'.join(f'{r}:{placement[r]}' for r in BACKBONE_RANKS[1:] if r in placement), '', authorship])
-        stack.append((indent, rank, name.split(' ')[0], synonym))
+        stack.append((indent, rank, name, synonym))
     # The same synonym (name and authorship) under several accepted names is ambiguous.
     parents = collections.defaultdict(set)
     for row in rows:
@@ -89,7 +91,7 @@ def txtree_rows(fh):
 
 def coldp_rows(fh, header):
     """Genus rows of a ColDP NameUsage file with the flattened classification. A synonym's
-    `col:genus` is its accepted genus, and its parentID the accepted usage's id."""
+    `col:genus` is its accepted genus."""
     missing = [c for c in ('col:rank', 'col:status', 'col:scientificName', 'col:kingdom', 'col:family') if c not in header]
     if missing:
         sys.exit('The ColDP file lacks ' + ', '.join(missing) + ': use an export with the flattened classification, '
@@ -100,9 +102,9 @@ def coldp_rows(fh, header):
             continue
         status = row['col:status']
         synonym = is_any_synonym(status)
-        yield [row['col:scientificName'], row.get('col:kingdom', ''), status, row.get('col:genus', '') if synonym else '',
+        yield [row['col:scientificName'], row['col:kingdom'], status, row.get('col:genus', '') if synonym else '',
                ';'.join(f'{r}:{row["col:" + r]}' for r in BACKBONE_RANKS[1:] if row.get('col:' + r)),
-               row.get('col:parentID', '') if status == 'synonym' else row.get('col:ID', '')]
+               row.get('col:ID', '')]
 
 
 def metadata(text):
@@ -133,10 +135,9 @@ def download(url):
 
 
 def main():
-    if len(sys.argv) not in (4, 5):
+    if len(sys.argv) != 4:
         sys.exit(__doc__.split('\n\n')[1])
     archive, table_out, info_out = sys.argv[1:4]
-    citation = sys.argv[4] if len(sys.argv) == 5 else ''
     if archive.startswith(('http://', 'https://')):
         archive = download(archive)
     fh, meta_text = open_members(archive)
@@ -146,7 +147,7 @@ def main():
             rows = list(coldp_rows(fh, first.rstrip('\n').split('\t')))
             source = 'ColDP'
         else:
-            rows = txtree_rows(_chain(first, fh))
+            rows = txtree_rows(itertools.chain([first], fh))
             source = 'TextTree'
     if not rows:
         sys.exit(f'{archive}: no genus found; is it a CoL TextTree or ColDP release?')
@@ -163,13 +164,6 @@ def main():
                 print(key, meta[key], sep='\t', file=out)
         print('format', source, sep='\t', file=out)
         print('genus_usages', len(rows), sep='\t', file=out)
-        if citation:
-            print('citation', citation, sep='\t', file=out)
-
-
-def _chain(first, fh):
-    yield first
-    yield from fh
 
 
 if __name__ == '__main__':

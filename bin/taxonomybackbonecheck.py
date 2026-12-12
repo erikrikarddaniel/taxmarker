@@ -2,38 +2,16 @@
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
 """Check the genus lineages of a prepared taxonomy against a taxonomic backbone.
 
-Each genus is looked up in a genus table written by taxonomybackbonebuild.py (columns
-BACKBONE_COLUMNS, plain or gzipped). Only the placement of the genus is judged, and only
-in the input's own vocabulary: the ranks above the genus are never rewritten into the
-backbone's names (UNITE's Anthophyta never becomes CoL's Tracheophyta).
+Each genus is looked up in the genus table of taxonomybackbonebuild.py, in its declared
+kingdom. A genus the backbone places, as its single accepted usage, in a family the input
+files under another order is `corrected`: its ranks down to the family become the input's
+own lineage of that family, so no rank is renamed into the backbone's vocabulary. A family
+difference within one order, an ambiguous usage or an undeclared kingdom is listed for
+`review`; otherwise the genus is `kept`, `not_found` or `skipped` (prokaryote, placeholder,
+genus rank unknown, no backbone, coverage below --min-coverage).
 
-Decisions (column `decision` of the genus table):
-  kept       the backbone places the genus in the family the input gives, or one of the
-             two has no family, so there is nothing to compare
-  corrected  the backbone's single accepted usage of the genus in the declared kingdom is
-             in a family the input files under another ORDER (or higher rank) than the
-             genus: the ranks down to the family are replaced by the input's own most
-             common lineage of that family. Genus and species are kept. Leichhardtia,
-             filed by UNITE under Pinales/Cupressaceae, gets UNITE's Gentianales/Apocynaceae.
-  review     not rewritten: the family differs within the same order (a family concept
-             that changed, e.g. Aceraceae and Sapindaceae), the backbone family is not one
-             of the input's, no declared kingdom, several living usages, or a usage that
-             is not accepted
-  not_found  no genus of that name, or only in other kingdoms (a cross-kingdom homonym is
-             never moved: Morus declared a fungus does not become the mulberry)
-  skipped    not checked: GTDB input (its own backbone), placeholder genus, prokaryote,
-             genus rank unknown, no backbone, or coverage below --min-coverage
-
-The usage of a genus is chosen as CurateMake's CoL matcher does: the declared kingdom
-first, then the input's family and order as a preference that never lets a synonym beat
-a living usage, accepted before plain synonym, and a pick between several living usages
-flagged rather than made silently.
-
-Ranks: `k__`/`d__`, `p__`, `c__`, `o__`, `f__`, `g__`, `s__` prefixes name them. In a lineage
-without prefixes, --ranks names them by position; without it, a trailing binomial gives
-the genus away, with the family and order the two ranks above it. The declared kingdom is
-the first rank whose name designates one CoL kingdom (Viridiplantae, Metazoa, Fungi...),
-or --kingdom.
+Ranks are named by their `k__`-style prefixes, by --ranks, or, without either, by a
+trailing binomial (genus, with the family and order the two ranks above it).
 """
 import argparse
 import collections
@@ -56,6 +34,7 @@ KINGDOMS = {
     'protozoa': 'Protozoa', 'amoebozoa': 'Protozoa',
 }
 PROKARYOTES = {'bacteria', 'archaea', 'prokaryota'}
+UNKNOWN_RANK = 'genus rank unknown (prefix the ranks, or give --ranks)'
 COLUMNS = ['genus', 'kingdom', 'source_lineage', 'backbone_kingdom', 'backbone_lineage', 'new_lineage',
            'decision', 'differs_at', 'reason', 'backbone_id', 'release', 'rows']
 
@@ -68,7 +47,6 @@ class Lineage:
         self.names = [rank_name(r) for r in self.raw]
         prefixes = [RANK_PREFIX.match(r.strip()) for r in self.raw]
         self.pos = {}
-        self.gtdb = bool(prefixes) and bool(prefixes[0]) and prefixes[0].group(0)[0] == 'd'
         if any(prefixes):
             for i, m in enumerate(prefixes):
                 rank = PREFIX_RANK.get(m.group(0)[:-2].lower()) if m else None
@@ -227,7 +205,6 @@ def main(argv=None):
     p.add_argument('--genus-table', required=True, help='one row per genus and source lineage')
     p.add_argument('--warnings', required=True, help='what needs the user\'s attention, such as a skipped check')
     p.add_argument('--summary', required=True, help='the coverage and decision counts, or why nothing was checked')
-    p.add_argument('--upstream', default='', help='GTDB skips the check')
     p.add_argument('--min-coverage', type=float, default=0.8,
                    help='skip the check when a smaller share of the checked genera is found')
     p.add_argument('--kingdom', help='CoL kingdom of every genus, when the lineages declare none')
@@ -260,7 +237,7 @@ def main(argv=None):
         kingdom, prokaryote = parsed[idx[0]].kingdom(a.kingdom)
         row = dict(genus=genus or '', kingdom=kingdom or '', source_lineage=above or '', release=release, rows=len(idx))
         if genus is None:
-            row.update(decision='skipped', reason='genus rank unknown (prefix the ranks or give --ranks)')
+            row.update(decision='skipped', reason=UNKNOWN_RANK)
         elif not genus or (unresolved and unresolved.search(genus)):
             row.update(decision='skipped', reason='placeholder genus')
         elif prokaryote:
@@ -282,19 +259,22 @@ def main(argv=None):
             for s in summary_lines:
                 print(s, file=fh)
 
-    def skip_all(reason, message, warn=True):
-        (warnings if warn else summary_lines).append(message)
+    def skip_all(reason, warning):
+        warnings.append(warning)
         for row in table:
             if 'decision' not in row:
                 row.update(decision='skipped', reason=reason)
         finish([None] * len(rows))
 
-    if (a.upstream or '').upper() == 'GTDB' or any(lin.gtdb for lin in parsed):
-        return skip_all('GTDB input', 'Taxonomy backbone check skipped: GTDB input is its own backbone.', warn=False)
+    if all('decision' in row for row in table):
+        unknown = sum(row['reason'] == UNKNOWN_RANK for row in table)
+        if unknown:
+            warnings.append(f'Taxonomy backbone check: nothing checked, the genus rank of {unknown} lineage(s) is '
+                            'unknown. Prefix the ranks (k__ ... g__), or give --ranks through ext.args.')
+        else:
+            summary_lines.append('Taxonomy backbone check: nothing to check (only prokaryote or placeholder genera).')
+        return finish([None] * len(rows))
     if not a.backbone:
-        if all('decision' in row for row in table):
-            return skip_all('no backbone', 'Taxonomy backbone check: nothing to check (only prokaryote or placeholder '
-                            'genera), so no backbone was needed.', warn=False)
         return skip_all('no backbone', 'Taxonomy backbone check skipped: no backbone table could be built '
                         '(download or build failed); see the TAXONOMYBACKBONE_BUILD task.')
 
@@ -309,18 +289,20 @@ def main(argv=None):
                        backbone_order=at(chosen, 'order'),
                        backbone_lineage=';'.join(f'{k}:{at(chosen, k)}' for k in BACKBONE_RANKS if at(chosen, k)))
 
+    # Coverage counts genera, each in its declared kingdom, not the lineages they come in.
     checked = [r for r in table if r['decision'] in ('kept', 'corrected', 'review', 'not_found')]
-    found = [r for r in checked if r['decision'] != 'not_found']
-    coverage = len(found) / len(checked) if checked else 0.0
+    genera = {(r['kingdom'], r['genus']) for r in checked}
+    found = {(r['kingdom'], r['genus']) for r in checked if r['decision'] != 'not_found'}
+    coverage = len(found) / len(genera)
     by_kingdom = collections.defaultdict(lambda: [0, 0])
-    for r in checked:
-        by_kingdom[r['kingdom'] or 'undeclared'][1] += 1
-        by_kingdom[r['kingdom'] or 'undeclared'][0] += r['decision'] != 'not_found'
+    for kingdom, genus in genera:
+        by_kingdom[kingdom or 'undeclared'][1] += 1
+        by_kingdom[kingdom or 'undeclared'][0] += (kingdom, genus) in found
     summary = '; '.join(f'{k} {f}/{n}' for k, (f, n) in sorted(by_kingdom.items()))
-    if checked and coverage < a.min_coverage:
+    if coverage < a.min_coverage:
         for r in checked:
             r.update(decision='skipped', reason=f'coverage {coverage:.1%} below {a.min_coverage:.0%}; was {r["decision"]}: {r["reason"]}')
-        warnings.append(f'Taxonomy backbone check skipped: {coverage:.1%} of {len(checked)} genera found in {release}, '
+        warnings.append(f'Taxonomy backbone check skipped: {coverage:.1%} of {len(genera)} genera found in {release}, '
                         f'below --taxonomy_backbone_min_coverage {a.min_coverage:.0%} ({summary}).')
         return finish([None] * len(rows))
 
@@ -361,12 +343,17 @@ def main(argv=None):
         if source_order and backbone_order and source_order.lower() == backbone_order.lower():
             row.update(decision='review', reason=row['reason'] + f'; the backbone keeps it in {backbone_order}, not rewritten')
             continue
+        # Only a family right above the genus is replaced, by a lineage of the same depth,
+        # so that every rank keeps its position.
+        if any(parsed[i].pos['genus'] != len(prefix) for i in idx):
+            row.update(decision='review', reason=row['reason'] + '; ranks between family and genus, or a lineage '
+                       'of another depth, not rewritten')
+            continue
         row['new_lineage'] = ';'.join(prefix)
         for i in idx:
-            g = parsed[i].pos['genus']
-            new_lineages[i] = ';'.join(prefix + parsed[i].raw[g:])
+            new_lineages[i] = ';'.join(prefix + parsed[i].raw[len(prefix):])
     n = collections.Counter(r['decision'] for r in table)
-    summary_lines.append(f'Taxonomy backbone {release}: {len(found)}/{len(checked)} genera found ({coverage:.1%}; {summary}); '
+    summary_lines.append(f'Taxonomy backbone {release}: {len(found)}/{len(genera)} genera found ({coverage:.1%}; {summary}); '
                     + ', '.join(f'{k} {v}' for k, v in sorted(n.items())) + '.')
     finish(new_lineages)
 

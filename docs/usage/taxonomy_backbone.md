@@ -22,10 +22,10 @@ A newer release is a new entry of the catalogue.
 
 ### Downloading once
 
-A release is downloaded (53 MB) by the build step itself, and its genus table, an info file with its provenance and citation, and the archive are published to `--taxonomy_backbone_cache`, by default `<outdir>/taxonomybackbone`.
+A release is downloaded (53 MB) by the build step itself, and its genus table, an info file with its provenance, and the archive are published to `--taxonomy_backbone_cache`, by default `<outdir>/taxonomybackbone`.
 The next run with the same cache finds the genus table there, and neither downloads nor builds anything; if only the archive is there, it is built again without a download.
 Set `--taxonomy_backbone_cache` to a directory shared between runs, for example in a [custom configuration](../usage.md#custom-configuration), to download each release once for all of them.
-No backbone is needed, and nothing is downloaded, when every lineage is GTDB's (`d__` ranks) or a prokaryote's, or with `--upstream GTDB`.
+No backbone is needed, and nothing is downloaded, when every lineage is a prokaryote's (GTDB's among them), or with `--upstream GTDB`.
 
 ### Without internet
 
@@ -33,7 +33,8 @@ Run the pipeline once where there is internet, or download the archive by hand, 
 
 ## What is checked
 
-Ranks are read from their prefixes (`k__`, `p__`, `c__`, `o__`, `f__`, `g__`, `s__`; `d__` is GTDB's), or, without prefixes, the genus is the rank before a binomial, with the family and the order the two ranks above it.
+Ranks are read from their prefixes (`k__` or `d__`, `p__`, `c__`, `o__`, `f__`, `g__`, `s__`), or, without prefixes, the genus is the rank before a binomial, with the family and the order the two ranks above it.
+When neither tells the genus rank (a lineage without prefixes that ends at the genus), nothing is checked and a warning says so.
 The declared kingdom is the first rank that names one Catalogue of Life kingdom: `Viridiplantae` or `Plantae`, `Fungi`, `Metazoa` or `Animalia`, and a few others.
 Placeholder names (`--unresolved_rank_pattern`) are not checked.
 
@@ -42,13 +43,13 @@ A genus that the backbone only knows in another kingdom is `not_found`, never mo
 
 Only the placement of the genus is judged, in the taxonomy's own vocabulary; ranks are never renamed into the backbone's (UNITE's `p__Anthophyta` is not the Catalogue of Life's Tracheophyta).
 
-| Decision    | When                                                                                                                                                                                                                                          | The lineage                                                                                                    |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `kept`      | The backbone places the genus in the family the taxonomy gives, or one of the two has no family                                                                                                                                               | Unchanged                                                                                                      |
-| `corrected` | The backbone's single accepted usage is in a family the taxonomy itself files under another order (or a higher rank) than the genus, and the backbone puts it in another order too                                                            | Ranks down to the family replaced by the taxonomy's most common lineage of that family; genus and species kept |
-| `review`    | The family differs within one order (a family concept that changed, such as Aceraceae and Sapindaceae), the backbone family is not one the taxonomy uses, several living usages compete, the usage is not accepted, or no kingdom is declared | Unchanged                                                                                                      |
-| `not_found` | No genus of that name, or only in other kingdoms                                                                                                                                                                                              | Unchanged                                                                                                      |
-| `skipped`   | GTDB input, prokaryote, placeholder genus, genus rank unknown, no backbone, or fewer than `--taxonomy_backbone_min_coverage` (0.8) of the genera found                                                                                        | Unchanged                                                                                                      |
+| Decision    | When                                                                                                                                                                                                                                                                                                                                    | The lineage                                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `kept`      | The backbone places the genus in the family the taxonomy gives, or one of the two has no family                                                                                                                                                                                                                                         | Unchanged                                                                                                      |
+| `corrected` | The backbone's single accepted usage is in a family the taxonomy itself files under another order (or a higher rank) than the genus, and the backbone puts it in another order too                                                                                                                                                      | Ranks down to the family replaced by the taxonomy's most common lineage of that family; genus and species kept |
+| `review`    | The family differs within one order (a family concept that changed, such as Aceraceae and Sapindaceae), the backbone family is not one the taxonomy uses, several living usages compete, the usage is not accepted, no kingdom is declared, or the taxonomy has ranks between the family and the genus that the correction would change | Unchanged                                                                                                      |
+| `not_found` | No genus of that name, or only in other kingdoms                                                                                                                                                                                                                                                                                        | Unchanged                                                                                                      |
+| `skipped`   | prokaryote (GTDB's among them), placeholder genus, genus rank unknown, no backbone, or fewer than `--taxonomy_backbone_min_coverage` (0.8) of the genera found                                                                                                                                                                          | Unchanged                                                                                                      |
 
 On the genera of UNITE (release of 2024-04-04) against COL26 Base, 99.7% of the 6,346 plant genera and 97.4% of the 5,223 fungal genera are found; 19 plant and 78 fungal genera are corrected, 163 and 302 listed for review.
 The corrections include _Leichhardtia_ and _Swartzia_, but also genera where the Catalogue of Life follows an older classification than UNITE (for example green algae of Watanabeales and several fungal orders): read the decision table.

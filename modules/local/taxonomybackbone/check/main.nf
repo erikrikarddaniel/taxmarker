@@ -9,7 +9,6 @@ process TAXONOMYBACKBONE_CHECK {
 
     input:
     tuple val(meta), path(taxonomy), path(backbone), path(info)
-    val upstream
     val unresolved_pattern
 
     output:
@@ -33,7 +32,6 @@ process TAXONOMYBACKBONE_CHECK {
         --taxonomy "${taxonomy}" \\
         --backbone "${backbone_in}" \\
         --info "${info_in}" \\
-        --upstream '${upstream ?: ''}' \\
         --unresolved-pattern '${unresolved_pattern ?: ''}' \\
         --output "${prefix}.backbone.tax" \\
         --genus-table "${prefix}.backbone_decisions.tsv" \\

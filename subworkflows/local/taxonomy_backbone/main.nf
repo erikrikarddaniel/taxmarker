@@ -23,7 +23,6 @@ workflow TAXONOMY_BACKBONE {
     backbone           // value:   auto, col, a catalogue key such as col=2026-12-04, a genus table or a CoL archive
     catalogue          // value:   map of catalogue entries (id, file, title, version, citation)
     cache_dir          // value:   directory where built backbones are published and looked up
-    upstream           // value:   upstream data source ('GTDB'), or null/empty
     unresolved_pattern // value:   placeholder names, as --unresolved_rank_pattern
 
     main:
@@ -33,13 +32,11 @@ workflow TAXONOMY_BACKBONE {
     // content. A genus table given by path is used as it is.
     def id        = null
     def source    = null
-    def citation  = ''
     def table     = null
     def key = backbone in ['auto', 'col'] ? 'col' : backbone
     if (catalogue.containsKey(key)) {
         id       = catalogue[key].id
         source   = catalogue[key].file
-        citation = catalogue[key].citation
     } else if (key ==~ /^[a-z]+=.*/) {
         error("--taxonomy_backbone '${backbone}' is not in the catalogue. Known: auto, none, ${catalogue.keySet().join(', ')}, or the path of a genus table or a CoL archive.")
     } else {
@@ -72,8 +69,7 @@ workflow TAXONOMY_BACKBONE {
         TAXONOMYBACKBONE_BUILD(
             ch_taxonomy
                 .filter { _meta, taxonomy -> needsBackbone(taxonomy) }
-                .map { _meta, _taxonomy -> [ [ id: id ] ] + ch_source },
-            citation ?: ''
+                .map { _meta, _taxonomy -> [ [ id: id ] ] + ch_source }
         )
         ch_backbone = TAXONOMYBACKBONE_BUILD.out.backbone
             .map { _meta, genera, information -> [ genera, information ] }
@@ -82,7 +78,6 @@ workflow TAXONOMY_BACKBONE {
 
     TAXONOMYBACKBONE_CHECK(
         ch_taxonomy.combine(ch_backbone),
-        upstream ?: '',
         unresolved_pattern ?: ''
     )
 
@@ -106,14 +101,14 @@ def isGenusTable(given) {
     }
 }
 
-// True when some lineage is neither GTDB's (`d__` first rank) nor a prokaryote's: those
-// are skipped by the check, so a taxonomy made only of them needs no backbone. Reading
-// stops at the first such lineage.
+// True when some lineage is not a prokaryote's (GTDB's among them): those are skipped by
+// the check, so a taxonomy made only of them needs no backbone. Reading stops at the
+// first other lineage.
 def needsBackbone(taxonomy) {
     return taxonomy.withReader { reader ->
         reader.iterator().any { line ->
             def first = line.tokenize('\t')[1]?.tokenize(';')?.getAt(0)?.trim() ?: ''
-            first && !first.startsWith('d__') && !(first.replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() in ['bacteria', 'archaea', 'prokaryota'])
+            first && !(first.replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() in ['bacteria', 'archaea', 'prokaryota'])
         }
     }
 }

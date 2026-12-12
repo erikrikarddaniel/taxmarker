@@ -9,7 +9,6 @@ process TAXONOMYBACKBONE_BUILD {
 
     input:
     tuple val(meta), path(archive), val(url)
-    val citation
 
     output:
     tuple val(meta), path("*.genera.tsv.gz"), path("*.info.tsv"), emit: backbone
@@ -25,7 +24,7 @@ process TAXONOMYBACKBONE_BUILD {
     // pipeline whatever the errorStrategy, and --taxonomy_backbone auto must survive it.
     def source = url ?: "${archive}"
     """
-    taxonomybackbonebuild.py "${source}" "${prefix}.genera.tsv.gz" "${prefix}.info.tsv" '${citation ?: ''}'
+    taxonomybackbonebuild.py "${source}" "${prefix}.genera.tsv.gz" "${prefix}.info.tsv"
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

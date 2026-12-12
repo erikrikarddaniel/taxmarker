@@ -6,7 +6,7 @@ description: |
   (accepted, provisionally accepted, synonym, ambiguous synonym), accepted name for a synonym,
   and accepted placement above the genus (phylum, class, order, family). Reads the TextTree
   archive ChecklistBank publishes each month (`<date>_txtree.zip`), or a ColDP export with the
-  flattened classification. Also writes the release's provenance and citation, so the genus
+  flattened classification. Also writes the release's provenance, so the genus
   table can be published and reused with `--taxonomy_backbone <table>`.
 keywords:
   - taxonomy
@@ -37,9 +37,6 @@ input:
           URL of the release, downloaded by the task itself (once: the archive is emitted to be
           published and reused), or an empty string when `archive` is given. Pass `[]` as
           `archive` with a URL.
-  - citation:
-      type: string
-      description: Citation of the release, written to the info file. Must not contain a single quote.
 output:
   backbone:
     - - meta:
@@ -54,7 +51,7 @@ output:
           pattern: "*.genera.tsv.gz"
       - "*.info.tsv":
           type: file
-          description: Provenance of the release (title, alias, version, issued, doi, license, key), the input format, the number of genus usages, and the citation, one `key<TAB>value` per line.
+          description: Provenance of the release (title, alias, version, issued, doi, license, key), the input format and the number of genus usages, one `key<TAB>value` per line.
           pattern: "*.info.tsv"
   archive:
     - - meta:

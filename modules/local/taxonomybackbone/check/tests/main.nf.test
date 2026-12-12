@@ -26,8 +26,7 @@ nextflow_process {
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/col_mini.genera.tsv', checkIfExists: true),
                     []
                 ]
-                input[1] = ''
-                input[2] = '(?i)[ _]spp?[.]?\$|Incertae[ _]sedis|^unidentified'
+                input[1] = '(?i)[ _]spp?[.]?\$|Incertae[ _]sedis|^unidentified'
                 """
             }
         }
@@ -66,7 +65,6 @@ nextflow_process {
                     []
                 ]
                 input[1] = ''
-                input[2] = ''
                 """
             }
         }
@@ -81,19 +79,18 @@ nextflow_process {
         }
     }
 
-    test("GTDB upstream: skipped") {
+    test("GTDB lineages: skipped as prokaryotes, nothing to check") {
 
         when {
             process {
                 """
                 input[0] = [
                     [ id:'test' ],
-                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/taxonomybackbone_test.tax', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/col_mini.genera.tsv', checkIfExists: true),
                     []
                 ]
-                input[1] = 'GTDB'
-                input[2] = ''
+                input[1] = ''
                 """
             }
         }
@@ -101,9 +98,9 @@ nextflow_process {
         then {
             assert process.success
             assertAll(
-                { assert path(process.out.taxonomy[0][1]).readLines()[0] == 'UnpCCeti\tk__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis' },
+                { assert path(process.out.taxonomy[0][1]).text == path(params.pipelines_testdata_base_path + 'taxmarker/testdata/gtdb_archaea_16s.tax').text },
                 { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[6] == 'skipped' } },
-                { assert path(process.out.summary[0][1]).text.contains('GTDB input is its own backbone') },
+                { assert path(process.out.summary[0][1]).text.contains('nothing to check') },
                 { assert path(process.out.warnings[0][1]).text.isEmpty() }
             )
         }
@@ -123,7 +120,6 @@ nextflow_process {
                     []
                 ]
                 input[1] = ''
-                input[2] = ''
                 """
             }
         }

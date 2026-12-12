@@ -36,9 +36,6 @@ input:
   - cache_dir:
       type: string
       description: Directory where built backbones are published and looked up
-  - upstream:
-      type: string
-      description: Upstream data source; GTDB skips the check
   - unresolved_pattern:
       type: string
       description: Placeholder names, as --unresolved_rank_pattern

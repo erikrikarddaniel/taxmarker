@@ -149,7 +149,6 @@ workflow TAXMARKER {
             taxonomy_backbone,
             taxonomy_backbones,
             taxonomy_backbone_cache,
-            upstream,
             unresolved_rank_pattern
         )
         TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
