@@ -28,8 +28,9 @@ workflow TAXONOMY_BACKBONE {
 
     main:
 
-    // What to build, unless a previous run left it in cache_dir: a catalogue release, or a
-    // CoL archive given by path. A genus table given by path is used as it is.
+    // What to build: a catalogue release, unless a previous run left it in cache_dir, or a
+    // CoL archive given by path, always built, since its name need not change with its
+    // content. A genus table given by path is used as it is.
     def id        = null
     def source    = null
     def citation  = ''
@@ -55,7 +56,7 @@ workflow TAXONOMY_BACKBONE {
     def cached_info  = id ? file("${cache_dir}/${id}.info.tsv")      : null
     if (table) {
         ch_backbone = channel.value([ table, [] ])
-    } else if (cached_table.exists() && cached_info.exists()) {
+    } else if (!(source instanceof Path) && isBuilt(cached_table, cached_info)) {
         log.info("Taxonomy backbone: reusing ${cached_table}, built by an earlier run; nothing is downloaded.")
         ch_backbone = channel.value([ cached_table, cached_info ])
     } else {
@@ -106,10 +107,22 @@ def isGenusTable(given) {
 }
 
 // True when some lineage is neither GTDB's (`d__` first rank) nor a prokaryote's: those
-// are skipped by the check, so a taxonomy made only of them needs no backbone.
+// are skipped by the check, so a taxonomy made only of them needs no backbone. Reading
+// stops at the first such lineage.
 def needsBackbone(taxonomy) {
-    return taxonomy.readLines().any { line ->
-        def first = line.tokenize('\t')[1]?.tokenize(';')?.getAt(0)?.trim() ?: ''
-        !first.startsWith('d__') && !(first.replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() in ['bacteria', 'archaea', 'prokaryota'])
+    return taxonomy.withReader { reader ->
+        reader.iterator().any { line ->
+            def first = line.tokenize('\t')[1]?.tokenize(';')?.getAt(0)?.trim() ?: ''
+            first && !first.startsWith('d__') && !(first.replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() in ['bacteria', 'archaea', 'prokaryota'])
+        }
+    }
+}
+
+// True when an earlier run left a genus table and an info file that counts its genus
+// usages: a stub run leaves an empty info file, and must not stand for a real build.
+def isBuilt(table, info) {
+    return table.exists() && info.exists() && info.readLines().any { line ->
+        def fields = line.tokenize('\t')
+        fields[0] == 'genus_usages' && fields[1]?.isInteger() && fields[1].toInteger() > 0
     }
 }
