@@ -184,6 +184,12 @@ check('Bacillus declared a plant is not found', t['Bacillus'][0]['decision'] == 
 code, out, t, *_ = run([('X1', 'Bacteria;Bacillota;Bacilli;Caryophanales;Bacillaceae;Bacillus;Bacillus_subtilis')], TABLE)
 check('a prokaryote is skipped', t['Bacillus'][0]['decision'] == 'skipped' and 'prokaryote' in t['Bacillus'][0]['reason'])
 
+code, out, t, *_ = run([('R1', 'k__Rhodoplantae;p__Anthophyta;c__Eudicotyledonae;o__Rosales;f__Moraceae;g__Morus')], TABLE)
+check("UNITE's own kingdom names declare a CoL kingdom (Rhodoplantae: Plantae)",
+      t['Morus'][0]['kingdom'] == 'Plantae' and 'no declared kingdom' not in t['Morus'][0]['reason'])
+code, out, t, *_ = run([('Y1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema;s__Hoya_carnosa')], TABLE, ranks='all')
+check('a binomial that contradicts the genus of its own lineage is listed for review',
+      t['Abarema'][0]['decision'] == 'review' and 'does not fit the genus' in t['Abarema'][0]['reason'] and out[0][1].endswith('s__Hoya_carnosa'))
 
 print('\nSkips')
 GTDB = [('G1', 'd__Bacteria;p__Bacillota;c__Bacilli;o__Bacillales;f__Bacillaceae;g__Bacillus;s__Bacillus_subtilis')]
@@ -281,6 +287,32 @@ code, out, t, *_ = run([('F1', 'k__Fungi;p__Ascomycota;c__Sordariomycetes;o__Hyp
                        TABLE, '--min-coverage', '0', ranks='all')
 check('checking every rank, Morus declared a fungus still never leaves its kingdom',
       t['Morus'][0]['decision'] == 'not_found' and 'only in Animalia, Plantae' in t['Morus'][0]['reason'])
+GOOD = f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis'
+ONE = [('W1', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis'),
+       ('G1', GOOD), ('G2', GOOD), ROWS[1]]
+code, out, t, *_ = run(ONE, TABLE, ranks='all')
+check('one misplaced lineage among correct ones of the same genus is corrected, not hidden by them',
+      dict(out)['W1'] == GOOD and [r for r in t['Leichhardtia'] if r['source_lineage'] == ONE[0][1]][0]['decision'] == 'corrected')
+MOVED = [('X1', f'{PLANT};o__Gentianales;f__Polygalaceae;g__Polygala;s__Polygala_vulgaris'), ROWS[0], POLY[0]]
+code, out, t, *_ = run(MOVED, TABLE, ranks='all')
+check("a family filed under an order the backbone does not give, when the backbone's order is in the input, is moved",
+      dict(out)['X1'] == f'{PLANT};o__Fabales;f__Polygalaceae;g__Polygala;s__Polygala_vulgaris')
+UNKNOWN = TMP / 'unknown_order.tsv'
+UNKNOWN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
+                   'Lejeunea\tgenus\tPlantae\taccepted\t\tphylum:Marchantiophyta;class:Jungermanniopsida;order:Lejeuneales;family:Lejeuneaceae\t\n'
+                   'Lejeunea cavifolia\tspecies\tPlantae\taccepted\t\tphylum:Marchantiophyta;class:Jungermanniopsida;order:Lejeuneales;family:Lejeuneaceae;genus:Lejeunea\t\n')
+LIVER = 'k__Viridiplantae;p__Marchantiophyta;c__Jungermanniopsida;o__Jubulales;f__Lejeuneaceae;g__Lejeunea;s__Lejeunea_cavifolia'
+LEJ = [('J1', f'{PLANT};o__Asterales;f__Lejeuneaceae;g__Lejeunea;s__Lejeunea_cavifolia'), ('J2', LIVER), ('J3', LIVER)]
+code, out, t, *_ = run(LEJ, UNKNOWN, ranks='all')
+check("when the backbone's order is not in the input's vocabulary, the family takes the input's usual lineage",
+      dict(out)['J1'] == LIVER and dict(out)['J2'] == LIVER)
+FRUL = TMP / 'frullania.tsv'
+FRUL.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
+                'Frullaniaceae\tfamily\tPlantae\taccepted\t\tphylum:Marchantiophyta;class:Jungermanniopsida;order:Frullaniales\t\n')
+JUB = [('F1', 'k__Viridiplantae;p__Marchantiophyta;c__Jungermanniopsida;o__Jubulales;f__Frullaniaceae;g__Frulania')]
+code, out, t, *_ = run(JUB, FRUL, '--min-coverage', '0', ranks='all')
+check("a rank above the genus never takes a backbone name the input lacks (Jubulales stays): review",
+      t['Frulania'][0]['decision'] == 'review' and 'Frullaniales is not a order of the input' in t['Frulania'][0]['reason'] and out == JUB)
 OWN = TMP / 'own.tsv'
 OWN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
                'Oldgenus\tgenus\tPlantae\tsynonym\tNewgenus\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'

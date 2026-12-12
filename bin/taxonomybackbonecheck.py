@@ -34,8 +34,10 @@ KINGDOMS = {
     'fungi': 'Fungi',
     'animalia': 'Animalia', 'metazoa': 'Animalia',
     'chromista': 'Chromista', 'stramenopiles': 'Chromista', 'stramenopila': 'Chromista',
-    'alveolata': 'Chromista', 'rhizaria': 'Chromista',
-    'protozoa': 'Protozoa', 'amoebozoa': 'Protozoa',
+    'straminipila': 'Chromista', 'alveolata': 'Chromista', 'rhizaria': 'Chromista',
+    'rhodoplantae': 'Plantae', 'glaucocystoplantae': 'Plantae',
+    'protozoa': 'Protozoa', 'amoebozoa': 'Protozoa', 'euglenozoa': 'Protozoa', 'parabasalia': 'Protozoa',
+    'heterolobosa': 'Protozoa', 'ichthyosporia': 'Protozoa', 'nucleariae': 'Protozoa',
 }
 PROKARYOTES = {'bacteria', 'archaea', 'prokaryota'}
 CHECKABLE = ('species', 'genus', 'family', 'order')
@@ -314,6 +316,9 @@ def main(argv=None):
     placed = {}
     for text, row in todo.items():
         lin = lins[text]
+        if 'species' in checked_ranks and lin.get('species') and lin.get('genus') and not lin.key('species'):
+            row.update(decision='review', reason=f"the species {lin.get('species')} does not fit the genus {lin.get('genus')}")
+            continue
         rank, chosen, note, misses = anchor(lin, row['kingdom'] or None, checked_ranks, backbone)
         if chosen is None:
             row.update(decision='not_found', reason='; '.join(misses))
@@ -371,21 +376,32 @@ def main(argv=None):
         # above every disagreement, so the input's own lineage is kept down to it.
         chain = [r for r in BACKBONE_RANKS[:BACKBONE_RANKS.index(rank) + 1] if col.get(r)]
         own = {r: (tuple(lin.raw[:lin.pos[r] + 1]) if r == rank else source_lineage(r, col[r])) for r in chain}
-        disagree = None
+        # The rewrite may keep the input's lineage down to `cut` (exclusive): above a taxon the
+        # input places elsewhere, or down to the backbone's taxon the lineage lacks.
+        cut = len(BACKBONE_RANKS)
         for r in chain:
             if r == rank and not same(col[rank], lin.key(rank)):
-                disagree = disagree or r
+                cut = min(cut, BACKBONE_RANKS.index(r))
                 continue
             up = next((c for c in reversed(coarser(r)) if col.get(c)), None)
-            if own[r] is None or r not in checked_ranks or up is None:
+            if own[r] is None or r not in checked_ranks:
                 continue
-            theirs = (lin if r == rank else owner[own[r]]).get(up)
-            if not same(theirs, col[up]) and (r == rank or source_lineage(up, col[up]) is not None):
-                disagree = disagree or r
-        usable = [r for r in chain if own[r] is not None]
-        if disagree:
-            usable = usable[:next((i for i, r in enumerate(usable) if r == disagree or
-                                   BACKBONE_RANKS.index(r) >= BACKBONE_RANKS.index(disagree)), len(usable))]
+            if r != rank and lin.get(r) and not same(lin.get(r), col[r]):
+                cut = min(cut, BACKBONE_RANKS.index(r) + 1)
+                continue
+            if up is None:
+                continue
+            # The lineage's own parent when it has the taxon, else the input's usual one.
+            theirs = (lin if r == rank or same(lin.get(r), col[r]) else owner[own[r]]).get(up)
+            if same(theirs, col[up]):
+                continue
+            if r == rank or source_lineage(up, col[up]) is not None:
+                cut = min(cut, BACKBONE_RANKS.index(r))
+            elif same(lin.get(r), col[r]) and tuple(lin.raw[:lin.pos[r] + 1]) != own[r]:
+                # The backbone's parent is not in the input's vocabulary: the taxon then takes
+                # the lineage the input usually gives it.
+                cut = min(cut, BACKBONE_RANKS.index(r) + 1)
+        usable = [r for r in chain if own[r] is not None and BACKBONE_RANKS.index(r) < cut]
         if not usable:
             row.update(decision='review', reason='; '.join(filter(None, [row['reason'], f'no rank of the backbone placement '
                        f'({row["backbone_lineage"]}) above the disagreement is in the taxonomy'])))
@@ -427,7 +443,10 @@ def main(argv=None):
         for r in changed:
             if same(lin.get(r), col.get(r)):
                 reasons.append(f'the backbone keeps it in {col[r]}, not rewritten')
-            elif BACKBONE_RANKS.index(r) > BACKBONE_RANKS.index(star) and r not in checked_ranks and not source_lineage(r, col[r]):
+            elif BACKBONE_RANKS.index(r) > BACKBONE_RANKS.index(star) and (r not in checked_ranks or r not in ('genus', 'species')) \
+                    and not source_lineage(r, col[r]):
+                # Only names follow the backbone's nomenclature; a rank above the genus keeps
+                # the input's vocabulary.
                 reasons.append(f'{col[r]} is not a {r} of the input')
         species = new_lin.key('species') if 'species' in lin.pos and lin.get('species') else 'ok'
         if species is None:
