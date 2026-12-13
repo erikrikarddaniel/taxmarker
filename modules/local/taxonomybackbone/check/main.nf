@@ -34,10 +34,9 @@ process TAXONOMYBACKBONE_CHECK {
         --info "${info_in}" \\
         --unresolved-pattern '${unresolved_pattern ?: ''}' \\
         --output "${prefix}.backbone.tax" \\
-        --genus-table "${prefix}.backbone_decisions.tsv" \\
+        --decisions "${prefix}.backbone_decisions.tsv" \\
         --warnings "${prefix}.backbone_warnings.txt" \\
         --summary "${prefix}.backbone_summary.txt" \\
-        --jobs ${task.cpus} \\
         ${args}
 
     cat <<-END_VERSIONS > versions.yml

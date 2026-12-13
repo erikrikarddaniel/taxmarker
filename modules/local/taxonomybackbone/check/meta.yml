@@ -73,8 +73,9 @@ output:
             One row per distinct lineage: genus, kingdom and its source (lineage, backbone or
             option), source lineage, anchor rank, name, status and match (exact or stem), backbone
             kingdom and placement, new lineage when rewritten, decision (kept, corrected, review,
-            not_found, skipped), the highest rank that differs, reason, suggested near name,
-            backbone usage id, release, and the number of taxonomy rows.
+            not_found, skipped), the highest rank that differs, reason, suggested near name, the
+            other input species a renamed species merges with, backbone usage id, release, and the
+            number of taxonomy rows.
           pattern: "*.backbone_decisions.tsv"
   warnings:
     - - meta:

@@ -6,18 +6,18 @@
                     {
                         "id": "col_mini"
                     },
-                    "col_mini.names.tsv.gz:md5,ac796b85576b8739f4bd9f05e38a7c54",
-                    "col_mini.info.tsv:md5,a34146220c107dddd93f9fca1452e8ee"
+                    "col_mini.names.tsv.gz:md5,88c5d866d7c1f131c83a70c4a0d97ce8",
+                    "col_mini.info.tsv:md5,13949c003271554020d1b86113116530"
                 ]
             ],
             [
                 "versions.yml:md5,578455c8a72816908cf8953e5c3d3973"
             ]
         ],
-        "timestamp": "2026-12-12T18:34:57.183645",
+        "timestamp": "2026-12-13T17:42:12.928705",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     },
     "TextTree archive - stub": {

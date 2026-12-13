@@ -1,4 +1,29 @@
 {
+    "names of every kind: stems, near names, placeholders, hybrids, merges, misapplied names": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "cases"
+                    },
+                    "cases.backbone.tax:md5,4e6307fdd8e3da487c9a268d5d99f81a"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "cases"
+                    },
+                    "cases.backbone_decisions.tsv:md5,755749a43f6ea38a7e8fe9bf18abb39f"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-13T17:40:21.777474",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
     "UNITE-style plants - stub": {
         "content": [
             {
@@ -95,14 +120,14 @@
                     {
                         "id": "test"
                     },
-                    "test.backbone_decisions.tsv:md5,6923eff4cc06b57bdf272f32f687f30a"
+                    "test.backbone_decisions.tsv:md5,260ebaf00f08f868ca74f1196e5d3d8f"
                 ]
             ],
             [
                 "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
             ]
         ],
-        "timestamp": "2026-12-13T12:11:04.345237",
+        "timestamp": "2026-12-13T17:42:22.63119",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

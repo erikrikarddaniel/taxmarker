@@ -32,10 +32,14 @@ import shutil
 import sys
 import urllib.request
 import zipfile
-from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_NAMED, BACKBONE_RANKS, is_any_synonym, opener
+from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_NAMED, BACKBONE_OPTIONAL, BACKBONE_RANKS, fold, is_any_synonym, opener
 
 LINE = re.compile(r'^( *)([=?†×]*)(.*?)\s*\[([^\]]+)\]\s*$')
 SPECIES_RANKS = {'species', 'subspecies', 'variety', 'subvariety', 'form', 'subform', 'infraspecific name'}
+# A synonym whose authorship says the name was used for another taxon (`auct.`, `sensu`):
+# a misapplied name, which the check never follows.
+MISAPPLIED = re.compile(r'(^|[\s\[(])(auct\.|sensu\b)')
+COLUMNS = BACKBONE_COLUMNS + BACKBONE_OPTIONAL
 METADATA_KEYS = ('title', 'alias', 'version', 'issued', 'doi', 'license', 'key')
 
 
@@ -59,8 +63,10 @@ def open_members(path):
 
 def split_name(text, rank):
     """(name, authorship) of a TextTree line: the binomial for a species or below (a
-    hybrid sign or a subgenus in parentheses is left out), else the first word."""
-    words = [w for w in text.split(' ') if w and w != '×']
+    hybrid sign, spaced or not, or a subgenus in parentheses is left out), else the first
+    word; the name in plain letters (fold)."""
+    words = [w.lstrip('×') for w in fold(text).split(' ') if w and w != '×']
+    words = [w for w in words if w]
     if rank not in SPECIES_RANKS or len(words) < 2:
         return words[0] if words else '', ' '.join(words[1:])
     if words[1].startswith('(') and len(words) > 2:
@@ -69,10 +75,11 @@ def split_name(text, rank):
 
 
 def txtree_usages(fh):
-    """(name, rank, authorship, accepted ancestors, synonym of) per named usage of a TextTree."""
+    """(name, rank, authorship, accepted ancestors, synonym of, marks) per named usage of a
+    TextTree; the marks are its `=`, `?` and `†` prefixes."""
     stack = []  # (indent, rank, name, synonym?)
     for line in fh:
-        m = LINE.match(line.rstrip('\n'))
+        m = LINE.match(line.rstrip('\r\n'))
         if not m:
             continue
         indent, marks, text, rank = len(m.group(1)), m.group(2), m.group(3), m.group(4).lower()
@@ -103,11 +110,12 @@ def txtree_rows(open_tree):
             coarser = BACKBONE_RANKS[:BACKBONE_RANKS.index(rank)]
             placement = {r: n for _, r, n, _ in accepted if r in coarser}
             if parent is not None:
-                status = 'ambiguous synonym' if hash((rank, name, authorship)) in ambiguous else 'synonym'
+                status = ('misapplied' if MISAPPLIED.search(authorship) else
+                          'ambiguous synonym' if hash((rank, name, authorship)) in ambiguous else 'synonym')
             else:
                 status, parent = ('provisionally accepted' if '?' in marks else 'accepted'), ''
             yield [name, rank, placement.get('kingdom', ''), status, parent,
-                   ';'.join(f'{r}:{placement[r]}' for r in coarser[1:] if r in placement), '']
+                   ';'.join(f'{r}:{placement[r]}' for r in coarser[1:] if r in placement), '', 'true' if '†' in marks else '']
 
 
 def coldp_rows(fh, header):
@@ -118,15 +126,16 @@ def coldp_rows(fh, header):
         sys.exit('The ColDP file lacks ' + ', '.join(missing) + ': use an export with the flattened classification, '
                  'or the TextTree archive.')
     for line in fh:
-        row = dict(zip(header, line.rstrip('\n').split('\t')))
+        row = dict(zip(header, line.rstrip('\r\n').split('\t')))
         rank = row.get('col:rank')
         if rank not in BACKBONE_NAMED:
             continue
         status = row['col:status']
         coarser = BACKBONE_RANKS[1:BACKBONE_RANKS.index(rank)]
         name = split_name(row['col:scientificName'], rank)[0]
-        yield [name, rank, row['col:kingdom'], status, row.get('col:' + rank, '') if is_any_synonym(status) else '',
-               ';'.join(f'{r}:{row["col:" + r]}' for r in coarser if row.get('col:' + r)), row.get('col:ID', '')]
+        yield [name, rank, row['col:kingdom'], status, fold(row.get('col:' + rank, '')) if is_any_synonym(status) else '',
+               ';'.join(f'{r}:{fold(row["col:" + r])}' for r in coarser if row.get('col:' + r)), row.get('col:ID', ''),
+               'true' if row.get('col:extinct', '').lower() in ('true', '1') else '']
 
 
 def metadata(text):
@@ -150,8 +159,10 @@ def download(url):
     except OSError as err:
         sys.exit(f'Could not download {url}: {err}')
     with open(target + '.part', 'rb') as fh:
-        if fh.read(64).lstrip().lower().startswith((b'<!doctype', b'<html')):
-            sys.exit(f'{url} answered with an HTML page, not an archive (a server error or a bot challenge).')
+        html = fh.read(64).lstrip().lower().startswith((b'<!doctype', b'<html'))
+    if html:
+        os.remove(target + '.part')
+        sys.exit(f'{url} answered with an HTML page, not an archive (a server error or a bot challenge).')
     os.replace(target + '.part', target)
     return target
 
@@ -170,11 +181,11 @@ def main():
     usages = 0
     with open(table_out, 'wb') as raw, gzip.GzipFile(filename='', fileobj=raw, mode='wb', mtime=0) as packed, \
             io.TextIOWrapper(packed, encoding='utf-8') as out:
-        print(*BACKBONE_COLUMNS, sep='\t', file=out)
+        print(*COLUMNS, sep='\t', file=out)
         if coldp:
             fh = open_members(archive)[0]
             with fh:
-                rows = coldp_rows(fh, fh.readline().rstrip('\n').split('\t'))
+                rows = coldp_rows(fh, fh.readline().rstrip('\r\n').split('\t'))
                 for row in rows:
                     print(*row, sep='\t', file=out)
                     usages += 1

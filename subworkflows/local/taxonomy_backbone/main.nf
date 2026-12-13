@@ -63,13 +63,15 @@ workflow TAXONOMY_BACKBONE {
         // warning (TAXONOMYBACKBONE_BUILD's errorStrategy in conf/modules.config). The
         // build runs only when some genus can be checked at all: a taxonomy of
         // prokaryotes or of GTDB lineages needs no backbone and must not cost a download.
+        // taxmarker passes one taxonomy: the build is named after the release, not the
+        // taxonomy, so a second one would publish the same files again.
         def url = source instanceof Path ? null : source.toString()
         def cached_archive = url ? file("${cache_dir}/${url.tokenize('/')[-1]}") : null
-        def ch_source = url && !cached_archive.exists() ? [ [], url ] : [ url ? cached_archive : source, '' ]
+        def build_input = url && !cached_archive.exists() ? [ [], url ] : [ url ? cached_archive : source, '' ]
         TAXONOMYBACKBONE_BUILD(
             ch_taxonomy
                 .filter { _meta, taxonomy -> needsBackbone(taxonomy) }
-                .map { _meta, _taxonomy -> [ [ id: id ] ] + ch_source }
+                .map { _meta, _taxonomy -> [ [ id: id ] ] + build_input }
         )
         ch_backbone = TAXONOMYBACKBONE_BUILD.out.backbone
             .map { _meta, names, information -> [ names, information ] }
@@ -102,13 +104,16 @@ def isNameTable(given) {
 }
 
 // True when some lineage is not a prokaryote's (GTDB's among them): those are skipped by
-// the check, so a taxonomy made only of them needs no backbone. Reading stops at the
-// first other lineage.
+// the check, so a taxonomy made only of them needs no backbone. A lineage is a
+// prokaryote's when one of its ranks has a name of PROKARYOTES in bin/taxmarker_common.py,
+// as the check decides. Reading stops at the first other lineage.
 def needsBackbone(taxonomy) {
+    def prokaryotes = [ 'bacteria', 'archaea', 'prokaryota', 'bacillati', 'pseudomonadati', 'fusobacteriati', 'thermotogati',
+                        'methanobacteriati', 'nanobdellati', 'promethearchaeati', 'thermoproteati' ]
     return taxonomy.withReader { reader ->
         reader.iterator().any { line ->
-            def first = line.tokenize('\t')[1]?.tokenize(';')?.getAt(0)?.trim() ?: ''
-            first && !(first.replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() in ['bacteria', 'archaea', 'prokaryota'])
+            def ranks = (line.tokenize('\t')[1] ?: '').tokenize(';').collect { rank -> rank.trim().replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() }
+            ranks.any() && !ranks.any { rank -> rank in prokaryotes }
         }
     }
 }

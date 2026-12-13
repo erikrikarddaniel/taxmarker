@@ -47,7 +47,7 @@ def run(rows, backbone, *extra, info='', ranks='genus'):
     (d / 'in.tsv').write_text(''.join(f'{n}\t{l}\n' for n, l in rows))
     p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tsv'),
                         '--backbone', str(backbone), '--info', str(info), '--output', str(d / 'out.tsv'),
-                        '--genus-table', str(d / 'genera.tsv'), '--warnings', str(d / 'warnings.txt'), '--summary', str(d / 'summary.txt'),
+                        '--decisions', str(d / 'genera.tsv'), '--warnings', str(d / 'warnings.txt'), '--summary', str(d / 'summary.txt'),
                         '--unresolved-pattern', r'(?i)[ _]spp?[.]?$|Incertae[ _]sedis|^unidentified', '--check-ranks', ranks, *extra],
                        capture_output=True, text=True)
     if p.returncode:
@@ -68,7 +68,9 @@ p, TABLE, INFO = build(TMP / 'col.zip', 'col')
 check('a TextTree zip builds', p.returncode == 0)
 lines = gzip.open(TABLE, 'rt').read().splitlines()
 check('the name table has the documented header',
-      lines[0].split('\t') == ['name', 'rank', 'kingdom', 'status', 'accepted_name', 'classification', 'id'])
+      lines[0].split('\t') == ['name', 'rank', 'kingdom', 'status', 'accepted_name', 'classification', 'id', 'extinct'])
+EXTINCT = {l.split('\t')[0] for l in lines if l.endswith('\ttrue')}
+lines = [l.rsplit('\t', 1)[0] for l in lines]
 check('an accepted genus carries its placement from the tree',
       'Leichhardtia\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae\t' in lines)
 check('a synonym carries its accepted name and the accepted placement',
@@ -89,7 +91,7 @@ check('the info file has the release',
       and info.get('format') == 'TextTree')
 p, plain, _ = build(DATA / 'col_mini.txtree', 'plain')
 check('a plain TextTree builds the same table', p.returncode == 0
-      and gzip.open(plain, 'rt').read().splitlines() == lines)
+      and [l.rsplit('\t', 1)[0] for l in gzip.open(plain, 'rt').read().splitlines()] == lines)
 amb = TMP / 'amb.txtree'
 amb.write_text('Plantae [kingdom]\n  Tracheophyta [phylum]\n    Fabales [order]\n      Fabaceae [family]\n'
                '        Abarema Britton & Rose [genus]\n          =Pithecellobium Mart. [genus]\n'
@@ -478,9 +480,131 @@ check('near names: one letter only, every one at that distance',
 d = Path(tempfile.mkdtemp(dir=TMP))
 (d / 'in.tsv').write_text(f'N1\t{FUNGI};g__Russula\n')
 p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tsv'), '--backbone', str(TABLE),
-                    '--output', str(d / 'o'), '--genus-table', str(d / 'g'), '--warnings', str(d / 'w'), '--summary', str(d / 's')],
+                    '--output', str(d / 'o'), '--decisions', str(d / 'g'), '--warnings', str(d / 'w'), '--summary', str(d / 's')],
                    capture_output=True, text=True, env={'PATH': '/usr/bin:/bin'})
 check('without gnparser the check stops and says so', p.returncode != 0 and 'gnparser not found' in p.stderr)
+
+print('\nBuild: fossils, misapplied names, letters')
+RAW = gzip.open(TABLE, 'rt').read().splitlines()
+check('a fossil name is marked extinct (†Phaseolus Hennig, a green alga), its living homonyms not',
+      'Phaseolus\tgenus\tPlantae\taccepted\t\tphylum:Chlorophyta;class:Chlorophyceae;order:Receptaculitales;family:Receptaculitaceae\t\ttrue' in RAW
+      and 'Phaseolus\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\t' in RAW)
+check('a synonym written auct. is a misapplied name (Ophryotrocha scutella auct.)',
+      any(l.startswith('Ophryotrocha scutella\tspecies\tAnimalia\tmisapplied\tOphryotrocha scutellus\t') for l in RAW))
+check('names are written in plain letters: a Unicode hyphen and Cyrillic look-alikes are folded',
+      any(l.startswith('Neoramulariopsis unguis-cati\tspecies\t') for l in RAW)
+      and sum(l.startswith('Pyrenopeziza poae\tspecies\t') for l in RAW) == 2
+      and all(l.isascii() for l in RAW))
+check('a hybrid sign is left out of a genus and a species (× Triticosecale, Mentha × piperita)',
+      any(l.startswith('Triticosecale\tgenus\tPlantae\t') for l in RAW) and any(l.startswith('Mentha piperita\tspecies\t') for l in RAW))
+crlf = TMP / 'coldp_crlf.tsv'
+crlf.write_bytes((DATA / 'coldp_sample.tsv').read_bytes().replace(b'\n', b'\r\n'))
+p, crlf_table, _ = build(crlf, 'coldp_crlf')
+check('a ColDP export with CRLF line ends builds the same table', p.returncode == 0
+      and gzip.open(crlf_table, 'rt').read() == gzip.open(coldp, 'rt').read())
+
+print('\nSecond review: stems, synonyms, fossils, homonyms in one kingdom')
+MYCO = 'k__Fungi;p__Ascomycota;c__Dothideomycetes;o__Mycosphaerellales;f__Mycosphaerellaceae'
+row, out = one(f'{MYCO};g__Cercospora;s__Cercospora_caricis')
+check('Cercospora caricis (of Carex) is not Cercospora caricae (of Carica): suggested, review, unchanged',
+      row['decision'] == 'review' and row['suggestion'] == 'species Cercospora caricis: Cercospora caricae?'
+      and out.endswith('g__Cercospora;s__Cercospora_caricis'))
+EUPH = f'{PLANT};o__Malpighiales;f__Euphorbiaceae;g__Euphorbia'
+row, out = one(f'{EUPH};s__Euphorbia_peplum')
+check('two species of one stem in the backbone (peplis, peplus): only suggested',
+      row['decision'] == 'review' and 'Euphorbia peplis or Euphorbia peplus' in row['suggestion'] and out.endswith('s__Euphorbia_peplum'))
+row, _ = one(f'{EUPH};s__Euphorbia_peplis')
+check('Euphorbia peplis itself is found', row['anchor'] == 'Euphorbia peplis' and row['match'] == 'exact')
+row, out = one(f'{PLANT};o__Asterales;f__Asteraceae;g__Inula;s__Inula_conyza')
+check('Inula conyza, of the stem of the synonym Inula conyzae: never renamed through both',
+      row['decision'] == 'review' and out.endswith('s__Inula_conyza'))
+STEMSYN = TMP / 'stemsyn.tsv'
+STEMSYN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
+                   'Fabales\torder\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida\t\n'
+                   'Fabaceae\tfamily\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales\t\n'
+                   'Oldgenus\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'
+                   'Oldgenus albus\tspecies\tPlantae\tsynonym\tNewgenus albus\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;'
+                   'family:Fabaceae;genus:Newgenus\t\n')
+row, out = one(f'{PLANT};o__Fabales;f__Fabaceae;g__Oldgenus;s__Oldgenus_alba', table=STEMSYN)
+check('a stem match that lands on a synonym is not followed: review, unchanged',
+      row['match'] == 'stem' and row['decision'] == 'review' and 'two inferences' in row['reason'] and out.endswith('s__Oldgenus_alba'))
+row, _ = one('k__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Fabales;f__Unknownaceae;g__Phaseolus')
+check('a living genus beats its fossil homonym in the same kingdom (Phaseolus L., not †Phaseolus Hennig)',
+      'family:Fabaceae' in row['backbone_lineage'] and 'ambiguous' not in row['reason'])
+row, _ = one('k__Plantae;p__Rhodophyta;c__Florideophyceae;o__Ceramiales;f__Delesseriaceae;g__Pteridium')
+check('Pteridium in Delesseriaceae is the red alga', row['decision'] == 'kept' and 'family:Delesseriaceae' in row['backbone_lineage'])
+row, _ = one('k__Plantae;p__Tracheophyta;c__Polypodiopsida;o__Polypodiales;f__Dennstaedtiaceae;g__Pteridium')
+check('Pteridium in Dennstaedtiaceae is the bracken', row['decision'] == 'kept' and 'family:Dennstaedtiaceae' in row['backbone_lineage'])
+row, out = one('k__Animalia;p__Annelida;c__Polychaeta;o__Eunicida;f__Dorvilleidae;g__Ophryotrocha;s__Ophryotrocha_scutella')
+check('a misapplied name is never followed: review, unchanged',
+      row['decision'] == 'review' and 'misapplied' in row['reason'] and out.endswith('s__Ophryotrocha_scutella'))
+GENT = f'{PLANT};o__Gentianales;f__Gentianaceae;g__Gentiana'
+code, out, t, warn, summary, _ = run([('G1', f'{GENT};s__Gentiana_epichysantha'), ('G2', f'{GENT};s__Gentiana_panthaica')],
+                                     TABLE, '--min-coverage', '0', ranks='all')
+merged = [r for r in t['Gentiana'] if r['source_lineage'].endswith('epichysantha')][0]
+check('a synonym followed onto a species the input also has is flagged as a merge',
+      merged['decision'] == 'corrected' and merged['merges'] == 'Gentiana panthaica' and 'merges species' in summary
+      and dict(out)['G1'].endswith('s__Gentiana_panthaica'))
+
+print('\nSecond review: what the input writes')
+row, out = one(f'{FUNGI};g__Russula;s__Russula_olivascens_var._minor')
+check('a variety of a species renamed from a synonym is not renamed with it: review, unchanged',
+      row['decision'] == 'review' and 'below the species' in row['reason'] and out.endswith('s__Russula_olivascens_var._minor'))
+row, out = one(f'{FUNGI};g__Russula;s__Russula olivascens')
+check('a binomial written with a space keeps its space when renamed', row['decision'] == 'corrected'
+      and out.endswith('s__Russula alutacea') and 'Russula olivascens -> Russula alutacea' in row['reason'])
+row, out = one(f'{FUNGI};g__Russula;s__Russula_olivascens Fr.')
+check('the authorship of a renamed species goes with the old name', row['decision'] == 'corrected' and out.endswith('s__Russula_alutacea'))
+row2, _ = one('k__Animalia;p__Arthropoda;c__Insecta;o__Coleoptera;f__Carabidae;g__Carabus (Megodontus);s__Carabus_(Megodontus)_violaceus')
+check('a genus written with its subgenus (Carabus (Megodontus)) is the genus, the species its binomial',
+      row2['anchor'] == 'Carabus violaceus' and row2['decision'] == 'kept')
+for written in ['g__×Triticosecale', 'g__x_Triticosecale', 'g__× Triticosecale']:
+    row, _ = one(f'k__Plantae;p__Tracheophyta;c__Liliopsida;o__Poales;f__Poaceae;{written}')
+    check(f'a nothogenus written {written[3:]} is the backbone genus', row['anchor'] == 'Triticosecale' and row['decision'] == 'kept')
+row, _ = one(f'{MYCO};g__Neoramulariopsis;s__Neoramulariopsis_unguis-cati')
+row2, _ = one(f'{MYCO};g__Neoramulariopsis;s__Neoramulariopsis_unguis‐cati')
+check('a hyphenated epithet is found, whichever dash the input writes',
+      row['anchor'] == row2['anchor'] == 'Neoramulariopsis unguis-cati' and row['decision'] == row2['decision'] == 'kept')
+row, _ = one('k__Fungi;p__Ascomycota;c__Leotiomycetes;o__Helotiales;f__Pezizellaceae;g__Pyrenopeziza;s__Pyrenopeziza_poae')
+check('a name the backbone writes with Cyrillic letters (Pyrenopeziza pоаe) is found from Latin letters',
+      row['anchor'] == 'Pyrenopeziza poae')
+code, out, t, warn, summary, err = run([('N1', f'{FUNGI};g__Russula;s__Russula_azurea')], TABLE, '--kingdom', 'Fungus')
+check('a --kingdom the backbone lacks is refused', code != 0 and 'not a kingdom of the backbone' in err)
+code, out, t, *_ = run([('N1', f'{FUNGI};g__Russula;s__Russula_azurea')], TABLE, '--kingdom', 'fungi')
+check('--kingdom takes the backbone\'s spelling', t['Russula'][0]['kingdom'] == 'Fungi')
+SHORT = TMP / 'short.tsv'
+SHORT.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\nRussula\tgenus\tFungi\n')
+code, *_, err = run([('N1', f'{FUNGI};g__Russula')], SHORT)
+check('a truncated backbone row stops the check with its line number', code != 0 and 'line 2' in err)
+
+print('\nSecond review: other references')
+PR2 = [('P1', 'Eukaryota;Archaeplastida;Chlorophyta;Chlorophyta_X;Mamiellophyceae;Mamiellales;Bathycoccaceae;Ostreococcus;Ostreococcus_lucimarinus'),
+       ('P2', 'Eukaryota;Archaeplastida;Chlorophyta;Chlorophyta_X;Mamiellophyceae;Mamiellophyceae_X;Mamiellophyceae_XX;Mamiellophyceae_XX_sp.')]
+code, out, t, warn, *_ = run(PR2, TABLE, '--min-coverage', '0', ranks='all')
+check('a PR2 lineage: its genus and family found, the kingdom inferred (Plantae), kept',
+      t['Ostreococcus'][0]['kingdom'] == 'Plantae' and t['Ostreococcus'][0]['kingdom_source'] == 'backbone'
+      and t['Ostreococcus'][0]['decision'] == 'kept')
+check("PR2's _X and _XX_sp. names are placeholders or unknown ranks, never looked up",
+      all(r['decision'] == 'skipped' for rows in t.values() for r in rows if r['source_lineage'] == PR2[1][1]))
+MIDORI = [('M1', 'Eukaryota_2759;Chordata_7711;Actinopteri_186623;Salmoniformes_8006;Salmonidae_8015;Salmo_8028;Salmo trutta_8032')]
+code, out, t, warn, *_ = run(MIDORI, TABLE)
+check('MIDORI lineages, names followed by taxon ids: nothing checked, and the warning says why', code == 0 and out == MIDORI
+      and 'are unknown' in warn)
+row, _ = one('k__Fungi;p__Basidiomycota;c__Agaricomycetes;o__GS21;f__Russulaceae;g__Russula;s__Russula_azurea')
+check("UNITE's GS21 is a placeholder: not compared, the lineage kept", row['decision'] == 'kept')
+row, out = one('k__Protozoa;p__Oomycota;c__Peronosporea;o__Peronosporales;f__Peronosporaceae;g__Phytophthora')
+check('a kingdom the sources disagree on (Phytophthora declared Protozoa, Chromista in the backbone): not found, never moved',
+      row['decision'] == 'not_found' and 'only in Chromista' in row['reason'])
+d = Path(tempfile.mkdtemp(dir=TMP))
+(d / 'in.tsv').write_bytes(b'N1\t' + ROWS[2][1].encode() + b'\r\n\r\nN2\t' + ROWS[1][1].encode() + b'\r\nnotab\r\n')
+p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tsv'), '--backbone', str(TABLE),
+                    '--output', str(d / 'o'), '--decisions', str(d / 'g'), '--warnings', str(d / 'w'), '--summary', str(d / 's'),
+                    '--min-coverage', '0'], capture_output=True, text=True)
+lines_out = (d / 'o').read_bytes().split(b'\n')
+check('CRLF input: no line keeps a carriage return, a corrected one included', p.returncode == 0 and b'\r' not in (d / 'o').read_bytes()
+      and b'\r' not in (d / 'g').read_bytes() and lines_out[0].endswith(b'g__Leichhardtia;s__Leichhardtia_australis')
+      and b'Apocynaceae' in lines_out[0])
+check('a blank line and a line without a tab are written back as they came', lines_out[1] == b'' and lines_out[3] == b'notab')
 
 print('\nEdge cases')
 code, out, t, warn, summary, _ = run([], TABLE)
@@ -494,7 +618,7 @@ d = Path(tempfile.mkdtemp(dir=TMP))
 with gzip.open(d / 'in.tax.gz', 'wt') as fh:
     fh.write(''.join(f'{n}\t{l}\r\n' for n, l in ROWS))
 p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tax.gz'), '--backbone', str(TABLE),
-                    '--info', str(INFO), '--output', str(d / 'out.tsv'), '--genus-table', str(d / 'g.tsv'),
+                    '--info', str(INFO), '--output', str(d / 'out.tsv'), '--decisions', str(d / 'g.tsv'),
                     '--warnings', str(d / 'w.txt'), '--summary', str(d / 's.txt')], capture_output=True, text=True)
 names = [l.split('\t', 1)[0] for l in open(d / 'out.tsv').read().splitlines()]
 check('a gzipped taxonomy with CRLF line ends keeps every name, in order', p.returncode == 0 and names == [n for n, _ in ROWS])

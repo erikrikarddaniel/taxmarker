@@ -30,7 +30,7 @@ input:
         description: |
           A CoL release: a TextTree archive (zip with a `.txtree` file and `metadata.yaml`) or a
           plain `.txtree`, or a ColDP export with the flattened classification (zip or NameUsage TSV).
-        pattern: "*.{zip,txtree,tsv}"
+        pattern: "*.{zip,txtree,txtree.gz,tsv,tsv.gz}"
     - url:
         type: string
         description: |

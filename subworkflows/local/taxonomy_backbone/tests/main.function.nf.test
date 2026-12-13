@@ -41,6 +41,23 @@ nextflow_function {
         }
     }
 
+    test("needsBackbone: a prokaryote named below the first rank, or by its CoL kingdom, needs none") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'R1\\tRoot;Bacteria;Bacillota;Bacillus\\nC1\\tk__Bacillati;p__Bacillota;g__Bacillus\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
     test("needsBackbone: a SILVA d__Eukaryota lineage needs a backbone") {
         function "needsBackbone"
         when {

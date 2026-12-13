@@ -54,6 +54,58 @@ nextflow_process {
         }
     }
 
+    // taxonomybackbone_cases.tax holds one lineage per kind of name the check meets: a species
+    // spelled with another Latin ending (Russula azureus), a near spelling (Russula azurae),
+    // another name of the same stem (Cercospora caricis, not caricae), placeholders, a named
+    // hybrid, a synonym that merges two species of the input (Gentiana epichysantha), an
+    // order the backbone places elsewhere (Polygalales), a kingdom the sources disagree on
+    // (Phytophthora declared Protozoa) and a misapplied name (Ophryotrocha scutella auct.).
+    test("names of every kind: stems, near names, placeholders, hybrids, merges, misapplied names") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'cases' ],
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/taxonomybackbone_cases.tax', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'taxmarker/testdata/col_mini.names.tsv', checkIfExists: true),
+                    []
+                ]
+                input[1] = '(?i)[ _]spp?[.]?\$|Incertae[ _]sedis|^unidentified'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def taxonomy  = path(process.out.taxonomy[0][1]).readLines().collectEntries { line -> line.tokenize('\t') }
+            def decisions = path(process.out.decisions[0][1]).readLines().collect { line -> line.split('\t', -1) }
+            def column    = { name -> decisions[0].findIndexOf { header -> header == name } }
+            def row       = decisions.drop(1).collectEntries { fields -> [ (fields[column('source_lineage')].tokenize(';')[-1]): fields ] }
+            def decision  = { last -> row[last][column('decision')] }
+            assertAll(
+                { assert decision('s__Russula_azureus') == 'corrected' },
+                { assert row['s__Russula_azureus'][column('match')] == 'stem' },
+                { assert taxonomy['Case01'].endsWith('g__Russula;s__Russula_azurea') },
+                { assert decision('s__Russula_azurae') == 'review' },
+                { assert row['s__Russula_azurae'][column('suggestion')] == 'species Russula azurae: Russula azurea?' },
+                { assert decision('s__Cercospora_caricis') == 'review' },
+                { assert taxonomy['Case03'].endsWith('s__Cercospora_caricis') },
+                { assert decision('s__Russula_sp') == 'kept' },
+                { assert decision('s__Mentha_x_piperita') == 'kept' },
+                { assert row['s__Mentha_x_piperita'][column('kingdom_source')] == 'backbone' },
+                { assert decision('s__Gentiana_epichysantha') == 'corrected' },
+                { assert row['s__Gentiana_epichysantha'][column('merges')] == 'Gentiana panthaica' },
+                { assert taxonomy['Case09'].contains('o__Fabales;f__Polygalaceae') },
+                { assert taxonomy['Case11'].endsWith('g__Leichhardtia;s__Leichhardtia_australis') },
+                { assert decision('g__Phytophthora') == 'not_found' },
+                { assert decision('s__Ophryotrocha_scutella') == 'review' },
+                { assert path(process.out.summary[0][1]).text.contains('merges species of the taxonomy into 1 species') },
+                { assert snapshot(process.out.taxonomy, process.out.decisions).match() }
+            )
+        }
+    }
+
     test("no backbone: skipped with a warning, taxonomy unchanged") {
 
         when {

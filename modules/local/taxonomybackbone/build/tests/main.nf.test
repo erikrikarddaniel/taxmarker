@@ -31,10 +31,10 @@ nextflow_process {
             def names = path(process.out.backbone[0][1]).linesGzip
             def info  = path(process.out.backbone[0][2]).text
             assertAll(
-                { assert names[0] == 'name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid' },
-                { assert names.contains('Leichhardtia\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae\t') },
-                { assert names.contains('Swartzia\tgenus\tPlantae\tsynonym\tDistichium\tphylum:Bryophyta;class:Bryopsida;order:Distichiales;family:Distichiaceae\t') },
-                { assert names.contains('Marsdenia australis\tspecies\tPlantae\tsynonym\tLeichhardtia australis\tphylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae;genus:Leichhardtia\t') },
+                { assert names[0] == 'name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\textinct' },
+                { assert names.contains('Leichhardtia\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae\t\t') },
+                { assert names.contains('Swartzia\tgenus\tPlantae\tsynonym\tDistichium\tphylum:Bryophyta;class:Bryopsida;order:Distichiales;family:Distichiaceae\t\t') },
+                { assert names.contains('Marsdenia australis\tspecies\tPlantae\tsynonym\tLeichhardtia australis\tphylum:Tracheophyta;class:Magnoliopsida;order:Gentianales;family:Apocynaceae;genus:Leichhardtia\t\t') },
                 { assert info.contains('alias\tCOL26 Base') },
                 // Nothing is downloaded when the archive is given.
                 { assert !process.out.archive },
