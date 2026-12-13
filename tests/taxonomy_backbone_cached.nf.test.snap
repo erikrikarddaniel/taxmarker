@@ -7,6 +7,7 @@
                     "python": "3.12.12"
                 },
                 "TAXONOMYBACKBONE_CHECK": {
+                    "gnparser": "1.15.3",
                     "python": "3.12.12"
                 },
                 "Workflow": {
@@ -14,12 +15,12 @@
                 }
             },
             "user-alignment.backbone.tax:md5,d6c886ead4cf0766da77b0eb41b5f88d",
-            "user-alignment.backbone_decisions.tsv:md5,e9d7dd658145c38aa549f95d46869389"
+            "user-alignment.backbone_decisions.tsv:md5,2650cdee8790f4b9d915f3504349e911"
         ],
-        "timestamp": "2026-12-12T18:36:11.91604",
+        "timestamp": "2026-12-13T12:14:20.822731",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     }
 }

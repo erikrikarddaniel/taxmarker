@@ -35,7 +35,8 @@ nextflow_process {
             assert process.success
             def taxonomy  = path(process.out.taxonomy[0][1]).readLines()
             def decisions = path(process.out.decisions[0][1]).readLines().collect { line -> line.split('\t', -1) }
-            def decision  = decisions.collectEntries { row -> [ (row[0]): row[9] ] }
+            def column    = decisions[0].findIndexOf { name -> name == 'decision' }
+            def decision  = decisions.drop(1).collectEntries { row -> [ (row[0]): row[column] ] }
             assertAll(
                 { assert taxonomy.size() == 40 },
                 { assert taxonomy[0] == 'UnpCCeti\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis' },
@@ -73,7 +74,7 @@ nextflow_process {
             assert process.success
             assertAll(
                 { assert path(process.out.taxonomy[0][1]).readLines()[0] == 'UnpCCeti\tk__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis' },
-                { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[9] == 'skipped' } },
+                { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[11] == 'skipped' } },
                 { assert path(process.out.warnings[0][1]).text.contains('no backbone table could be built') }
             )
         }
@@ -100,7 +101,7 @@ nextflow_process {
             assertAll(
                 { assert path(process.out.taxonomy[0][1]).readLines().size() == 121 },
                 { assert path(process.out.taxonomy[0][1]).readLines()[0] == 'RS_GCF_000245255.1~NZ_AHJS01000002.1\tArchaea;Thermoproteota;Thermoprotei_A;Sulfolobales;Sulfolobaceae;Saccharolobus;Saccharolobus islandicus' },
-                { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[9] == 'skipped' } },
+                { assert path(process.out.decisions[0][1]).readLines().drop(1).every { line -> line.split('\t', -1)[11] == 'skipped' } },
                 { assert path(process.out.summary[0][1]).text.contains('nothing to check') },
                 { assert path(process.out.warnings[0][1]).text.isEmpty() }
             )

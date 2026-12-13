@@ -4,8 +4,8 @@ process TAXONOMYBACKBONE_CHECK {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'https://depot.galaxyproject.org/singularity/python:3.12.12' :
-        'quay.io/biocontainers/python:3.12.12' }"
+        'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/d2/d267812cd466d2e8c8fc64c6d2753567533c9afbd68143863ad2910d29d08341/data' :
+        'community.wave.seqera.io/library/python_gnparser:67f178075163e11f' }"
 
     input:
     tuple val(meta), path(taxonomy), path(backbone), path(info)
@@ -37,11 +37,13 @@ process TAXONOMYBACKBONE_CHECK {
         --genus-table "${prefix}.backbone_decisions.tsv" \\
         --warnings "${prefix}.backbone_warnings.txt" \\
         --summary "${prefix}.backbone_summary.txt" \\
+        --jobs ${task.cpus} \\
         ${args}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')
+        gnparser: \$(gnparser --version | sed -n 's/^version: *v//p')
     END_VERSIONS
     """
 
@@ -53,6 +55,7 @@ process TAXONOMYBACKBONE_CHECK {
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')
+        gnparser: \$(gnparser --version | sed -n 's/^version: *v//p')
     END_VERSIONS
     """
 }

@@ -35,7 +35,7 @@
                     ]
                 ],
                 "4": [
-                    "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
+                    "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
                 ],
                 "decisions": [
                     [
@@ -62,7 +62,7 @@
                     ]
                 ],
                 "versions": [
-                    "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
+                    "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
                 ],
                 "warnings": [
                     [
@@ -74,10 +74,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-12T16:42:00.87275",
+        "timestamp": "2026-12-13T12:11:17.255642",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     },
     "UNITE-style plants against a Catalogue of Life name table": {
@@ -95,17 +95,17 @@
                     {
                         "id": "test"
                     },
-                    "test.backbone_decisions.tsv:md5,c00f68d9323d22db1a55555251f8cd67"
+                    "test.backbone_decisions.tsv:md5,6923eff4cc06b57bdf272f32f687f30a"
                 ]
             ],
             [
-                "versions.yml:md5,f56a06ffb83627f19831ed382b50167e"
+                "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
             ]
         ],
-        "timestamp": "2026-12-12T18:35:04.811447",
+        "timestamp": "2026-12-13T12:11:04.345237",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     }
 }

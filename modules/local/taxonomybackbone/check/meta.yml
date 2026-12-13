@@ -2,14 +2,18 @@
 name: "taxonomybackbone_check"
 description: |
   Check the lineages of a prepared taxonomy against a taxonomic backbone (a name table from
-  TAXONOMYBACKBONE_BUILD). Each lineage is anchored on its finest name of `--check-ranks`
-  (`ext.args`; species, genus, family and order by default) known in the declared kingdom; a
-  synonym is followed only when its accepted placement shares the lineage's family, order or
-  class. What the backbone places elsewhere is rewritten in the input's own vocabulary (e.g.
-  UNITE's Leichhardtia, filed under Pinales/Cupressaceae, gets UNITE's Gentianales/Apocynaceae).
-  A change confined to an unchecked rank, an unsupported synonym, an ambiguous usage or an
-  undeclared kingdom goes to review and is not rewritten. A name only known in another kingdom
-  is not found, never moved. Prokaryote genera, GTDB's among them, are skipped, and so is everything when fewer than `--min-coverage` (`ext.args`,
+  TAXONOMYBACKBONE_BUILD). Names are read by gnparser: authorship, underscores and a hybrid
+  sign are left out, and `sp.`, `cf.`, `aff.`, strain codes, hybrid formulas and non-names are
+  placeholders. Each lineage is anchored on its finest name of `--check-ranks` (`ext.args`;
+  species, genus, family and order by default) known in its kingdom: the CoL kingdom it names,
+  or the one the backbone places at least two of its ranks in. A species with the stem of one
+  of its genus is that species; a species or genus a letter or two from one of its genus or
+  family is only suggested, for review. A synonym is followed only when its accepted placement
+  shares the lineage's family, order or class. What the backbone places elsewhere is rewritten
+  in the input's own vocabulary (e.g. UNITE's Leichhardtia, filed under Pinales/Cupressaceae,
+  gets UNITE's Gentianales/Apocynaceae). A change confined to an unchecked rank, an unsupported
+  synonym, an ambiguous usage, a suggested spelling or an undetermined kingdom goes to review
+  and is not rewritten. A name only known in another kingdom is not found, never moved. Prokaryote genera, GTDB's among them, are skipped, and so is everything when fewer than `--min-coverage` (`ext.args`,
   default 0.8) of the genera are found or no backbone could be built.
 keywords:
   - taxonomy
@@ -18,6 +22,12 @@ keywords:
   - validation
   - taxmarker
 tools:
+  - "gnparser":
+      description: "Global Names parser: splits scientific names into their canonical form, authorship and qualifiers."
+      homepage: "https://github.com/gnames/gnparser"
+      documentation: "https://github.com/gnames/gnparser#readme"
+      licence: ["MIT"]
+      identifier: ""
   - "python":
       description: "Python programming language."
       homepage: "https://www.python.org"
@@ -60,9 +70,10 @@ output:
       - "*.backbone_decisions.tsv":
           type: file
           description: |
-            One row per distinct lineage: genus, declared kingdom, source lineage, anchor rank, name
-            and status, backbone kingdom and placement, new lineage when rewritten, decision
-            (kept, corrected, review, not_found, skipped), the highest rank that differs, reason,
+            One row per distinct lineage: genus, kingdom and its source (lineage, backbone or
+            option), source lineage, anchor rank, name, status and match (exact or stem), backbone
+            kingdom and placement, new lineage when rewritten, decision (kept, corrected, review,
+            not_found, skipped), the highest rank that differs, reason, suggested near name,
             backbone usage id, release, and the number of taxonomy rows.
           pattern: "*.backbone_decisions.tsv"
   warnings:

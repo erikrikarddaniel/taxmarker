@@ -56,6 +56,10 @@
 
 ## Taxonomic backbone
 
+- [gnparser](https://pubmed.ncbi.nlm.nih.gov/28549446/)
+
+> Mozzherin DY, Myltsev AA, Patterson DJ. "gnparser": a powerful parser for scientific names based on Parsing Expression Grammar. BMC Bioinformatics. 2017 May 26;18(1):279. doi: 10.1186/s12859-017-1663-3. PubMed PMID: 28549446; PubMed Central PMCID: PMC5446698.
+
 - [Catalogue of Life](https://www.catalogueoflife.org) (`--taxonomy_backbone`, default)
 
 > Bánki O, Roskov Y, Hernández Robles DR, Plata Corredor CA, et al. (2026). Catalogue of Life (COL26 Base, 2026-12-04). Catalogue of Life, Amsterdam, Netherlands. ISSN 2405-8858. doi: 10.48580/dgzzv. Licence CC BY 4.0. The release used by a run is in `<id>.info.tsv` next to the name table built from it.

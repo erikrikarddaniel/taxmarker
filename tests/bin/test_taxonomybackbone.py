@@ -2,7 +2,7 @@
 # Written by Auguste Gardette and released under the MIT license, as part of nf-core/taxmarker.
 """Offline tests of bin/taxonomybackbonebuild.py and bin/taxonomybackbonecheck.py.
 
-Run: python3 tests/bin/test_taxonomybackbone.py
+Run: python3 tests/bin/test_taxonomybackbone.py, with gnparser (bioconda::gnparser) on the PATH.
 
 taxonomybackbone/col_mini.txtree is the Catalogue of Life TextTree of 2026-12-04
 (https://download.checklistbank.org/col/monthly/2026-12-04_txtree.zip) cut down to the
@@ -180,13 +180,16 @@ code, out, t, *_ = run([('F1', 'k__Fungi;p__Ascomycota;c__Sordariomycetes;o__Hyp
 check('Morus declared a fungus is not found, not moved',
       t['Morus'][0]['decision'] == 'not_found' and 'only in Animalia, Plantae' in t['Morus'][0]['reason'])
 code, out, t, *_ = run([('P1', f'{PLANT};o__Rosales;f__Rosaceae;g__Bacillus')], TABLE, '--min-coverage', '0')
-check('Bacillus declared a plant is not found', t['Bacillus'][0]['decision'] == 'not_found')
+check('Bacillus under a plant order, its kingdom undetermined (Plantae by its order, Animalia by its genus): review, unchanged',
+      t['Bacillus'][0]['decision'] == 'review' and 'several' in t['Bacillus'][0]['reason'] and out == [('P1', f'{PLANT};o__Rosales;f__Rosaceae;g__Bacillus')])
+code, out, t, *_ = run([('P2', 'k__Plantae;p__Anthophyta;c__Eudicotyledonae;o__Rosales;f__Rosaceae;g__Bacillus')], TABLE, '--min-coverage', '0')
+check('Bacillus declared a plant (k__Plantae) is not found', t['Bacillus'][0]['decision'] == 'not_found')
 code, out, t, *_ = run([('X1', 'Bacteria;Bacillota;Bacilli;Caryophanales;Bacillaceae;Bacillus;Bacillus_subtilis')], TABLE)
 check('a prokaryote is skipped', t['Bacillus'][0]['decision'] == 'skipped' and 'prokaryote' in t['Bacillus'][0]['reason'])
 
 code, out, t, *_ = run([('R1', 'k__Rhodoplantae;p__Anthophyta;c__Eudicotyledonae;o__Rosales;f__Moraceae;g__Morus')], TABLE)
-check("UNITE's own kingdom names declare a CoL kingdom (Rhodoplantae: Plantae)",
-      t['Morus'][0]['kingdom'] == 'Plantae' and 'no declared kingdom' not in t['Morus'][0]['reason'])
+check("a kingdom name the CoL lacks (Rhodoplantae) declares nothing: the kingdom is the one of Rosales and Moraceae",
+      t['Morus'][0]['kingdom'] == 'Plantae' and t['Morus'][0]['kingdom_source'] == 'backbone' and t['Morus'][0]['decision'] == 'kept')
 code, out, t, *_ = run([('Y1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema;s__Hoya_carnosa')], TABLE, ranks='all')
 check('a binomial that contradicts the genus of its own lineage is listed for review',
       t['Abarema'][0]['decision'] == 'review' and 'does not fit the genus' in t['Abarema'][0]['reason'] and out[0][1].endswith('s__Hoya_carnosa'))
@@ -239,14 +242,19 @@ code, out, t, *_ = run([('C1', 'k__Metazoa;p__Chordata;c__Actinopteri;o__Labrifo
 check('two living usages, neither in the input family: review',
       t['Chromis'][0]['decision'] == 'review' and 'ambiguous' in t['Chromis'][0]['reason'])
 code, out, t, *_ = run([('C2', 'k__Metazoa;p__Chordata;c__Actinopteri;o__Cichliformes;f__Cichlidae;g__Chromis')], TABLE)
-check('the input family picks the cichlid among homonyms: kept', t['Chromis'][0]['decision'] == 'kept')
+check('the input family picks the cichlid among homonyms; provisional there and a synonym of Tilapia, it goes to review',
+      t['Chromis'][0]['backbone_lineage'].endswith('family:Cichlidae;genus:Chromis') and t['Chromis'][0]['decision'] == 'review'
+      and 'no accepted usage' in t['Chromis'][0]['reason'])
 UNPREFIXED = [('U1', 'Eukaryota;Pinophyta;Pinopsida;Pinales;Cupressaceae;Leichhardtia;Leichhardtia_australis')]
 code, out, t, *_ = run(UNPREFIXED, TABLE)
-check('no declared kingdom and a differing family: review',
-      t['Leichhardtia'][0]['decision'] == 'review' and 'no declared kingdom' in t['Leichhardtia'][0]['reason'])
+check('no declared kingdom: the backbone places the species, genus and family in Plantae',
+      t['Leichhardtia'][0]['kingdom'] == 'Plantae' and t['Leichhardtia'][0]['kingdom_source'] == 'backbone')
+check('the backbone family, absent from the input, leaves it for review',
+      t['Leichhardtia'][0]['decision'] == 'review' and 'is in the taxonomy' in t['Leichhardtia'][0]['reason'])
 code, out, t, *_ = run(UNPREFIXED, TABLE, '--kingdom', 'Plantae')
 check('unprefixed ranks: the genus is found from the binomial, --kingdom declares it',
-      t['Leichhardtia'][0]['kingdom'] == 'Plantae' and t['Leichhardtia'][0]['decision'] != 'skipped')
+      t['Leichhardtia'][0]['kingdom'] == 'Plantae' and t['Leichhardtia'][0]['kingdom_source'] == 'option'
+      and t['Leichhardtia'][0]['decision'] != 'skipped')
 
 
 print('\nCheck at every rank')
@@ -315,6 +323,7 @@ check("a rank above the genus never takes a backbone name the input lacks (Jubul
       t['Frulania'][0]['decision'] == 'review' and 'Frullaniales is not a order of the input' in t['Frulania'][0]['reason'] and out == JUB)
 OWN = TMP / 'own.tsv'
 OWN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
+               'Fabaceae\tfamily\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales\t\n'
                'Oldgenus\tgenus\tPlantae\tsynonym\tNewgenus\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'
                'Newgenus\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'
                'Abarema\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n')
@@ -325,6 +334,153 @@ check('a genus synonym followed would leave the species in the old genus: review
 code, out, t, *_ = run(OLD[1:] + [('O2', f'{PLANT};o__Fabales;f__Fabaceae;g__Oldgenus')], OWN, ranks='all')
 check('without a species, the genus synonym is followed', dict(out)['O2'] == f'{PLANT};o__Fabales;f__Fabaceae;g__Newgenus')
 
+
+FUNGI = 'k__Fungi;p__Basidiomycota;c__Agaricomycetes;o__Russulales;f__Russulaceae'
+RANUN = f'{PLANT};o__Ranunculales;f__Ranunculaceae'
+
+
+def one(lineage, *extra, ranks='all', table=None):
+    """The decision row and output lineage of a single lineage, at --min-coverage 0."""
+    code, out, t, *_ = run([('N1', lineage)], table or TABLE, '--min-coverage', '0', *extra, ranks=ranks)
+    return next(iter(t.values()))[0], out[0][1]
+
+
+print('\nNames read by gnparser')
+for written, what in [('s__Mentha_x_piperita', 'an x'), ('s__Mentha_×_piperita', 'a ×'), ('s__Mentha_×piperita', 'a glued ×')]:
+    row, _ = one(f'{PLANT};o__Lamiales;f__Lamiaceae;g__Mentha;{written}')
+    check(f'a named hybrid written with {what} is the CoL species', row['anchor_rank'] == 'species' and row['decision'] == 'kept')
+row, _ = one(f'{PLANT};o__Lamiales;f__Lamiaceae;g__Mentha;s__Mentha_aquatica_×_Mentha_spicata')
+check('a hybrid formula is a placeholder: the genus is the anchor', row['anchor_rank'] == 'genus')
+for written in ['s__Russula_cf._azurea', 's__Russula_aff._azurea', 's__Russula_sp._OTU_I01', 's__Russula_sp._LV-2018',
+                's__Russula_F123', 's__uncultured_fungus', 's__unknown_Russula', 's__NA', 's__environmental_sample']:
+    row, out = one(f'{FUNGI};g__Russula;{written}')
+    check(f'{written[3:]} is a placeholder species: anchored on the genus, unchanged',
+          row['anchor_rank'] == 'genus' and row['decision'] == 'kept' and out.endswith(written))
+row, _ = one(f'{FUNGI};g__Russula;s__azurea')
+check('an epithet given alone follows its genus', row['anchor_rank'] == 'species' and row['decision'] == 'kept')
+row, out = one(f'{RANUN};g__Pulsatilla;s__Pulsatilla_halleri_subsp._halleri')
+check('an infraspecific name is checked as its species, and kept as written',
+      row['anchor'] == 'Pulsatilla halleri' and row['decision'] == 'kept' and out.endswith('s__Pulsatilla_halleri_subsp._halleri'))
+row, _ = one(f'{FUNGI};g__Russula (Schaeff.) Pers.;s__Russula_azurea Bres.')
+check('authorship is left out of the genus and the species', row['anchor'] == 'Russula azurea' and row['decision'] == 'kept')
+row, _ = one(f'{FUNGI};g__uncultured;s__uncultured_fungus', ranks='genus,species')
+check('only placeholders at the checked ranks (uncultured): skipped', row['decision'] == 'skipped' and 'placeholder' in row['reason'])
+row, _ = one(f'{PLANT};o__Gentianales;f__apocynaceae;g__Hoya;s__Hoya_carnosa')
+check('a name written in lower case (UNITE\'s f__watanabeaceae) is read and compared',
+      row['decision'] == 'kept' and row['reason'] == 'the backbone agrees')
+row, _ = one(f'{FUNGI};g__unknown;s__unknown_fungus', ranks='genus,species')
+check('words such as unknown are placeholders, capitalised or not', row['decision'] == 'skipped')
+row, _ = one(f'{FUNGI};g__Russula;s__Lactarius_azurea')
+check('a binomial of another genus still goes to review', row['decision'] == 'review' and 'does not fit the genus' in row['reason'])
+
+print('\nKingdom')
+row, _ = one(f'{FUNGI};g__Russula;s__Russula_azurea')
+check('a CoL kingdom in the lineage (k__Fungi) declares it', row['kingdom'] == 'Fungi' and row['kingdom_source'] == 'lineage')
+row, _ = one('k__Viridiplantae;p__Tracheophyta;c__Magnoliopsida;o__Rosales;f__Moraceae;g__Morus')
+check('Morus under Moraceae, no CoL kingdom named: Plantae, inferred', row['kingdom'] == 'Plantae' and row['kingdom_source'] == 'backbone'
+      and row['backbone_kingdom'] == 'Plantae' and row['decision'] == 'kept')
+row, _ = one('k__Metazoa;p__Chordata;c__Aves;o__Suliformes;f__Sulidae;g__Morus')
+check('Morus under Sulidae, no CoL kingdom named: Animalia, inferred', row['kingdom'] == 'Animalia' and row['backbone_kingdom'] == 'Animalia')
+row, _ = one('Eukaryota;Tracheophyta;Insignificantopsida;Unknownales;Unknownaceae;Morus', '--ranks', 'domain,phylum,class,order,family,genus')
+check('a phylum counts: Tracheophyta and Morus agree on Plantae', row['kingdom'] == 'Plantae')
+row, out = one('k__Viridiplantae;p__Unknownophyta;c__Unknownopsida;o__Unknownales;f__Unknownaceae;g__Hoya')
+check('one rank alone (the genus) does not settle the kingdom: review, unchanged',
+      row['kingdom'] == '' and row['decision'] == 'review' and 'only its genus places it' in row['reason'] and out.endswith('g__Hoya'))
+row, _ = one('k__Viridiplantae;p__Unknownophyta;c__Unknownopsida;o__Unknownales;f__Unknownaceae;g__Leichhardtia')
+check('a genus in two kingdoms, nothing else known: review', row['decision'] == 'review' and 'several' in row['reason'])
+row, _ = one('k__Viridiplantae;p__Unknownophyta;c__Unknownopsida;o__Unknownales;f__Unknownaceae;g__Hoya', '--kingdom', 'Plantae')
+check('--kingdom settles it: Hoya is anchored in Plantae', row['kingdom'] == 'Plantae' and row['kingdom_source'] == 'option'
+      and row['backbone_kingdom'] == 'Plantae' and 'no declared kingdom' not in row['reason'])
+row, out = one('k__Fungi;p__Ascomycota;c__Sordariomycetes;o__Hypocreales;f__Nectriaceae;g__Hoya;s__Hoya_carnosa')
+check('a declared kingdom is never left: Hoya filed as a fungus is not found', row['decision'] == 'not_found' and 'only in Plantae' in row['reason'])
+
+print('\nSynonyms and homonyms (CurateMake cases)')
+row, out = one(f'{FUNGI};g__Russula;s__Russula_olivascens')
+check('Russula olivascens is a synonym of Russula alutacea: renamed', row['decision'] == 'corrected' and out.endswith('s__Russula_alutacea'))
+row, out = one(f'{PLANT};o__Ericales;f__Primulaceae;g__Anagallis;s__Anagallis_arvensis')
+check('Anagallis arvensis is Lysimachia arvensis: genus and species renamed, family kept',
+      row['decision'] == 'corrected' and out == f'{PLANT};o__Ericales;f__Primulaceae;g__Lysimachia;s__Lysimachia_arvensis')
+row, out = one(f'{RANUN};g__Anemone;s__Anemone_patens')
+check('Anemone patens, a synonym of two species (Hoppe, L.): review, unchanged',
+      row['decision'] == 'review' and 'ambiguous' in row['reason'] and out.endswith('s__Anemone_patens'))
+row, out = one('k__Metazoa;p__Chordata;c__Actinopteri;o__Mugiliformes;f__Mugilidae;g__Moolgarda')
+check('Moolgarda, provisionally accepted and a synonym of Crenimugil: no accepted usage, review',
+      row['decision'] == 'review' and 'no accepted usage' in row['reason'] and out.endswith('g__Moolgarda'))
+row, _ = one('k__Metazoa;p__Chordata;c__Actinopteri;o__Ovalentaria;f__Pomacentridae;g__Chromis')
+check('Chromis in Pomacentridae is accepted there, synonyms elsewhere aside: kept', row['decision'] == 'kept' and row['anchor_status'] == 'accepted')
+TIES = TMP / 'ties.tsv'
+TIES.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
+                'Twin\tgenus\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei;order:Firstiformes;family:Firstidae\t\n'
+                'Twin\tgenus\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei;order:Secondiformes;family:Secondidae\t\n'
+                'Secondiformes\torder\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei\t\n'
+                'Plainname\tgenus\tAnimalia\tsynonym\tAcceptedone\tphylum:Chordata;class:Teleostei;order:Firstiformes;family:Firstidae\t\n'
+                'Plainname\tgenus\tAnimalia\tambiguous synonym\tAcceptedtwo\tphylum:Chordata;class:Teleostei;order:Secondiformes;family:Secondidae\t\n'
+                'Acceptedone\tgenus\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei;order:Firstiformes;family:Firstidae\t\n'
+                'Firstidae\tfamily\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei;order:Firstiformes\t\n'
+                'Orphanidae\tfamily\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei\t\n'
+                'Orphanus\tgenus\tAnimalia\taccepted\t\tphylum:Chordata;class:Teleostei;family:Orphanidae\t\n')
+row, _ = one('k__Animalia;p__Chordata;c__Teleostei;o__Secondiformes;f__Unknownidae;g__Twin', table=TIES)
+check('two accepted homonyms, the input family unknown: its order picks one', row['backbone_lineage'].endswith('family:Secondidae;genus:Twin'))
+row, out = one('k__Animalia;p__Chordata;c__Teleostei;o__Firstiformes;f__Firstidae;g__Plainname', table=TIES)
+check('a plain synonym is followed before an ambiguous one', row['anchor_status'] == 'synonym' and out.endswith('g__Acceptedone'))
+row, out = one('k__Animalia;p__Chordata;c__Teleostei;o__Someformes;f__Orphanidae;g__Orphanus', table=TIES)
+check('a family the backbone leaves without order (incertae sedis): the input order is kept, not compared',
+      row['decision'] == 'kept' and out.endswith('o__Someformes;f__Orphanidae;g__Orphanus'))
+
+print('\nNear names')
+row, out = one(f'{FUNGI};g__Russula;s__Russula_azureus')
+check('Russula azureus has the stem of Russula azurea: the same species, renamed',
+      row['match'] == 'stem' and row['decision'] == 'corrected' and out.endswith('s__Russula_azurea'))
+row, out = one(f'{FUNGI};g__Russula;s__Russula_azurae')
+check('Russula azurae, a letter from Russula azurea: suggested, review, unchanged',
+      row['suggestion'] == 'species Russula azurae: Russula azurea?' and row['decision'] == 'review' and out.endswith('s__Russula_azurae'))
+row, out = one(f'{FUNGI};g__Russula;s__Russula_brevis')
+check('a species two letters or more from any of its genus is not suggested', not row['suggestion'] and row['decision'] == 'kept')
+row, out = one(f'{FUNGI};g__Rusula', ranks='genus')
+check('Rusula, a letter from Russula of its family: suggested, not rewritten',
+      row['suggestion'] == 'genus Rusula: Russula?' and row['decision'] == 'not_found' and out.endswith('g__Rusula'))
+row, out = one(f'{FUNGI};g__Rusula;s__Rusula_azurea')
+check('checking every rank, the misspelt genus anchors on its family and goes to review',
+      row['anchor_rank'] == 'family' and row['decision'] == 'review' and 'Russula?' in row['suggestion'] and out.endswith('s__Rusula_azurea'))
+row, _ = one('k__Animalia;p__Chordata;c__Actinopteri;o__Perciformes;f__Russulaceae;g__Rusula', ranks='genus')
+check('a near name is looked for in the declared kingdom only', not row['suggestion'])
+VAR = [('V1', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis_var._glabra'),
+       ('H1', ROWS[1][1])]
+code, out, t, *_ = run(VAR, TABLE, ranks='all')
+check('a corrected lineage keeps its species as written, variety included',
+      t['Leichhardtia'][0]['decision'] == 'corrected'
+      and dict(out)['V1'] == f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis_var._glabra')
+MOOT = TMP / 'moot.tsv'
+MOOT.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
+                'Fabales\torder\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida\t\n'
+                'Fabaceae\tfamily\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales\t\n'
+                'Typogenas\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'
+                'Goodgenus\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'
+                'Typogenus alba\tspecies\tPlantae\tsynonym\tGoodgenus alba\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae;genus:Goodgenus\t\n')
+row, out = one(f'{PLANT};o__Fabales;f__Fabaceae;g__Typogenus;s__Typogenus_alba', table=MOOT)
+check('a near genus is not suggested when the species is found (it gives the genus): corrected',
+      not row['suggestion'] and row['decision'] == 'corrected' and out.endswith('g__Goodgenus;s__Goodgenus_alba'))
+row, _ = one(f'{PLANT};o__Fabales;f__Fabaceae;g__Typogenus', table=MOOT)
+check('without a species, the near genus is suggested', row['suggestion'] == 'genus Typogenus: Typogenas?' and row['decision'] == 'review')
+row, _ = one(f'{PLANT};o__Fabales;f__Fabaceae;g__Tipogenes', table=MOOT)
+check('a genus two letters from one of its family is not suggested', not row['suggestion'])
+import importlib.util
+spec = importlib.util.spec_from_file_location('chk', BIN / 'taxonomybackbonecheck.py')
+sys.path.insert(0, str(BIN))
+chk = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(chk)
+check('distance: one substitution, one transposition, one insertion count one',
+      chk.distance('azurea', 'azurae', 2) == 1 and chk.distance('russula', 'rusula', 2) == 1 and chk.distance('alba', 'alva', 2) == 1)
+check('distance: farther than the limit is limit + 1', chk.distance('brevipes', 'azurea', 2) == 3 and chk.distance('ab', 'abcdef', 1) == 2)
+check('near names: one letter only, every one at that distance',
+      chk.near_names('Russila', ['Russula', 'Russola', 'Rassula', 'Russila', 'Lactarius']) == ['Russola', 'Russula']
+      and chk.near_names('eucalyptina', ['eucalypti']) == [])
+d = Path(tempfile.mkdtemp(dir=TMP))
+(d / 'in.tsv').write_text(f'N1\t{FUNGI};g__Russula\n')
+p = subprocess.run([sys.executable, str(BIN / 'taxonomybackbonecheck.py'), '--taxonomy', str(d / 'in.tsv'), '--backbone', str(TABLE),
+                    '--output', str(d / 'o'), '--genus-table', str(d / 'g'), '--warnings', str(d / 'w'), '--summary', str(d / 's')],
+                   capture_output=True, text=True, env={'PATH': '/usr/bin:/bin'})
+check('without gnparser the check stops and says so', p.returncode != 0 and 'gnparser not found' in p.stderr)
 
 print('\nEdge cases')
 code, out, t, warn, summary, _ = run([], TABLE)
