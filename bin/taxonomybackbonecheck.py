@@ -13,9 +13,10 @@ ranks of --check-ranks (species, genus, family, order), as CurateMake's matcher 
 kingdom is the CoL kingdom the lineage names, or --kingdom, or else the one the backbone
 places most of the lineage's ranks in, when at least two ranks agree on it and no other
 kingdom has as many; a homonym in another kingdom is never taken. A species the backbone
-lacks matches a species of its genus with the same stem (the same epithet with another
-Latin ending, as gnparser stems it); a species or genus one letter from one of its genus or
-family is only suggested, for review. A synonym is followed to its
+lacks matches a species of its genus with the same stem, as gnparser stems it, when the two
+endings are one epithet in another gender or a genitive with one i or two (ENDINGS); another
+species of that stem, or a species or genus one letter from one of its genus or family, is
+only suggested, for review. A synonym is followed to its
 accepted name only when the accepted placement shares the lineage's family, order or
 class. The lineage is then rewritten from the backbone's placement of the anchor, in the
 input's own vocabulary: the ranks down to the finest taxon the input also has, and agrees
@@ -37,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import zlib
 from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_RANKS, PROKARYOTES, RANK_PREFIX, fold, is_any_synonym, opener, rank_name
 
 PREFIX_RANK = {'k': 'kingdom', 'd': 'domain', 'p': 'phylum', 'c': 'class', 'o': 'order',
@@ -54,10 +56,11 @@ COLUMNS = ['genus', 'kingdom', 'kingdom_source', 'source_lineage', 'anchor_rank'
            'backbone_kingdom', 'backbone_lineage', 'new_lineage', 'decision', 'differs_at', 'reason', 'suggestion',
            'merges', 'backbone_id', 'release', 'rows']
 # Endings of one Latin or Greek epithet in its genders (alba, albus, album; sinensis,
-# sinense; ruber, rubra; glaucocarpos, glaucocarpa), and of a genitive written with one
-# i or two (martini, martinii). Other endings make another name: caricis (of Carex) and
+# sinense; ruber, rubra; silvester, silvestris; glaucocarpos, glaucocarpa; minor, minus),
+# and of a genitive written with one i or two (martini, martinii). Other endings make another name: caricis (of Carex) and
 # caricae (of Carica) are two fungi, peplis and peplus two spurges.
-ENDINGS = (('us', 'a', 'um'), ('is', 'e'), ('er', 'ra', 'rum', 'era', 'erum'), ('os', 'on', 'a'), ('ii', 'i'))
+ENDINGS = (('us', 'a', 'um'), ('is', 'e'), ('er', 'ra', 'rum', 'era', 'erum'), ('er', 'ris', 're'), ('os', 'on', 'a'),
+           ('or', 'us'), ('ii', 'i'))
 
 
 def coarser(rank):
@@ -103,13 +106,13 @@ class Lineage:
         name = self.written(rank)
         if not name:
             return None
-        name = fold(' '.join(name.replace('_', ' ').split()))
+        name = ' '.join(name.replace('_', ' ').split())
         # A genus written with its subgenus (BOLD's Carabus (Megodontus)) is the genus.
         name = SUBGENUS.sub(r'\1', name) if rank != 'species' else name
         genus = self.written('genus')
         if rank == 'species' and ' ' not in name and genus:
             name = ' '.join(genus.replace('_', ' ').split() + [name])
-        return name
+        return fold(name)
 
     def texts(self):
         """Every string gnparser reads for the lineage: a name written in lower case
@@ -231,33 +234,38 @@ def read_backbone(path, wanted, phyla_wanted=(), genera=(), families=()):
     usages, phyla = collections.defaultdict(list), collections.defaultdict(set)
     species_of, genera_of = collections.defaultdict(list), collections.defaultdict(list)
     kingdoms = {}
-    with opener(path) as fh:
-        header = fh.readline().rstrip('\n').split('\t')
-        missing = [c for c in BACKBONE_COLUMNS if c not in header]
-        if missing:
-            sys.exit(f'Backbone table {path} lacks the column(s): {", ".join(missing)}')
-        n, r, k, c = (header.index(x) for x in ('name', 'rank', 'kingdom', 'classification'))
-        for number, line in enumerate(fh, 2):
-            parts = line.rstrip('\r\n').split('\t')
-            if len(parts) < len(BACKBONE_COLUMNS):
-                sys.exit(f'Backbone table {path}, line {number}: {len(parts)} columns instead of {len(header)}; '
-                         'is the file truncated?')
-            name, rank, kingdom, classification = parts[n], parts[r], parts[k], parts[c]
-            if kingdom and kingdom.lower() not in kingdoms:
-                kingdoms[kingdom.lower()] = kingdom
-            if phyla_wanted and classification.startswith('phylum:'):
-                phylum = classification[7:].split(';', 1)[0]
-                if phylum in phyla_wanted:
-                    phyla[phylum].add(kingdom)
-            if (rank, name) in wanted:
-                usages[(rank, name)].append(usage(header, parts))
-            # Kept as lines, split when used: a few hundred thousand of them.
-            if rank == 'species' and genera and name.split(' ', 1)[0] in genera:
-                species_of[name.split(' ', 1)[0]].append(line.rstrip('\r\n'))
-            elif rank == 'genus' and families:
-                family = next((p[7:] for p in classification.split(';') if p.startswith('family:')), None)
-                if family in families:
-                    genera_of[family].append(line.rstrip('\r\n'))
+    try:
+        with opener(path) as fh:
+            header = fh.readline().rstrip('\r\n').split('\t')
+            missing = [c for c in BACKBONE_COLUMNS if c not in header]
+            if missing:
+                sys.exit(f'Backbone table {path} lacks the column(s): {", ".join(missing)}')
+            n, r, k, c = (header.index(x) for x in ('name', 'rank', 'kingdom', 'classification'))
+            for number, line in enumerate(fh, 2):
+                if not line.strip():
+                    continue
+                parts = line.rstrip('\r\n').split('\t')
+                if len(parts) < len(BACKBONE_COLUMNS):
+                    sys.exit(f'Backbone table {path}, line {number}: {len(parts)} columns instead of {len(header)}; '
+                             'is the file truncated?')
+                name, rank, kingdom, classification = parts[n], parts[r], parts[k], parts[c]
+                if kingdom and kingdom.lower() not in kingdoms:
+                    kingdoms[kingdom.lower()] = kingdom
+                if phyla_wanted and classification.startswith('phylum:'):
+                    phylum = classification[7:].split(';', 1)[0]
+                    if phylum in phyla_wanted:
+                        phyla[phylum].add(kingdom)
+                if (rank, name) in wanted:
+                    usages[(rank, name)].append(usage(header, parts))
+                # Kept as lines, split when used: a few hundred thousand of them.
+                if rank == 'species' and genera and name.split(' ', 1)[0] in genera:
+                    species_of[name.split(' ', 1)[0]].append(line.rstrip('\r\n'))
+                elif rank == 'genus' and families:
+                    family = next((p[7:] for p in classification.split(';') if p.startswith('family:')), None)
+                    if family in families:
+                        genera_of[family].append(line.rstrip('\r\n'))
+    except (EOFError, OSError, zlib.error) as err:
+        sys.exit(f'Backbone table {path} cannot be read ({err}); is it missing or truncated?')
     return usages, kingdoms, phyla, header, species_of, genera_of
 
 
@@ -295,12 +303,15 @@ def narrow(cand, rank, value):
 
 
 def pick(cand, lin, rank):
-    """The usage to anchor on, and a note when that choice is a guess. A living name beats
-    a fossil one (Phaseolus L. the bean, not †Phaseolus Hennig the alga)."""
-    cand = [u for u in cand if not u.get('extinct')] or cand
+    """The usage to anchor on, and a note when that choice is a guess. A misapplied name
+    counts only when nothing else does, and among the usages the lineage's family and order
+    leave, a living name beats a fossil one (Phaseolus L. the bean, not †Phaseolus Hennig
+    the alga)."""
+    cand = [u for u in cand if u['status'] != 'misapplied'] or cand
     for r in ('family', 'order'):
         if r in coarser(rank):
             cand = narrow(cand, r, lin.get(r))
+    cand = [u for u in cand if not u.get('extinct')] or cand
     accepted = [u for u in cand if u['status'] == 'accepted']
     living = [u for u in cand if live(u)]
     plain = [u for u in cand if u['status'] == 'synonym']
@@ -438,7 +449,7 @@ def set_kingdoms(todo, lins, option, kingdoms, backbone, phyla):
     lineage names, or the backbone's placement of its ranks (infer_kingdom)."""
     for text, row in todo.items():
         lin = lins[text]
-        named = lin.named_kingdom(kingdoms)
+        named = None if option else lin.named_kingdom(kingdoms)
         if option:
             row.update(kingdom=option, kingdom_source='option')
         elif named:
@@ -660,7 +671,7 @@ def rewrite(row, lin, placement, inputs, checked, ranks, unresolved):
                 and not inputs.of(r, col[r]):
             # Only names follow the backbone's nomenclature; a rank above the genus keeps
             # the input's vocabulary.
-            reasons.append(f'{col[r]} is not a {r} of the input')
+            reasons.append(f"{col[r]} is not {'an' if r == 'order' else 'a'} {r} of the input")
     if 'species' in changed and lin.infraspecific:
         reasons.append(f"{rank_name(lin.raw[lin.pos['species']])} names a taxon below the species, which is not renamed "
                        'with it')
@@ -681,9 +692,10 @@ def rewrite(row, lin, placement, inputs, checked, ranks, unresolved):
 
 
 def flag_merges(todo, lins):
-    """Mark each corrected lineage whose new species another species of the input also
-    ends as: a synonym followed then merges two species of the input into one. Returns
-    how many species of the backbone the input's species merge into."""
+    """Mark each lineage corrected through a synonym whose new species another species of
+    the input also ends as: following the synonym merges two species of the input into one.
+    A spelling of the same name (a stem match) is no merge. Returns how many species of the
+    backbone the input's species merge into."""
     sources = collections.defaultdict(set)
     for text, row in todo.items():
         species = lins[text].get('species')
@@ -692,7 +704,7 @@ def flag_merges(todo, lins):
             sources[final.lower()].add(species)
     merged = set()
     for text, row in todo.items():
-        if row.get('decision') == 'corrected' and row.get('new_species'):
+        if row.get('decision') == 'corrected' and row.get('new_species') and row.get('match') != 'stem':
             others = sorted(sources[row['new_species'].lower()] - {lins[text].get('species')})
             if others:
                 row['merges'] = ', '.join(others)
@@ -700,9 +712,9 @@ def flag_merges(todo, lins):
     return len(merged)
 
 
-def write_outputs(a, lines, groups_new, table, warnings, summary_lines):
+def write_outputs(a, lines, new_lineages, table, warnings, summary_lines):
     with open(a.output, 'w') as fh:
-        for (name, text), new in zip(lines, groups_new):
+        for (name, text), new in zip(lines, new_lineages):
             print(name if text is None else name + '\t' + (new or text), file=fh)
     with open(a.decisions, 'w') as fh:
         print(*COLUMNS, sep='\t', file=fh)
@@ -817,8 +829,9 @@ def main(argv=None):
         for row in todo.values():
             row.update(decision='skipped', new_lineage='', merges='', reason=f'coverage {coverage:.1%} below '
                        f"{a.min_coverage:.0%}; was {row['decision']}: {row['reason']}")
-        return skip_all('', f'Taxonomy backbone check skipped: {coverage:.1%} of {len(names)} names at {cov_rank} found in '
+        warnings.append(f'Taxonomy backbone check skipped: {coverage:.1%} of {len(names)} names at {cov_rank} found in '
                         f'{release}, below --taxonomy_backbone_min_coverage {a.min_coverage:.0%} ({summary}).')
+        return write_outputs(a, lines, unchanged, table, warnings, summary_lines)
     n = collections.Counter(r['decision'] for r in table)
     summary_lines.append(f'Taxonomy backbone {release}: {len(found)}/{len(names)} names at {cov_rank} found '
                          f'({coverage:.1%}; {summary}); ' + ', '.join(f'{k} {v}' for k, v in sorted(n.items())) + '.')

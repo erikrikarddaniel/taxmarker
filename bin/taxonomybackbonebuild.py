@@ -13,9 +13,11 @@ to the table, so neither is fetched or built again):
     extinct one `†`. It has no identifiers, so the `id` column stays empty.
   * ColDP with the flattened classification (a ChecklistBank export with
     "classification": true): one NameUsage TSV with `col:` columns.
-TABLE_OUT is the gzipped name table (columns BACKBONE_COLUMNS): one row per usage of a
-class, order, family, genus or species name (the binomial), with its kingdom, status,
-accepted name for a synonym, and its accepted placement as `phylum:..;class:..;...`.
+TABLE_OUT is the gzipped name table (columns BACKBONE_COLUMNS and BACKBONE_OPTIONAL): one
+row per usage of a class, order, family, genus or species name (the binomial, in plain
+letters), with its kingdom, status (a synonym whose authorship says `auct.` or `sensu`
+someone is `misapplied`), accepted name for a synonym, its accepted placement as
+`phylum:..;class:..;...`, and `true` in `extinct` for a fossil name (`†`).
 INFO_OUT holds the release's provenance (from the archive's metadata.yaml), one
 `key<TAB>value` per line.
 
@@ -36,9 +38,9 @@ from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_NAMED, BACKBONE_OPTIONAL
 
 LINE = re.compile(r'^( *)([=?†×]*)(.*?)\s*\[([^\]]+)\]\s*$')
 SPECIES_RANKS = {'species', 'subspecies', 'variety', 'subvariety', 'form', 'subform', 'infraspecific name'}
-# A synonym whose authorship says the name was used for another taxon (`auct.`, `sensu`):
-# a misapplied name, which the check never follows.
-MISAPPLIED = re.compile(r'(^|[\s\[(])(auct\.|sensu\b)')
+# A synonym whose authorship says the name was used for another taxon (`auct.`, `sensu`
+# someone, not sensu lato or stricto): a misapplied name, which the check never follows.
+MISAPPLIED = re.compile(r'(^|[\s\[(])(auct\.|sensu\b(?!\s+(lato|stricto)\b))')
 COLUMNS = BACKBONE_COLUMNS + BACKBONE_OPTIONAL
 METADATA_KEYS = ('title', 'alias', 'version', 'issued', 'doi', 'license', 'key')
 

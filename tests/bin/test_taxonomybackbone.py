@@ -322,7 +322,7 @@ FRUL.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\
 JUB = [('F1', 'k__Viridiplantae;p__Marchantiophyta;c__Jungermanniopsida;o__Jubulales;f__Frullaniaceae;g__Frulania')]
 code, out, t, *_ = run(JUB, FRUL, '--min-coverage', '0', ranks='all')
 check("a rank above the genus never takes a backbone name the input lacks (Jubulales stays): review",
-      t['Frulania'][0]['decision'] == 'review' and 'Frullaniales is not a order of the input' in t['Frulania'][0]['reason'] and out == JUB)
+      t['Frulania'][0]['decision'] == 'review' and 'Frullaniales is not an order of the input' in t['Frulania'][0]['reason'] and out == JUB)
 OWN = TMP / 'own.tsv'
 OWN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
                'Fabaceae\tfamily\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales\t\n'
@@ -471,6 +471,11 @@ spec = importlib.util.spec_from_file_location('chk', BIN / 'taxonomybackbonechec
 sys.path.insert(0, str(BIN))
 chk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(chk)
+check('one epithet in its genders is the same epithet; another ending is not',
+      chk.same_epithet('silvester', 'silvestris') and chk.same_epithet('acre', 'acer') and chk.same_epithet('minor', 'minus')
+      and chk.same_epithet('martinii', 'martini') and chk.same_epithet('glaucocarpa', 'glaucocarpos')
+      and not chk.same_epithet('caricis', 'caricae') and not chk.same_epithet('peplis', 'peplus')
+      and not chk.same_epithet('alba', 'alba'))
 check('distance: one substitution, one transposition, one insertion count one',
       chk.distance('azurea', 'azurae', 2) == 1 and chk.distance('russula', 'rusula', 2) == 1 and chk.distance('alba', 'alva', 2) == 1)
 check('distance: farther than the limit is limit + 1', chk.distance('brevipes', 'azurea', 2) == 3 and chk.distance('ab', 'abcdef', 1) == 2)
@@ -605,6 +610,42 @@ check('CRLF input: no line keeps a carriage return, a corrected one included', p
       and b'\r' not in (d / 'g').read_bytes() and lines_out[0].endswith(b'g__Leichhardtia;s__Leichhardtia_australis')
       and b'Apocynaceae' in lines_out[0])
 check('a blank line and a line without a tab are written back as they came', lines_out[1] == b'' and lines_out[3] == b'notab')
+
+print('\nThird review')
+EDGE = TMP / 'edge.tsv'
+EDGE.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\textinct\n'
+                'Fabales\torder\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida\t\t\n'
+                'Fabaceae\tfamily\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales\t\t\n'
+                '\n'
+                'Genx\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\t\n'
+                'Genw\tgenus\tPlantae\tsynonym\tGenx\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\t\n'
+                'Genw\tgenus\tPlantae\tmisapplied\tGenz\tphylum:Tracheophyta;class:Magnoliopsida;order:Rosales;family:Rosaceae\t\t\n'
+                'Geny\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\ttrue\n'
+                'Geny\tgenus\tPlantae\tsynonym\tGenz\tphylum:Tracheophyta;class:Magnoliopsida;order:Rosales;family:Rosaceae\t\t\n'
+                'Genx martini\tspecies\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae;genus:Genx\t\t\n')
+row, _ = one(f'{PLANT};o__Fabales;f__Unknownaceae;g__Genw', table=EDGE)
+check('a misapplied usage beside a synonym makes no ambiguity: the synonym is the anchor',
+      row['anchor_status'] == 'synonym' and 'ambiguous' not in row['reason'])
+row, _ = one(f'{PLANT};o__Fabales;f__Fabaceae;g__Geny', table=EDGE)
+check('a fossil the lineage places exactly is kept, not beaten by a synonym elsewhere',
+      row['decision'] == 'kept' and row['anchor_status'] == 'accepted')
+code, out, t, warn, summary, _ = run([('S1', f'{PLANT};o__Fabales;f__Fabaceae;g__Genx;s__Genx_martinii'),
+                                      ('S2', f'{PLANT};o__Fabales;f__Fabaceae;g__Genx;s__Genx_martini')],
+                                     EDGE, '--min-coverage', '0', ranks='all')
+check('two spellings of one name (martinii, martini) are no merge', not any(r['merges'] for r in t['Genx'])
+      and 'merges' not in summary and dict(out)['S1'].endswith('s__Genx_martini'))
+check('a blank line in the backbone table is skipped', code == 0)
+cut = TMP / 'cut.tsv.gz'
+cut.write_bytes(TABLE.read_bytes()[:300])
+code, *_, err = run([('N1', f'{FUNGI};g__Russula')], cut)
+check('a truncated gzipped table stops the check with a message, not a traceback', code != 0 and 'cannot be read' in err
+      and 'Traceback' not in err)
+SENSU = TMP / 'sensu.txtree'
+SENSU.write_text('Plantae [kingdom]\n  Tracheophyta [phylum]\n    Fabales [order]\n      Fabaceae [family]\n'
+                 '        Genx L. [genus]\n          =Genv sensu lato [genus]\n          =Genu sensu Smith [genus]\n')
+p, t, _ = build(SENSU, 'sensu')
+rows = gzip.open(t, 'rt').read()
+check('sensu someone is misapplied, sensu lato is not', '\nGenu\tgenus\tPlantae\tmisapplied\t' in rows and '\nGenv\tgenus\tPlantae\tsynonym\t' in rows)
 
 print('\nEdge cases')
 code, out, t, warn, summary, _ = run([], TABLE)

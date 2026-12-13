@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
-- [#NNN](https://github.com/nf-core/taxmarker/pull/NNN) The lineages of the taxonomy are checked against the Catalogue of Life right after the input preparation, and what it places elsewhere is rewritten in the taxonomy's own vocabulary (`--taxonomy_backbone`, `auto` by default; `none` to disable). See [Taxonomy backbone](docs/usage/taxonomy_backbone.md).
+- [#NNN](https://github.com/nf-core/taxmarker/pull/NNN) The lineages of the taxonomy are checked against the Catalogue of Life right after the input preparation, and what it places elsewhere is rewritten in the taxonomy's own vocabulary (`--taxonomy_backbone`, `auto` by default; `none` to disable). See [Taxonomy backbone](docs/usage/taxonomy_backbone.md). Fixes [#78](https://github.com/nf-core/taxmarker/issues/78) (by @Aaramis)
 
 ### `Changed`
 

@@ -43,7 +43,7 @@ An approximate or compared name (`sp.`, `aff.`, `cf.`, a strain or OTU code), a 
 The kingdom of a lineage is the Catalogue of Life kingdom it names (`k__Fungi`, `k__Plantae`).
 A lineage that names none, such as UNITE's `k__Viridiplantae`, takes the kingdom the backbone places most of its ranks in, when at least two of them (phylum, class, order, family, genus, species) agree on it and no other kingdom has as many.
 Otherwise its kingdom is undetermined, and the lineage is listed for review.
-The `kingdom_source` column says which: `lineage` or `backbone`.
+The `kingdom_source` column says which: `lineage` or `backbone` (or `option`, for a kingdom given to the check with `--kingdom` in `ext.args`).
 A kingdom the sources disagree on is not reconciled: _Phytophthora_ declared in Protozoa is `not_found`, since the Catalogue of Life has it in Chromista.
 
 `--taxonomy_backbone_ranks` names the ranks checked: `all` (default: species, genus, family and order), or some of them, such as `genus`.
@@ -56,7 +56,7 @@ A name with several usages and none accepted, such as _Moolgarda_, provisionally
 A misapplied name (`auct.`, `sensu`) is never followed.
 Following synonyms can merge two species of the taxonomy into one (_Gentiana epichysantha_ becomes _Gentiana panthaica_, which the taxonomy also has): the lineage is corrected, the `merges` column names the other species, and the summary counts them, since SATIVA then judges their sequences as one species.
 
-A species the backbone lacks is matched to a species of its genus with the same stem, as gnparser stems the epithet, when the two endings are the same epithet in another gender (-us, -a, -um; -is, -e; -er, -ra, -rum; -os, -on, -a) or a genitive written with one i or two.
+A species the backbone lacks is matched to a species of its genus with the same stem, as gnparser stems the epithet, when the two endings are the same epithet in another gender (-us, -a, -um; -is, -e; -er, -ra, -rum; -er, -ris, -re; -os, -on, -a; -or, -us) or a genitive written with one i or two.
 _Russula azureus_ is _Russula azurea_, _Paraboea martinii_ is _Paraboea martini_, and the lineage takes the backbone's spelling (`match` column: `stem`).
 Other endings make other names, and are only suggested: _Cercospora caricis_ (of _Carex_) is not _Cercospora caricae_ (of _Carica_), and _Euphorbia peplis_ and _Euphorbia peplus_ are two spurges.
 A stem match is never followed to a synonym, which would chain two inferences.
@@ -71,7 +71,7 @@ UNITE's _Polygala_ thus moves from Polygalales to UNITE's own lineage of Fabales
 
 | Decision    | When                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | The lineage                                          |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `kept`      | The backbone agrees, or the anchor's parent is missing on either side                                                                                                                                                                                                                                                                                                                                                                                                                                      | Unchanged                                            |
+| `kept`      | The backbone agrees, or the anchor's parent is missing on either side, and the usage is not a guess among several                                                                                                                                                                                                                                                                                                                                                                                          | Unchanged                                            |
 | `corrected` | The backbone places the anchor, or a checked taxon above it, elsewhere, or spells the species with another ending, and its usage is accepted or a supported synonym                                                                                                                                                                                                                                                                                                                                        | Rewritten as above; ranks finer than the anchor kept |
 | `review`    | A change confined to a rank that is not checked (with `genus`, a family concept such as Aceraceae and Sapindaceae), a name the taxonomy lacks at such a rank, an unsupported or misapplied synonym, a stem match onto a synonym, competing usages or none accepted, an undetermined kingdom, a suggested spelling, a species that does not fit its genus, in the input or after a rename, a renamed species written with its variety, a backbone name the taxonomy lacks above the genus, or another depth | Unchanged                                            |
 | `not_found` | No name of the checked ranks in its kingdom                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Unchanged                                            |
@@ -86,12 +86,13 @@ Read the decision table: the Catalogue of Life and UNITE sometimes follow differ
 
 `TAXONOMYBACKBONE_BUILD` writes, and `--taxonomy_backbone` accepts, a tab-separated table, plain or gzipped, with one row per usage of a class, order, family, genus or species name, so a homonym has several:
 
-| Column           | Content                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------- |
-| `name`           | The name; a species as its binomial                                                     |
-| `rank`           | `class`, `order`, `family`, `genus` or `species`                                        |
-| `kingdom`        | Its kingdom in the backbone                                                             |
-| `status`         | `accepted`, `provisionally accepted`, `synonym`, `ambiguous synonym` or `misapplied`    |
-| `accepted_name`  | For a synonym, the accepted name                                                        |
-| `classification` | The accepted placement above the name, `phylum:..;class:..;order:..;family:..;genus:..` |
-| `id`             | The backbone's usage id, empty for a TextTree, which has none                           |
+| Column           | Content                                                                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | The name; a species as its binomial                                                                                                                |
+| `rank`           | `class`, `order`, `family`, `genus` or `species`                                                                                                   |
+| `kingdom`        | Its kingdom in the backbone                                                                                                                        |
+| `status`         | `accepted`, `provisionally accepted`, `synonym`, `ambiguous synonym` or `misapplied` (in a TextTree, a synonym written `auct.` or `sensu` someone) |
+| `accepted_name`  | For a synonym, the accepted name                                                                                                                   |
+| `classification` | The accepted placement above the name, `phylum:..;class:..;order:..;family:..;genus:..`                                                            |
+| `id`             | The backbone's usage id, empty for a TextTree, which has none                                                                                      |
+| `extinct`        | `true` for a fossil name (`†` in a TextTree); optional                                                                                             |

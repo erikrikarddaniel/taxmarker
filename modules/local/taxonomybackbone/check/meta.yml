@@ -7,8 +7,9 @@ description: |
   placeholders. Each lineage is anchored on its finest name of `--check-ranks` (`ext.args`;
   species, genus, family and order by default) known in its kingdom: the CoL kingdom it names,
   or the one the backbone places at least two of its ranks in. A species with the stem of one
-  of its genus is that species; a species or genus a letter or two from one of its genus or
-  family is only suggested, for review. A synonym is followed only when its accepted placement
+  of its genus, by another gender of the same epithet, is that species; another species of that
+  stem, or a species or genus one letter from one of its genus or family, is only suggested, for
+  review. A misapplied name is never followed, and a living name beats a fossil one. A synonym is followed only when its accepted placement
   shares the lineage's family, order or class. What the backbone places elsewhere is rewritten
   in the input's own vocabulary (e.g. UNITE's Leichhardtia, filed under Pinales/Cupressaceae,
   gets UNITE's Gentianales/Apocynaceae). A change confined to an unchecked rank, an unsupported

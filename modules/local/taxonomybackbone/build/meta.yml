@@ -45,9 +45,10 @@ output:
       - "*.names.tsv.gz":
           type: file
           description: |
-            Gzipped name table, with header `name rank kingdom status accepted_name classification id`;
+            Gzipped name table, with header `name rank kingdom status accepted_name classification id extinct`;
             a species is its binomial, classification is `phylum:..;class:..;order:..;family:..;genus:..`
-            above the name, id the CoL usage id (empty for a TextTree, which has none).
+            above the name, id the CoL usage id (empty for a TextTree, which has none), extinct `true`
+            for a fossil name.
           pattern: "*.names.tsv.gz"
       - "*.info.tsv":
           type: file
