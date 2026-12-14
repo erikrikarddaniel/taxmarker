@@ -586,11 +586,9 @@ class InputLineages:
 
 
 def cut_otherwise(backbone, kingdom, rank, name, col):
-    """Whether the lineage's `name` at `rank` is the backbone's taxon there cut another way:
-    its synonym (Brassicales, Capparales), or a taxon the backbone places under the same
-    parent (Peltigeraceae beside Lobariaceae, in Peltigerales)."""
-    parent = coarser(rank)[-1]
-    return any(same(resolved_name(u), col[rank]) or same(at(u, parent), col.get(parent))
+    """Whether the lineage's `name` at `rank` is a synonym of the backbone's taxon there
+    (Brassicales for Capparales)."""
+    return any(same(resolved_name(u), col[rank])
                for u in backbone.get((rank, name), []) if in_kingdom(u, kingdom))
 
 
@@ -663,7 +661,7 @@ def rewrite(row, lin, placement, inputs, backbone, checked, ranks, unresolved):
     changed = [r for r in BACKBONE_RANKS if r in lin.pos and not same(rank_name(new[lin.pos[r]]), lin.names[lin.pos[r]].strip())]
     if not changed:
         # Unless the backbone places it under a taxon the taxonomy lacks, and so cannot be moved
-        # to, other than the lineage's own taxon cut another way (cut_otherwise).
+        # to, other than a synonym of the lineage's own taxon (cut_otherwise).
         lacking = [r for r in CHECKABLE if lin.get(r) and col.get(r) and not same(lin.get(r), col[r]) and not inputs.of(r, col[r])]
         other = [r for r in lacking if cut_otherwise(backbone, row['kingdom'], r, lin.key(r), col)]
         elsewhere = [f'{r}: {lin.get(r)}, the backbone has {col[r]}, not a name of the taxonomy' for r in lacking if r not in other]

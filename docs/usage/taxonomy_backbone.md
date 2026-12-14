@@ -69,7 +69,7 @@ No suggestion is made for a genus when its species is found, since the species g
 
 The lineage is then rewritten from the backbone's placement of the anchor, in the taxonomy's own vocabulary.
 Going up that placement, each checked rank is compared with the lineage itself: a taxon it files elsewhere, or a backbone taxon it lacks, is a disagreement; above it, the finest taxon the taxonomy also has keeps the taxonomy's own lineage, and only the ranks below it take the backbone's names.
-Above the genus, only names the taxonomy already uses are written: a backbone family or order it lacks sends the lineage to review, unless the lineage's own taxon is that taxon cut another way, its synonym (Brassicales for Capparales) or a taxon the backbone places under the same parent (Peltigeraceae beside Lobariaceae): the lineage is then kept, and the reason names the backbone's taxon.
+Above the genus, only names the taxonomy already uses are written: a backbone family or order it lacks sends the lineage to review, unless the lineage's own taxon is a synonym of that taxon (Brassicales for Capparales): the lineage is then kept, and the reason names the backbone's taxon.
 Where the backbone's parent of a taxon is not a name of the taxonomy (UNITE's Jubulales against Lejeuneales), the taxon takes the lineage the taxonomy usually gives it.
 UNITE's _Polygala_ thus moves from Polygalales to UNITE's own lineage of Fabales, and keeps `p__Anthophyta`, which is not the Catalogue of Life's Tracheophyta.
 

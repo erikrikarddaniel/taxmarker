@@ -162,11 +162,13 @@ check('so it does when the ranks above agree with the backbone, all ranks checke
       and alone_out == ALONE)
 _, alone_out, alone, *_ = run(ALONE, TABLE, '--min-coverage', '0')
 check('and with the genus only checked', alone['Leichhardtia'][0]['decision'] == 'review' and alone_out == ALONE)
-for label, family in (('a synonym of its own', 'Aceraceae'), ('beside its own in one order', 'Rutaceae')):
-    CUT = [('C2', f'{PLANT};o__Sapindales;f__{family};g__Acer;s__Acer_campestre')]
-    _, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks='all')
-    check(f'a family the backbone has as {label} is kept, and said', cut['Acer'][0]['decision'] == 'kept' and cut_out == CUT
-          and cut['Acer'][0]['reason'] == f'the backbone agrees; family: {family}, Sapindaceae in the backbone')
+CUT = [('C2', f'{PLANT};o__Sapindales;f__Aceraceae;g__Acer;s__Acer_campestre')]
+_, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks='all')
+check('a family the backbone has as a synonym of its own is kept, and said', cut['Acer'][0]['decision'] == 'kept' and cut_out == CUT
+      and cut['Acer'][0]['reason'] == 'the backbone agrees; family: Aceraceae, Sapindaceae in the backbone')
+CUT = [('C3', f'{PLANT};o__Sapindales;f__Rutaceae;g__Acer;s__Acer_campestre')]
+_, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks='all')
+check('another family of the same order goes to review, unchanged', cut['Acer'][0]['decision'] == 'review' and cut_out == CUT)
 check('the release comes from the info file', lei['release'] == 'COL26 Base (2026-12-04)')
 check('Swartzia, filed as a moss, is corrected to Fabaceae',
       t['Swartzia'][0]['decision'] == 'corrected'
