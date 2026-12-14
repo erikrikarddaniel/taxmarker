@@ -41,10 +41,10 @@
                     "nf-core/taxmarker": "v1.2.0dev"
                 }
             },
-            "user-alignment.mislabels.tsv:md5,ec295b801408d41dbde8c31e840d4764",
-            "user-alignment.summary.txt:md5,ac13396bae7956ddbb0e24acee54c836"
+            "user-alignment.mislabels.tsv:md5,287559d47c7e21d4cde87df50d8ec1e6",
+            "user-alignment.summary.txt:md5,fa6d93fc7361278e4e940c9af53775ac"
         ],
-        "timestamp": "2026-12-14T13:01:20.229845195",
+        "timestamp": "2026-12-14T14:42:48.376156966",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"
