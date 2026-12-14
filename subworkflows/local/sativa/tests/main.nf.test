@@ -51,6 +51,21 @@ nextflow_function {
         }
     }
 
+    test("LG+G4 counts twenty states") {
+        when {
+            function {
+                """
+                ${reference(1000, 500, 'LG+G4m{0.5}, noname = 1-500')}
+                """
+            }
+        }
+        then {
+            // The likelihood vectors are five times as large as for the 4 DNA states.
+            assert function.success
+            assert function.result.bytes == (1997L * (54 * 500 * 4 * 5 + 128 * 500 + 48000) * 1.25) as long
+        }
+    }
+
     test("A model without rate heterogeneity counts one category") {
         when {
             function {

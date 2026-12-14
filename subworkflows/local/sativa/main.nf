@@ -144,7 +144,8 @@ workflow SATIVA {
 
 // Peak memory of one EPA-ng run on this reference, which sizes the sativa-epang steps.
 // EPA-ng 0.3.8 allocates, for each of the 2n - 3 branches of the tree:
-//   54 B per alignment column and rate category: the likelihood vectors and their scalers
+//   54 B per alignment column and rate category: the likelihood vectors and their scalers,
+//                                                five times as much for the 20 states of a protein model
 //   128 B per alignment column:                  the preplacement lookup table
 //   48 B per query in a chunk:                   preplacement buffers, for chunks of 1000 queries
 // This is within 3% of the peaks measured from 16,000 to 100,000 GTDB 16S sequences, and
@@ -156,6 +157,8 @@ def epangMemory(alignment, model) {
     // +G4 or +R10, as RAxML-NG writes them; +G alone has 4 categories.
     def rates      = model.text =~ /\+([GR])(\d*)/
     def categories = rates.find() ? (rates.group(2) ? rates.group(2) as Integer : 4) : 1
-    def bytes      = branches * (54L * columns * categories + 128L * columns + 48L * 1000) * 1.25
+    // 4 states for the DNA models, 20 for the protein ones.
+    def states     = (model.text =~ /^(JC|K80|F81|HKY|TN93|K81|TPM|TIM|TVM|SYM|GTR)/).find() ? 4 : 20
+    def bytes      = branches * (54L * columns * categories * states.intdiv(4) + 128L * columns + 48L * 1000) * 1.25
     return new nextflow.util.MemoryUnit(bytes as long)
 }

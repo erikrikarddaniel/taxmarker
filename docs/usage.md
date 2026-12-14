@@ -306,10 +306,10 @@ The `sativa-epang` steps that run EPA-ng (`SATIVAEPANG_REFERENCE`, `SATIVAEPANG_
 One EPA-ng run peaks at about
 
 ```
-(2n - 3) x (54 x S x K + 128 x S + 48 x 1000) bytes
+(2n - 3) x (54 x S x K x A / 4 + 128 x S + 48 x 1000) bytes
 ```
 
-where `n` is the number of reference sequences, `S` the number of alignment columns and `K` the number of rate categories of the reference model (4 for `+G4`, 10 for `+R10`).
+where `n` is the number of reference sequences, `S` the number of alignment columns, `K` the number of rate categories of the reference model (4 for `+G4`, 10 for `+R10`) and `A` its number of states (4 for DNA, 20 for proteins).
 The terms are the likelihood vectors of the tree, a lookup table, and buffers for a chunk of 1000 queries, all per branch.
 The pipeline requests 25% more than this, and at least 6 GB.
 `SATIVAEPANG_LOOPLACE` runs up to four EPA-ng at once, so it requests that many times as much; `--folds_per_job` lowers this when it gives each job fewer than four folds.
