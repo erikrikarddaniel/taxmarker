@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
 import csv
-import gzip
 import re
 import sys
 from Bio import SeqIO
-from taxmarker_common import sanitize
+from taxmarker_common import opener, sanitize
 
 sequences_in, bac120_in, ar53_in, weights_out = sys.argv[1:5]
 
@@ -32,9 +31,6 @@ TYPE_MATERIAL_TERM = {
     'assembly designated as reftype': 2,
     'assembly designated as clade exemplar': 2,
 }
-
-def opener(path):
-    return gzip.open(path, 'rt') if path.endswith('.gz') else open(path)
 
 METADATA_COLUMNS = [
     'ncbi_genome_category', 'gtdb_taxonomy', 'ssu_silva_taxonomy', 'ncbi_type_material_designation',

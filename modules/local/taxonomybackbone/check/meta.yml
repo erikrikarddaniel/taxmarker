@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "taxonomybackbone_check"
+description: |
+  Check the lineages of a prepared taxonomy against a taxonomic backbone (a name table from
+  TAXONOMYBACKBONE_BUILD). Names are read by gnparser: authorship, underscores and a hybrid
+  sign are left out, and `sp.`, `cf.`, `aff.`, strain codes, hybrid formulas and non-names are
+  placeholders. Each lineage is anchored on its finest name of `--check-ranks` (`ext.args`;
+  species, genus, family and order by default) known in its kingdom: the CoL kingdom it names,
+  or the one the backbone places at least two of its ranks in. A species with the stem of one
+  of its genus, by another gender of the same epithet, is that species; another species of that
+  stem, or a species or genus one letter from one of its genus or family, is only suggested, for
+  review. A misapplied name is never followed, and a living name beats a fossil one. A synonym is followed only when its accepted placement
+  shares the lineage's family, order or class. What the backbone places elsewhere is rewritten
+  in the input's own vocabulary (e.g. UNITE's Leichhardtia, filed under Pinales/Cupressaceae,
+  gets UNITE's Gentianales/Apocynaceae). A change confined to an unchecked rank, an unsupported
+  synonym, an ambiguous usage, a suggested spelling or an undetermined kingdom goes to review
+  and is not rewritten. A name only known in another kingdom is not found, never moved. Prokaryote genera, GTDB's among them, are skipped, and so is everything when fewer than `--min-coverage` (`ext.args`,
+  default 0.8) of the genera are found or no backbone could be built.
+keywords:
+  - taxonomy
+  - catalogue of life
+  - backbone
+  - validation
+  - taxmarker
+tools:
+  - "gnparser":
+      description: "Global Names parser: splits scientific names into their canonical form, authorship and qualifiers."
+      homepage: "https://github.com/gnames/gnparser"
+      documentation: "https://github.com/gnames/gnparser#readme"
+      licence: ["MIT"]
+      identifier: ""
+  - "python":
+      description: "Python programming language."
+      homepage: "https://www.python.org"
+      documentation: "https://docs.python.org/3/"
+      licence: ["PSF-2.0"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+    - taxonomy:
+        type: file
+        description: Prepared taxonomy, `seq_name<TAB>rank1;rank2;...`, ranks prefixed (`k__`, `f__`, `g__`, ...) or not.
+        pattern: "*.{tax,tsv}"
+    - backbone:
+        type: file
+        description: Name table from TAXONOMYBACKBONE_BUILD, plain or gzipped. Pass `[]` when none could be built; the check is then skipped with a warning.
+        pattern: "*.{tsv,tsv.gz}"
+    - info:
+        type: file
+        description: Info file from TAXONOMYBACKBONE_BUILD, for the release column, or `[]`.
+        pattern: "*.info.tsv"
+  - unresolved_pattern:
+      type: string
+      description: Python regular expression for placeholder names (as `--unresolved_rank_pattern`), never checked. Must not contain a single quote.
+output:
+  taxonomy:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+      - "*.backbone.tax":
+          type: file
+          description: The taxonomy with the corrected lineages; same rows, names and order as the input.
+          pattern: "*.backbone.tax"
+  decisions:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+      - "*.backbone_decisions.tsv":
+          type: file
+          description: |
+            One row per distinct lineage: genus, kingdom and its source (lineage, backbone or
+            option), source lineage, anchor rank, name, status and match (exact or stem), backbone
+            kingdom and placement, new lineage when rewritten, decision (kept, corrected, review,
+            not_found, skipped), the highest rank that differs, reason, suggested near name, the
+            other input species a renamed species merges with, backbone usage id, release, and the
+            number of taxonomy rows.
+          pattern: "*.backbone_decisions.tsv"
+  warnings:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+      - "*.backbone_warnings.txt":
+          type: file
+          description: What needs the user's attention, such as a check skipped because no backbone could be built or too few genera were found.
+          pattern: "*.backbone_warnings.txt"
+  summary:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+      - "*.backbone_summary.txt":
+          type: file
+          description: The coverage and decision counts, or why nothing needed checking.
+          pattern: "*.backbone_summary.txt"
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The version of Python
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The version of Python
+authors:
+  - "@Aaramis"
+maintainers:
+  - "@Aaramis"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- [#145](https://github.com/nf-core/taxmarker/pull/145) The lineages of the taxonomy are checked against the Catalogue of Life right after the input preparation, and what it places elsewhere is listed, and rewritten in the taxonomy's own vocabulary with `--taxonomy_backbone_apply` (`--taxonomy_backbone`, `auto` by default; `none` to disable). See [Taxonomy backbone](docs/usage/taxonomy_backbone.md). Fixes [#78](https://github.com/nf-core/taxmarker/issues/78) (by @Aaramis)
+
 ### `Changed`
 
 - [#146](https://github.com/nf-core/taxmarker/pull/146) The `sativa-epang` steps need less memory on large references: sativa-epang 0.10.5 has EPA-ng read queries in chunks of 1000 instead of 5000, which lowers the peak of every step by about a quarter with the same mislabels. Confirming the suspects under `GTR+G` saves about 40% more on that step, at a possible loss of sensitivity; `docs/usage.md` shows how. Their container is a Seqera Containers image of the bioconda package, because the bioconda build of 0.10.5 has no regular Docker tag and no Singularity image; the next release will go back to the bioconda containers once they are published. Part of [#137](https://github.com/nf-core/taxmarker/issues/137) (by @Aaramis)

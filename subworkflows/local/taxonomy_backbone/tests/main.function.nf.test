@@ -1,0 +1,205 @@
+nextflow_function {
+
+    name "Test Functions TAXONOMY_BACKBONE"
+    script "../main.nf"
+    tag "subworkflows"
+    tag "taxonomy_backbone"
+
+    // Each test writes its small input files to a temporary directory.
+
+    test("needsBackbone: a eukaryote lineage among prokaryotes needs a backbone") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'G1\\td__Bacteria;p__Bacillota;g__Bacillus\\n\\nA1\\tArchaea;Thermoproteota;Saccharolobus;Saccharolobus islandicus\\nP1\\tk__Viridiplantae;o__Pinales;g__Leichhardtia\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("needsBackbone: prokaryotes only, GTDB's among them, and blank lines need none") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'G1\\td__Bacteria;p__Bacillota;g__Bacillus\\n\\nA1\\tArchaea;Thermoproteota;Saccharolobus;Saccharolobus islandicus\\nK1\\tk__Prokaryota;p__X\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("needsBackbone: a prokaryote named below the first rank, or by its CoL kingdom, needs none") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'R1\\tRoot;Bacteria;Bacillota;Bacillus\\nC1\\tk__Bacillati;p__Bacillota;g__Bacillus\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("needsBackbone: a SILVA d__Eukaryota lineage needs a backbone") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'E1\\td__Eukaryota;p__Tracheophyta;g__Leichhardtia\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("needsBackbone: lineages whose ranks cannot be told need none") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'U1\\tEukaryota;Fungi;Ascomycota;Saccharomycetes;Saccharomycetales;Saccharomycetaceae;Saccharomyces\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("needsBackbone: an unprefixed lineage ending in a binomial needs a backbone") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'U1\\tEukaryota;Fungi;Saccharomycetaceae;Saccharomyces;Saccharomyces cerevisiae\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("isBuilt: a table whose info counts its name usages is reused") {
+        function "isBuilt"
+        when {
+            function {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('cache')
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = 'alias\\tCOL26 Base\\nusages\\t26\\n'
+                input[0] = table
+                input[1] = info
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
+    test("isBuilt: what a stub run leaves, an empty info file, is not reused") {
+        function "isBuilt"
+        when {
+            function {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('cache')
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = ''
+                input[0] = table
+                input[1] = info
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("isBuilt: an info file that counts no name usage is not reused") {
+        function "isBuilt"
+        when {
+            function {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('cache')
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t0\\n'
+                input[0] = table
+                input[1] = info
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("isBuilt: a table of another table version is not reused") {
+        function "isBuilt"
+        when {
+            function {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('cache')
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t26\\ntable_version\\t0\\n'
+                input[0] = table
+                input[1] = info
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("isBuilt: a missing table is not reused") {
+        function "isBuilt"
+        when {
+            function {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('cache')
+                def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t26\\n'
+                input[0] = dir.resolve('col.names.tsv.gz')
+                input[1] = info
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+}

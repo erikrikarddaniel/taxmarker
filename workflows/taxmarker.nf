@@ -9,6 +9,7 @@ include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pi
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_taxmarker_pipeline'
 include { PREPAREINPUT           } from '../modules/local/prepareinput/main'
+include { TAXONOMY_BACKBONE      } from '../subworkflows/local/taxonomy_backbone'
 include { GTDBWEIGHTTRANSLATE    } from '../modules/local/gtdbweighttranslate/main'
 include { SEQKIT_GREP            } from '../modules/nf-core/seqkit/grep/main'
 include { WEIGHTED_CLUSTERING    } from '../subworkflows/local/weighted_clustering'
@@ -34,6 +35,10 @@ workflow TAXMARKER {
     seqgrep              // value: keep only --sequences records whose header matches this pattern, or null/empty to skip filtering
     unresolved_rank_pattern // value: regular expression for placeholder ranks to trim from the end of a lineage, or null/empty for none
     upstream             // value: name of an upstream data source ('GTDB'), or null/empty for none
+    taxonomy_backbone    // value: auto, col, a catalogue key, none, or the path of a name table or a CoL archive
+    taxonomy_backbones   // value: the catalogue of backbones (conf/taxonomy_backbones.config)
+    taxonomy_backbone_cache // value: directory where built backbones are published and looked up
+    taxonomy_backbone_apply // value: rewrite the lineages the backbone places elsewhere, or only list them?
     gtdb_bac120_metadata // value: path to GTDB bac120 metadata, or null/empty if not needed
     gtdb_ar53_metadata   // value: path to GTDB ar53 metadata, or null/empty if not needed
     skip_clustering      // value: skip WEIGHTED_CLUSTERING entirely?
@@ -128,13 +133,36 @@ workflow TAXMARKER {
         ch_sequences_for_resolve.combine(ch_taxonomy).map { meta, seq, tax -> [ meta, tax ?: [], seq ] },
         unresolved_rank_pattern ?: ''
     )
-    PREPAREINPUT.out.warnings.subscribe { _meta, warnings_file ->
-        def text = warnings_file.text.trim()
-        if (text) {
-            log.warn(text)
-        }
-    }
+    PREPAREINPUT.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     def ch_taxonomy_checked = PREPAREINPUT.out.taxonomy
+
+    //
+    // SUBWORKFLOW: TAXONOMY_BACKBONE (on by default, --taxonomy_backbone none to disable)
+    //
+    // Check each lineage against a taxonomic backbone (the Catalogue of Life by default),
+    // before anything groups or compares sequences by taxon, and list what it places
+    // elsewhere. With --taxonomy_backbone_apply, those lineages are rewritten for the rest
+    // of the run; without it, the input's own are kept. Skipped for GTDB input, which is
+    // its own backbone, so nothing is downloaded for it.
+    //
+    if (taxonomy_backbone != 'none' && upstream != 'GTDB') {
+        TAXONOMY_BACKBONE(
+            ch_taxonomy_checked,
+            taxonomy_backbone,
+            taxonomy_backbones,
+            taxonomy_backbone_cache,
+            unresolved_rank_pattern
+        )
+        TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
+        TAXONOMY_BACKBONE.out.summary.subscribe { _meta, summary_file -> logText(summary_file, false) }
+        if (taxonomy_backbone_apply) {
+            ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
+        } else {
+            log.info("Taxonomy backbone: the lineages are listed in taxonomybackbone/, not rewritten; --taxonomy_backbone_apply rewrites them.")
+        }
+    } else if (taxonomy_backbone != 'none') {
+        log.info("Taxonomy backbone check skipped: with --upstream 'GTDB', the GTDB taxonomy is its own backbone.")
+    }
     def ch_checked = ch_taxonomy_checked.join(PREPAREINPUT.out.sequences)
     def ch_aligned = PREPAREINPUT.out.aligned.map { meta, aligned -> [ meta, aligned == 'true' ] }
 
@@ -309,12 +337,7 @@ workflow TAXMARKER {
             export_counts,
             export_species_rank ?: ''
         )
-        EXPORTREFERENCE.out.warnings.subscribe { _meta, warnings_file ->
-            def text = warnings_file.text.trim()
-            if (text) {
-                log.warn(text)
-            }
-        }
+        EXPORTREFERENCE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     }
 
     //
@@ -372,6 +395,14 @@ workflow TAXMARKER {
     )
     emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
+}
+
+// Show a step's report file in the log, as a warning or as information, unless it is empty.
+def logText(report, warn) {
+    def text = report.text.trim()
+    if (text) {
+        warn ? log.warn(text) : log.info(text)
+    }
 }
 
 /*

@@ -65,6 +65,12 @@ main.nf
               │     or derived from --sequences record headers if omitted (GTDB-style);
               │     rewrites problematic characters, validates taxonomy/sequences names
               │     match, writes FASTA
+              ├── TAXONOMY_BACKBONE     (subworkflows/local/taxonomy_backbone/) -- on by default,
+              │     --taxonomy_backbone none to disable; TAXONOMYBACKBONE_BUILD turns a pinned
+              │     Catalogue of Life release (conf/taxonomy_backbones.config) into a name table,
+              │     once per --taxonomy_backbone_cache, and TAXONOMYBACKBONE_CHECK rewrites, in the
+              │     input's own vocabulary, the lineages the backbone places elsewhere;
+              │     skipped for GTDB input and prokaryotes
               ├── GTDBWEIGHTTRANSLATE   (modules/local/gtdbweighttranslate/) -- optional,
               │     --upstream 'GTDB' to enable; computes --sequence_weights automatically
               │     from GTDB genome metadata, runs on the pristine pre-PREPAREINPUT
@@ -127,7 +133,8 @@ All container profiles (`docker`, `singularity`, `apptainer`, etc.) default to `
 ### Test infrastructure
 
 - `nf-test.config` defines test directories and triggers (files that force a full test run when changed).
-- Tests run with `-profile test` by default; other pipeline-level profiles exercise specific input shapes: `test_fasta`, `test_clustal`, `test_gtdb`, `test_gtdb_unaligned`, `test_gtdb_embedded`, `test_full`.
+- Tests run with `-profile test` by default; other pipeline-level profiles exercise specific input shapes: `test_fasta`, `test_clustal`, `test_gtdb`, `test_gtdb_unaligned`, `test_gtdb_embedded`, `test_taxonomy_backbone`, `test_taxonomy_backbone_cached`, `test_full`.
 - The other `test_*` profiles, except `test_full`, include `conf/test.config` and set only what differs from it.
+- `tests/bin/test_taxonomybackbone.py` is a plain Python test of the two taxonomy backbone scripts (`python3 tests/bin/test_taxonomybackbone.py`), with its small fixtures in `tests/bin/taxonomybackbone/`; no other script has one yet.
 - Test fixtures are fetched remotely from the `taxmarker` branch of `nf-core/test-datasets` (`params.pipelines_testdata_base_path`) — no test data is committed to this repo.
 - Snapshot files (`*.snap`) track expected outputs — update them with `nf-test test --update-snapshot` after intentional output changes.

@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "taxonomy_backbone"
+description: |
+  Check the lineages of the prepared taxonomy against a taxonomic backbone, the Catalogue of
+  Life by default, and rewrite what the backbone places elsewhere in the taxonomy's own
+  vocabulary (nf-core/taxmarker#78). The backbone is a catalogue entry
+  (conf/taxonomy_backbones.config), a name table, or a CoL archive. A release is downloaded
+  and built once: TAXONOMYBACKBONE_BUILD publishes its name table, info file and
+  archive into the cache directory, where the next run finds them. Nothing is downloaded for a
+  taxonomy of prokaryotes or GTDB lineages. With `auto`, a failed download or build skips the
+  check with a warning.
+keywords:
+  - taxonomy
+  - catalogue of life
+  - backbone
+  - taxmarker
+components:
+  - taxonomybackbone/build
+  - taxonomybackbone/check
+input:
+  - ch_taxonomy:
+      type: file
+      description: |
+        Prepared taxonomy (seq_name<TAB>rank1;rank2;...)
+        Structure: [ val(meta), path(taxonomy) ]
+  - backbone:
+      type: string
+      description: |
+        auto, col, a catalogue key such as col=2026-12-04, or the path of a name table or of a
+        Catalogue of Life archive
+  - catalogue:
+      type: map
+      description: |
+        The catalogue of backbones, keyed by name; each entry has id, file (URL), title, version
+        and citation
+  - cache_dir:
+      type: string
+      description: Directory where built backbones are published and looked up
+  - unresolved_pattern:
+      type: string
+      description: Placeholder names, as --unresolved_rank_pattern
+output:
+  - taxonomy:
+      type: file
+      description: |
+        The taxonomy with the corrected lineages; same rows, names and order, meta unchanged
+        Structure: [ val(meta), path(taxonomy) ]
+      pattern: "*.backbone.tax"
+  - decisions:
+      type: file
+      description: |
+        One row per genus and source lineage, with the decision and its reason
+        Structure: [ val(meta), path(tsv) ]
+      pattern: "*.backbone_decisions.tsv"
+  - warnings:
+      type: file
+      description: |
+        What needs the user's attention, such as a skipped check
+        Structure: [ val(meta), path(txt) ]
+      pattern: "*.backbone_warnings.txt"
+  - summary:
+      type: file
+      description: |
+        Coverage and decision counts, or why nothing needed checking
+        Structure: [ val(meta), path(txt) ]
+      pattern: "*.backbone_summary.txt"
+authors:
+  - "@Aaramis"
+maintainers:
+  - "@Aaramis"

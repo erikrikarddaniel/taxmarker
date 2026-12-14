@@ -1,0 +1,136 @@
+{
+    "names of every kind: stems, near names, placeholders, hybrids, merges, misapplied names": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "cases"
+                    },
+                    "cases.backbone.tax:md5,4e6307fdd8e3da487c9a268d5d99f81a"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "cases"
+                    },
+                    "cases.backbone_decisions.tsv:md5,755749a43f6ea38a7e8fe9bf18abb39f"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-13T17:40:21.777474",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "UNITE-style plants - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone.tax:md5,7d065fc5ae1a357977ba82c243cd493b"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_decisions.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "3": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_summary.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
+                ],
+                "decisions": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_decisions.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_summary.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "taxonomy": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone.tax:md5,7d065fc5ae1a357977ba82c243cd493b"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
+                ],
+                "warnings": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.backbone_warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T12:11:17.255642",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "UNITE-style plants against a Catalogue of Life name table": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test"
+                    },
+                    "test.backbone.tax:md5,d6c886ead4cf0766da77b0eb41b5f88d"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "test"
+                    },
+                    "test.backbone_decisions.tsv:md5,ba7f04398f9b757b71eace5621785b78"
+                ]
+            ],
+            [
+                "versions.yml:md5,706ee1475ed700de28c3d17a3860c8fb"
+            ]
+        ],
+        "timestamp": "2026-12-14T10:43:20.523183",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

@@ -58,6 +58,11 @@ params {
     folds_per_job: Integer?
     export_species_rank: Integer?
     align_chunk_size: Integer
+    taxonomy_backbone: String
+    taxonomy_backbone_ranks: String
+    taxonomy_backbone_cache: String?
+    taxonomy_backbone_min_coverage: Float
+    taxonomy_backbone_apply: Boolean
 }
 
 /*
@@ -86,6 +91,12 @@ workflow NFCORE_TAXMARKER {
         params.seqgrep,
         params.unresolved_rank_pattern,
         params.upstream,
+        params.taxonomy_backbone,
+        params.taxonomy_backbones,
+        // The same default as TAXONOMYBACKBONE_BUILD's publishDir in conf/modules.config, where
+        // the build is published for this lookup to find.
+        params.taxonomy_backbone_cache ?: "${params.outdir}/taxonomybackbone",
+        params.taxonomy_backbone_apply,
         params.gtdb_bac120_metadata,
         params.gtdb_ar53_metadata,
         params.skip_clustering,

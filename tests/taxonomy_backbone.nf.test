@@ -1,0 +1,60 @@
+nextflow_pipeline {
+
+    name "Test pipeline with the taxonomy backbone check"
+    script "../main.nf"
+    tag "pipeline"
+    tag "taxonomy_backbone"
+    profile "test_taxonomy_backbone"
+
+    // See conf/test_taxonomy_backbone.config and conf/test_taxonomy_backbone_cached.config,
+    // which give --taxonomy_backbone_apply.
+    // Nothing is downloaded: the first test builds a cut-down Catalogue of Life archive given
+    // by path, the second finds the name table of the default release in the cache.
+
+    test("--taxonomy_backbone <archive>: built, published to the cache, and applied") {
+
+        when {
+            params {
+                outdir                  = "$outputDir"
+                taxonomy_backbone_cache = "$outputDir/backbones"
+            }
+        }
+
+        then {
+            def taxonomy = workflow.success ? path("$outputDir/taxonomybackbone/user-alignment.backbone.tax").readLines() : []
+            assertAll(
+                { assert workflow.success },
+                { assert taxonomy.contains('UnpCCeti\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis') },
+                { assert taxonomy.contains('UxjAloci\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Fabales;f__Fabaceae;g__Swartzia;s__Swartzia_simplex') },
+                { assert path("$outputDir/backbones/col_mini_txtree.names.tsv.gz").exists() },
+                { assert path("$outputDir/backbones/col_mini_txtree.info.tsv").exists() },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_taxmarker_software_mqc_versions.yml"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone.tax"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone_decisions.tsv"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone_warnings.txt"),
+                    path("$outputDir/taxonomybackbone/user-alignment.backbone_summary.txt")
+                ).match() }
+            )
+        }
+    }
+
+    test("without --taxonomy_backbone_apply: the corrections are listed, not applied") {
+
+        when {
+            params {
+                outdir                  = "$outputDir"
+                taxonomy_backbone_cache = "$outputDir/backbones"
+                taxonomy_backbone_apply = false
+            }
+        }
+
+        then {
+            def decisions = workflow.success ? path("$outputDir/taxonomybackbone/user-alignment.backbone_decisions.tsv").readLines() : []
+            assertAll(
+                { assert workflow.success },
+                { assert decisions.any { line -> line.startsWith('Leichhardtia\t') && line.contains('\tcorrected\t') } }
+            )
+        }
+    }
+}
