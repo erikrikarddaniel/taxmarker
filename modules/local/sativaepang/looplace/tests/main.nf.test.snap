@@ -133,7 +133,7 @@
                                 "epa_result.jplace",
                                 "epang.log"
                             ],
-                            "manifest.json:md5,f0afca66d211a43e96900afbf2af3401"
+                            "manifest.json:md5,0c6174cf087ca3c2cabb1efcf4138fd2"
                         ]
                     ]
                 ],
@@ -141,12 +141,12 @@
                     [
                         "SATIVAEPANG_LOOPLACE",
                         "sativaepang",
-                        "0.10.3"
+                        "0.10.5"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-10-23T20:00:57.153937782",
+        "timestamp": "2026-12-14T12:48:48.947719146",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -286,7 +286,7 @@
                                 "epa_result.jplace",
                                 "epang.log"
                             ],
-                            "manifest.json:md5,9e0f55004b78198695332e054ded729b"
+                            "manifest.json:md5,2ee21e85647bfce4744c33318915b46c"
                         ]
                     ]
                 ],
@@ -294,12 +294,12 @@
                     [
                         "SATIVAEPANG_LOOPLACE",
                         "sativaepang",
-                        "0.10.3"
+                        "0.10.5"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-10-23T20:01:19.691725572",
+        "timestamp": "2026-12-14T12:49:00.457254279",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -325,12 +325,12 @@
                     [
                         "SATIVAEPANG_LOOPLACE",
                         "sativaepang",
-                        "0.10.3"
+                        "0.10.5"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-09-24T14:14:23.883515",
+        "timestamp": "2026-12-14T12:49:08.178967981",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

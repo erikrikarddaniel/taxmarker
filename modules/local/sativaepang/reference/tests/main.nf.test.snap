@@ -22,12 +22,12 @@
                     [
                         "SATIVAEPANG_REFERENCE",
                         "sativaepang",
-                        "0.10.3"
+                        "0.10.5"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-09-24T14:12:40.793059",
+        "timestamp": "2026-12-14T12:51:18.586698239",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -56,12 +56,12 @@
                     [
                         "SATIVAEPANG_REFERENCE",
                         "sativaepang",
-                        "0.10.3"
+                        "0.10.5"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-09-24T14:12:53.246636",
+        "timestamp": "2026-12-14T12:51:33.872669337",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -90,12 +90,12 @@
                     [
                         "SATIVAEPANG_REFERENCE",
                         "sativaepang",
-                        "0.10.3"
+                        "0.10.5"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-09-24T14:12:47.537947",
+        "timestamp": "2026-12-14T12:51:26.717964081",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

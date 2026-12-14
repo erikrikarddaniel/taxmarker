@@ -13,19 +13,19 @@
                     "raxmlng": "2.0.3"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -44,7 +44,7 @@
             "user-alignment.mislabels.tsv:md5,287559d47c7e21d4cde87df50d8ec1e6",
             "user-alignment.summary.txt:md5,fa6d93fc7361278e4e940c9af53775ac"
         ],
-        "timestamp": "2026-12-02T19:12:33.193156",
+        "timestamp": "2026-12-14T14:42:48.376156966",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

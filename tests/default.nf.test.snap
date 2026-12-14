@@ -4,7 +4,7 @@
             "user-alignment.mislabels.tsv:md5,ec4d0b9f448d26f85699d6c03268ee00",
             "user-alignment.summary.txt:md5,ac13396bae7956ddbb0e24acee54c836"
         ],
-        "timestamp": "2026-11-16T16:11:51.27892679",
+        "timestamp": "2026-12-14T14:44:19.00873765",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -15,7 +15,7 @@
             "user-alignment.mislabels.tsv:md5,ec4d0b9f448d26f85699d6c03268ee00",
             "user-alignment.summary.txt:md5,ac13396bae7956ddbb0e24acee54c836"
         ],
-        "timestamp": "2026-11-16T16:12:57.064362327",
+        "timestamp": "2026-12-14T14:44:49.09850791",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
@@ -35,19 +35,19 @@
                     "raxmlng": "2.0.3"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.3"
+                    "sativaepang": "0.10.5"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -131,7 +131,7 @@
                 "user-alignment.weightfiltered.ungapped.fasta:md5,2d4d46cc6ffcc739450530ceeeabb665"
             ]
         ],
-        "timestamp": "2026-12-02T18:48:38.285876",
+        "timestamp": "2026-12-14T14:43:21.936042409",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

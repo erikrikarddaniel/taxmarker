@@ -115,6 +115,18 @@ No model suits every data set, so the table lists what has been tested.
 | ------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GTDB 16S rRNA | `GTR+FO+I+R10` | Recommended for GTDB. Model selection chose it in all five archaeal runs tested, and `GTR+FO+R10` or `GTR+FO+I+R10` on bacterial subsets. `GTR+G4` was faster but lost about half of the strong flags on a bacterial subset. |
 
+The suspects of the leave-one-out are confirmed under the same model, which sets the memory of `SATIVAEPANG_LOOSCORE`.
+On large DNA references, confirming them under `GTR+G` needs about 40% less memory for that step, and found as many mislabels on MislabelBench (archaeal 16S), but it may confirm fewer suspects on other data.
+To use it, add to a [custom configuration](#custom-configuration):
+
+```groovy
+process {
+    withName: 'SATIVAEPANG_LOOSCORE' {
+        ext.args = '-final-model GTR+G'
+    }
+}
+```
+
 For inputs of some thousands of sequences or more, `--run_divided_tree_search` searches parts of the taxonomy in parallel and grafts them together.
 See [Divided tree search](usage/divided_tree_search.md) for when it pays off and why it needs a fixed model.
 
