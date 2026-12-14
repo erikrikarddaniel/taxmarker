@@ -4,6 +4,10 @@ A wrong genus lineage spoils every later step: the genus is compared with the wr
 UNITE files the six sequences of _Leichhardtia_, an Apocynaceae genus, under the conifers (Pinales, Cupressaceae), and the 18 of _Swartzia_, a legume, under the mosses (Dicranales, Ditrichaceae).
 The pipeline therefore checks each lineage against a taxonomic backbone right after the input preparation ([nf-core/taxmarker#78](https://github.com/nf-core/taxmarker/issues/78)).
 
+By default, the check only reports: every decision is listed in `taxonomybackbone/`, and the run goes on with the input's own lineages.
+With `--taxonomy_backbone_apply`, the lineages the backbone places elsewhere are rewritten, and all later steps use them.
+Rewriting is the remedy when the input has wrong lineages, or synonyms: two names of one species, or a genus under two lineages, split one taxon in two, and SATIVA then reports its sequences as mislabels.
+
 ## Choosing the backbone
 
 `--taxonomy_backbone` takes:

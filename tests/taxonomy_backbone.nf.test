@@ -6,7 +6,8 @@ nextflow_pipeline {
     tag "taxonomy_backbone"
     profile "test_taxonomy_backbone"
 
-    // See conf/test_taxonomy_backbone.config and conf/test_taxonomy_backbone_cached.config.
+    // See conf/test_taxonomy_backbone.config and conf/test_taxonomy_backbone_cached.config,
+    // which give --taxonomy_backbone_apply.
     // Nothing is downloaded: the first test builds a cut-down Catalogue of Life archive given
     // by path, the second finds the name table of the default release in the cache.
 
@@ -34,6 +35,25 @@ nextflow_pipeline {
                     path("$outputDir/taxonomybackbone/user-alignment.backbone_warnings.txt"),
                     path("$outputDir/taxonomybackbone/user-alignment.backbone_summary.txt")
                 ).match() }
+            )
+        }
+    }
+
+    test("without --taxonomy_backbone_apply: the corrections are listed, not applied") {
+
+        when {
+            params {
+                outdir                  = "$outputDir"
+                taxonomy_backbone_cache = "$outputDir/backbones"
+                taxonomy_backbone_apply = false
+            }
+        }
+
+        then {
+            def decisions = workflow.success ? path("$outputDir/taxonomybackbone/user-alignment.backbone_decisions.tsv").readLines() : []
+            assertAll(
+                { assert workflow.success },
+                { assert decisions.any { line -> line.startsWith('Leichhardtia\t') && line.contains('\tcorrected\t') } }
             )
         }
     }

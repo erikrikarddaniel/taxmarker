@@ -158,7 +158,7 @@ This step also finds out whether the sequences are already aligned, that is, whe
 <summary>Output files</summary>
 
 - `taxonomybackbone/`
-  - `*.backbone.tax`: the taxonomy with the corrected lineages, the one all later steps use; same rows, names and order as `prepareinput/*.prepared.tax`.
+  - `*.backbone.tax`: the taxonomy with the corrected lineages, which all later steps use with `--taxonomy_backbone_apply`; same rows, names and order as `prepareinput/*.prepared.tax`.
   - `*.backbone_decisions.tsv`: one row per distinct lineage, with its genus, its kingdom and where it comes from (`lineage` or `backbone`), the anchor (the finest name found: rank, name, status, and `exact` or `stem` match), the backbone's kingdom and placement of it, the new lineage when it was rewritten, the decision (`kept`, `corrected`, `review`, `not_found` or `skipped`), the highest rank that differs, the reason, a near name suggested for a species or genus the backbone lacks, the other species of the taxonomy a renamed species merges with, the backbone usage id, the release, and the number of taxonomy rows.
   - `*.backbone_summary.txt`: the share of genera found and the decision counts, or why nothing needed checking. It is also shown in the log.
   - `*.backbone_warnings.txt`: why the check was skipped, when no backbone could be built or too few genera were found. It is also shown as a warning in the log.
@@ -168,7 +168,7 @@ This step also finds out whether the sequences are already aligned, that is, whe
 
 Not with `--taxonomy_backbone none` or `--upstream GTDB`.
 Names are read by gnparser, and each lineage is anchored on its finest name of `--taxonomy_backbone_ranks` (species, genus, family, order by default) that the backbone knows in its kingdom: the Catalogue of Life kingdom it names, or the one the backbone places at least two of its ranks in; a synonym is followed only when its accepted placement shares the lineage's family, order or class.
-A lineage the backbone places elsewhere is `corrected` in the taxonomy's own vocabulary: down to the finest taxon it also has above the disagreement, the taxonomy's own lineage of that taxon, and below it the backbone's names (UNITE's `p__Anthophyta` stays).
+A lineage the backbone places elsewhere is `corrected`, and rewritten with `--taxonomy_backbone_apply`, in the taxonomy's own vocabulary: down to the finest taxon it also has above the disagreement, the taxonomy's own lineage of that taxon, and below it the backbone's names (UNITE's `p__Anthophyta` stays).
 A species spelled with another gender of the same epithet takes the backbone's spelling; a species or genus one letter from a backbone name is only suggested.
 A change confined to an unchecked rank, an unsupported synonym, an ambiguous name, a suggested spelling and an undetermined kingdom give `review`, and are not rewritten.
 See [Taxonomy backbone](usage/taxonomy_backbone.md).

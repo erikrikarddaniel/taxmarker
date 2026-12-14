@@ -38,6 +38,7 @@ workflow TAXMARKER {
     taxonomy_backbone    // value: auto, col, a catalogue key, none, or the path of a name table or a CoL archive
     taxonomy_backbones   // value: the catalogue of backbones (conf/taxonomy_backbones.config)
     taxonomy_backbone_cache // value: directory where built backbones are published and looked up
+    taxonomy_backbone_apply // value: rewrite the lineages the backbone places elsewhere, or only list them?
     gtdb_bac120_metadata // value: path to GTDB bac120 metadata, or null/empty if not needed
     gtdb_ar53_metadata   // value: path to GTDB ar53 metadata, or null/empty if not needed
     skip_clustering      // value: skip WEIGHTED_CLUSTERING entirely?
@@ -138,10 +139,11 @@ workflow TAXMARKER {
     //
     // SUBWORKFLOW: TAXONOMY_BACKBONE (on by default, --taxonomy_backbone none to disable)
     //
-    // Check each genus's lineage against a taxonomic backbone (the Catalogue of Life by
-    // default) and give a genus placed in another order the input's own lineage of its
-    // backbone family, before anything groups or compares sequences by taxon. Skipped
-    // for GTDB input, which is its own backbone, so nothing is downloaded for it.
+    // Check each lineage against a taxonomic backbone (the Catalogue of Life by default),
+    // before anything groups or compares sequences by taxon, and list what it places
+    // elsewhere. With --taxonomy_backbone_apply, those lineages are rewritten for the rest
+    // of the run; without it, the input's own are kept. Skipped for GTDB input, which is
+    // its own backbone, so nothing is downloaded for it.
     //
     if (taxonomy_backbone != 'none' && upstream != 'GTDB') {
         TAXONOMY_BACKBONE(
@@ -153,7 +155,11 @@ workflow TAXMARKER {
         )
         TAXONOMY_BACKBONE.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
         TAXONOMY_BACKBONE.out.summary.subscribe { _meta, summary_file -> logText(summary_file, false) }
-        ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
+        if (taxonomy_backbone_apply) {
+            ch_taxonomy_checked = TAXONOMY_BACKBONE.out.taxonomy
+        } else {
+            log.info("Taxonomy backbone: the lineages are listed in taxonomybackbone/, not rewritten; --taxonomy_backbone_apply rewrites them.")
+        }
     } else if (taxonomy_backbone != 'none') {
         log.info("Taxonomy backbone check skipped: with --upstream 'GTDB', the GTDB taxonomy is its own backbone.")
     }
