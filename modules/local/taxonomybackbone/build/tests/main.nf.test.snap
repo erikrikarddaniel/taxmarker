@@ -7,14 +7,14 @@
                         "id": "col_mini"
                     },
                     "col_mini.names.tsv.gz:md5,88c5d866d7c1f131c83a70c4a0d97ce8",
-                    "col_mini.info.tsv:md5,13949c003271554020d1b86113116530"
+                    "col_mini.info.tsv:md5,b342f52c60e7b7a7b4795e0c4237f3a1"
                 ]
             ],
             [
                 "versions.yml:md5,578455c8a72816908cf8953e5c3d3973"
             ]
         ],
-        "timestamp": "2026-12-13T17:42:12.928705",
+        "timestamp": "2026-12-14T10:43:09.751138",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

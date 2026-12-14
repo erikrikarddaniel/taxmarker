@@ -1,0 +1,20 @@
+name: bin/ script tests
+# Runs the Python tests of the bin/ scripts (tests/bin) in the container of the module that
+# runs them, so that gnparser is the one the pipeline uses.
+on:
+  pull_request:
+    paths:
+      - "bin/**"
+      - "tests/bin/**"
+      - ".github/workflows/bin-tests.yml"
+
+jobs:
+  taxonomybackbone:
+    runs-on: ubuntu-latest
+    # The container of TAXONOMYBACKBONE_CHECK (modules/local/taxonomybackbone/check/main.nf).
+    container: community.wave.seqera.io/library/python_gnparser:67f178075163e11f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run the taxonomy backbone tests
+        run: python3 tests/bin/test_taxonomybackbone.py

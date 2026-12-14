@@ -51,6 +51,7 @@ PARSED = ('phylum', 'class', 'order', 'family', 'genus', 'species')
 NOT_NAMES = {'na', 'n/a', 'none', 'null', 'unknown', 'unidentified', 'unclassified', 'uncultured', 'environmental',
              'metagenome', 'unassigned', 'undetermined', 'unspecified', 'mixture'}
 UNKNOWN_RANK = 'rank unknown (prefix the ranks, or give --ranks)'
+PROKARYOTE = 'prokaryote: the CoL is not its backbone'
 SUBGENUS = re.compile(r'^([A-Z][a-z]+) \([A-Z][a-z]+\)$')
 COLUMNS = ['genus', 'kingdom', 'kingdom_source', 'source_lineage', 'anchor_rank', 'anchor', 'anchor_status', 'match',
            'backbone_kingdom', 'backbone_lineage', 'new_lineage', 'decision', 'differs_at', 'reason', 'suggestion',
@@ -439,7 +440,7 @@ def skip_rows(groups, lins, checked, kingdom_option, release):
         elif not any(lin.key(r) for r in checked):
             row.update(decision='skipped', reason='placeholder names only')
         elif prokaryote_option or (not kingdom_option and lin.prokaryote()):
-            row.update(decision='skipped', reason='prokaryote: the CoL is not its backbone')
+            row.update(decision='skipped', reason=PROKARYOTE)
         table.append(row)
     return table
 
@@ -584,7 +585,16 @@ class InputLineages:
         return voters.most_common(1)[0][0] if voters else None
 
 
-def rewrite(row, lin, placement, inputs, checked, ranks, unresolved):
+def cut_otherwise(backbone, kingdom, rank, name, col):
+    """Whether the lineage's `name` at `rank` is the backbone's taxon there cut another way:
+    its synonym (Brassicales, Capparales), or a taxon the backbone places under the same
+    parent (Peltigeraceae beside Lobariaceae, in Peltigerales)."""
+    parent = coarser(rank)[-1]
+    return any(same(resolved_name(u), col[rank]) or same(at(u, parent), col.get(parent))
+               for u in backbone.get((rank, name), []) if in_kingdom(u, kingdom))
+
+
+def rewrite(row, lin, placement, inputs, backbone, checked, ranks, unresolved):
     """The lineage rewritten from the backbone's placement, in the input's own vocabulary,
     or None; `row` takes the decision and its reason."""
     rank, chosen, note, col = placement
@@ -652,8 +662,17 @@ def rewrite(row, lin, placement, inputs, checked, ranks, unresolved):
         return None
     changed = [r for r in BACKBONE_RANKS if r in lin.pos and not same(rank_name(new[lin.pos[r]]), lin.names[lin.pos[r]].strip())]
     if not changed:
+        # Unless the backbone places it under a taxon the taxonomy lacks, and so cannot be moved
+        # to, other than the lineage's own taxon cut another way (cut_otherwise).
+        lacking = [r for r in CHECKABLE if lin.get(r) and col.get(r) and not same(lin.get(r), col[r]) and not inputs.of(r, col[r])]
+        other = [r for r in lacking if cut_otherwise(backbone, row['kingdom'], r, lin.key(r), col)]
+        elsewhere = [f'{r}: {lin.get(r)}, the backbone has {col[r]}, not a name of the taxonomy' for r in lacking if r not in other]
+        if elsewhere:
+            row.update(decision='review', reason='; '.join(filter(None, [row['reason']] + elsewhere)))
+            return None
         # The backbone agrees, unless its usage was a guess among several.
-        row.update(decision='review' if note else 'kept', reason=row['reason'] or 'the backbone agrees')
+        agrees = 'the backbone agrees' + ''.join(f'; {r}: {lin.get(r)}, {col[r]} in the backbone' for r in other)
+        row.update(decision='review' if note else 'kept', reason=row['reason'] or agrees)
         return None
     new_lin = Lineage(';'.join(new), ranks, unresolved)
     # Its names are the input's, already read, or the backbone's, already canonical.
@@ -776,7 +795,7 @@ def main(argv=None):
         unknown = sum(row['reason'] == UNKNOWN_RANK for row in table)
         if unknown:
             warnings.append(f'Taxonomy backbone check: nothing checked, the ranks of {unknown} lineage(s) are '
-                            'unknown. Prefix the ranks (k__ ... g__), or give --ranks through ext.args.')
+                            'unknown. Prefix the ranks (k__ ... g__).')
         else:
             summary_lines.append('Taxonomy backbone check: nothing to check (only prokaryote or placeholder names).')
         return write_outputs(a, lines, unchanged, table, warnings, summary_lines)
@@ -801,6 +820,9 @@ def main(argv=None):
         if not option:
             sys.exit(f'--kingdom {a.kingdom}: not a kingdom of the backbone ({", ".join(sorted(kingdoms.values()))}).')
     set_kingdoms(todo, lins, option, kingdoms, backbone, phyla)
+    # A lineage the backbone places among the prokaryotes, without naming its domain.
+    for text in [t for t, row in todo.items() if row['kingdom'].lower() in PROKARYOTES]:
+        todo.pop(text).update(decision='skipped', reason=PROKARYOTE)
     stems, suggestions = near_matches(todo, lins, keys, checked, backbone, header, species_of, genera_of, a.jobs)
 
     cov_rank = 'genus' if 'genus' in checked else checked[0]
@@ -817,7 +839,7 @@ def main(argv=None):
     new_lineages = [None] * len(lines)
     for text, idx in groups.items():
         if text in placed:
-            new = rewrite(todo[text], lins[text], placed[text], inputs, checked, ranks, unresolved)
+            new = rewrite(todo[text], lins[text], placed[text], inputs, backbone, checked, ranks, unresolved)
             for i in idx:
                 new_lineages[i] = new
     # A suggested spelling is for the user to judge, whatever else was decided.

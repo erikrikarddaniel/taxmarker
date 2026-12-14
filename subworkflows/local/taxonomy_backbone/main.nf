@@ -103,26 +103,33 @@ def isNameTable(given) {
     }
 }
 
-// True when some lineage is not a prokaryote's (GTDB's among them): those are skipped by
-// the check, so a taxonomy made only of them needs no backbone. A lineage is a
-// prokaryote's when one of its ranks has a name of PROKARYOTES in bin/taxmarker_common.py,
-// as the check decides. Reading stops at the first other lineage.
+// True when some lineage can be checked: the check skips a prokaryote's (GTDB's among
+// them) and one whose ranks it cannot tell, so a taxonomy made only of them needs no
+// backbone. A lineage is a prokaryote's when one of its ranks has a name of PROKARYOTES in
+// bin/taxmarker_common.py; its ranks are told by their k__-style prefixes or, without any,
+// by a trailing binomial, as the check does. Reading stops at the first other lineage.
 def needsBackbone(taxonomy) {
     def prokaryotes = [ 'bacteria', 'archaea', 'prokaryota', 'bacillati', 'pseudomonadati', 'fusobacteriati', 'thermotogati',
                         'methanobacteriati', 'nanobdellati', 'promethearchaeati', 'thermoproteati' ]
     return taxonomy.withReader { reader ->
         reader.iterator().any { line ->
-            def ranks = (line.tokenize('\t')[1] ?: '').tokenize(';').collect { rank -> rank.trim().replaceFirst(/^[A-Za-z]{1,3}__/, '').toLowerCase() }
-            ranks.any() && !ranks.any { rank -> rank in prokaryotes }
+            def raw = (line.tokenize('\t')[1] ?: '').tokenize(';').collect { rank -> rank.trim() }
+            def ranks = raw.collect { rank -> rank.replaceFirst(/^[A-Za-z]{1,3}__/, '') }
+            def told = raw.any { rank -> rank ==~ /^[A-Za-z]{1,3}__.*/ } ||
+                (ranks.size() >= 2 && ranks[-1].tokenize(' _')[0] == ranks[-2])
+            told && !ranks.any { rank -> rank.toLowerCase() in prokaryotes }
         }
     }
 }
 
 // True when an earlier run left a name table and an info file that counts its name
-// usages: a stub run leaves an empty info file, and must not stand for a real build.
+// usages, of the current table version (TABLE_VERSION in bin/taxonomybackbonebuild.py; 1
+// when the info file gives none): a stub run leaves an empty info file, and must not stand
+// for a real build, and a table built by an older version of the build is built again.
 def isBuilt(table, info) {
-    return table.exists() && info.exists() && info.readLines().any { line ->
-        def fields = line.tokenize('\t')
-        fields[0] == 'usages' && fields[1]?.isInteger() && fields[1].toInteger() > 0
+    if (!table.exists() || !info.exists()) {
+        return false
     }
+    def fields = info.readLines().collectEntries { line -> def f = line.tokenize('\t'); f.size() == 2 ? [ (f[0]): f[1] ] : [:] }
+    return fields.usages?.isInteger() && fields.usages.toInteger() > 0 && (fields.table_version ?: '1') == '1'
 }

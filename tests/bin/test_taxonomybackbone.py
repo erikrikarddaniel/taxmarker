@@ -88,7 +88,7 @@ check('a species synonym carries its accepted binomial and that placement',
 info = dict(l.split('\t', 1) for l in INFO.read_text().splitlines())
 check('the info file has the release',
       info.get('alias') == 'COL26 Base' and info.get('issued') == '2026-12-04' and info.get('doi') == '10.48580/dgzzv'
-      and info.get('format') == 'TextTree')
+      and info.get('format') == 'TextTree' and info.get('table_version') == '1')
 p, plain, _ = build(DATA / 'col_mini.txtree', 'plain')
 check('a plain TextTree builds the same table', p.returncode == 0
       and [l.rsplit('\t', 1)[0] for l in gzip.open(plain, 'rt').read().splitlines()] == lines)
@@ -152,6 +152,21 @@ check('a row of the genus without species gets the same lineage',
 check('one decision row per distinct lineage', len(t['Leichhardtia']) == 2 and lei['rows'] == '1'
       and t['Leichhardtia'][1]['decision'] == 'corrected')
 check('the highest rank that differs is named', lei['differs_at'] == 'phylum')
+_, alone_out, alone, *_ = run(ROWS[2:4], TABLE, '--min-coverage', '0')
+check('alone, with no Gentianales in the input to move it to, Leichhardtia goes to review, unchanged',
+      alone['Leichhardtia'][0]['decision'] == 'review' and alone_out == ROWS[2:4])
+ALONE = [('L3', f'{PLANT};o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis')]
+_, alone_out, alone, *_ = run(ALONE, TABLE, '--min-coverage', '0', ranks='all')
+check('so it does when the ranks above agree with the backbone, all ranks checked',
+      alone['Leichhardtia'][0]['decision'] == 'review' and 'Gentianales, not a name of the taxonomy' in alone['Leichhardtia'][0]['reason']
+      and alone_out == ALONE)
+_, alone_out, alone, *_ = run(ALONE, TABLE, '--min-coverage', '0')
+check('and with the genus only checked', alone['Leichhardtia'][0]['decision'] == 'review' and alone_out == ALONE)
+for label, family in (('a synonym of its own', 'Aceraceae'), ('beside its own in one order', 'Rutaceae')):
+    CUT = [('C2', f'{PLANT};o__Sapindales;f__{family};g__Acer;s__Acer_campestre')]
+    _, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks='all')
+    check(f'a family the backbone has as {label} is kept, and said', cut['Acer'][0]['decision'] == 'kept' and cut_out == CUT
+          and cut['Acer'][0]['reason'] == f'the backbone agrees; family: {family}, Sapindaceae in the backbone')
 check('the release comes from the info file', lei['release'] == 'COL26 Base (2026-12-04)')
 check('Swartzia, filed as a moss, is corrected to Fabaceae',
       t['Swartzia'][0]['decision'] == 'corrected'
@@ -204,6 +219,10 @@ check('GTDB lineages are prokaryotes: skipped, nothing to check',
 code, out, t, warn, summary, _ = run(ROWS + GTDB, TABLE)
 check('a GTDB lineage among plants is skipped alone, the plants are still checked',
       t['Bacillus'][0]['decision'] == 'skipped' and t['Leichhardtia'][0]['decision'] == 'corrected' and out[-1] == GTDB[0])
+NO_DOMAIN = [('B1', 'p__Bacillota;c__Bacilli;o__Caryophanales;f__Bacillaceae;g__Bacillus')]
+code, out, t, *_ = run(NO_DOMAIN, TABLE, '--min-coverage', '0')
+check('a prokaryote without its domain, placed among the prokaryotes by the backbone, is skipped',
+      t['Bacillus'][0]['decision'] == 'skipped' and t['Bacillus'][0]['kingdom'] == 'Bacillati' and out == NO_DOMAIN)
 SILVA = [('V1', 'd__Eukaryota;p__Tracheophyta;c__Magnoliopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis')]
 code, out, t, *_ = run(SILVA, TABLE, '--min-coverage', '0')
 check('a d__Eukaryota lineage (SILVA) is checked', t['Leichhardtia'][0]['decision'] != 'skipped')

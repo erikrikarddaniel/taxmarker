@@ -75,6 +75,40 @@ nextflow_function {
         }
     }
 
+    test("needsBackbone: lineages whose ranks cannot be told need none") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'U1\\tEukaryota;Fungi;Ascomycota;Saccharomycetes;Saccharomycetales;Saccharomycetaceae;Saccharomyces\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("needsBackbone: an unprefixed lineage ending in a binomial needs a backbone") {
+        function "needsBackbone"
+        when {
+            function {
+                """
+                def tax = java.nio.file.Files.createTempFile('needs', '.tax')
+                tax.text = 'U1\\tEukaryota;Fungi;Saccharomycetaceae;Saccharomyces;Saccharomyces cerevisiae\\n'
+                input[0] = tax
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == true
+        }
+    }
+
     test("isBuilt: a table whose info counts its name usages is reused") {
         function "isBuilt"
         when {
@@ -121,6 +155,25 @@ nextflow_function {
                 def dir = java.nio.file.Files.createTempDirectory('cache')
                 def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
                 def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t0\\n'
+                input[0] = table
+                input[1] = info
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result == false
+        }
+    }
+
+    test("isBuilt: a table of another table version is not reused") {
+        function "isBuilt"
+        when {
+            function {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('cache')
+                def table = dir.resolve('col.names.tsv.gz'); table.text = 'x'
+                def info = dir.resolve('col.info.tsv'); info.text = 'usages\\t26\\ntable_version\\t0\\n'
                 input[0] = table
                 input[1] = info
                 """

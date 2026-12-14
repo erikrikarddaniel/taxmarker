@@ -37,6 +37,9 @@ import zipfile
 from taxmarker_common import BACKBONE_COLUMNS, BACKBONE_NAMED, BACKBONE_OPTIONAL, BACKBONE_RANKS, fold, is_any_synonym, opener
 
 LINE = re.compile(r'^( *)([=?†×]*)(.*?)\s*\[([^\]]+)\]\s*$')
+# Raised whenever the table built from the same release changes, so that a cached table of
+# an older version is built again (isBuilt in subworkflows/local/taxonomy_backbone).
+TABLE_VERSION = 1
 SPECIES_RANKS = {'species', 'subspecies', 'variety', 'subvariety', 'form', 'subform', 'infraspecific name'}
 # A synonym whose authorship says the name was used for another taxon (`auct.`, `sensu`
 # someone, not sensu lato or stricto): a misapplied name, which the check never follows.
@@ -204,6 +207,7 @@ def main():
                 print(key, meta[key], sep='\t', file=out)
         print('format', 'ColDP' if coldp else 'TextTree', sep='\t', file=out)
         print('usages', usages, sep='\t', file=out)
+        print('table_version', TABLE_VERSION, sep='\t', file=out)
 
 
 if __name__ == '__main__':
