@@ -107,12 +107,33 @@ def best_hit(candidates, index):
     return predicted, confidences[index]
 
 
+def taxon_counts(tax):
+    """{lineage down to a rank: number of sequences in that taxon}."""
+    return Counter(tuple(lineage[:i + 1]) for lineage in tax.values() for i in range(len(lineage)))
+
+
+def unresolved_matcher(pattern):
+    """A function telling whether a rank name is a placeholder: `pattern` is searched in the name
+    without its rank prefix, as PREPAREINPUT does. No pattern matches nothing."""
+    regex = re.compile(pattern) if pattern else None
+    return lambda name: regex is not None and regex.search(rank_name(name)) is not None
+
+
+def disagreement(declared, candidates, index, min_confidence):
+    """(predicted lineage, confidence) when the best hit names another taxon than `declared` at
+    the rank `index` (counted from the root, from 0) with at least `min_confidence`, else None."""
+    best = best_hit(candidates, index)
+    if best is not None and declared[index] != best[0][index] and best[1] >= min_confidence:
+        return best
+    return None
+
+
 def first_pass_flags(tax, hits, filter_rank, min_confidence):
     """The sequences whose best hit disagrees with the declared taxon at the rank `filter_rank`
     (counted from the leaf, from 1) with at least `min_confidence`: {name: original, predicted,
     confidence, mismatch_rank}. A taxon with no member besides the sequence itself is not checked,
     as raxtax never sees the sequence it classifies."""
-    members = Counter(tuple(lineage[:i + 1]) for lineage in tax.values() for i in range(len(lineage)))
+    members = taxon_counts(tax)
     flagged = {}
     for name, candidates in hits.items():
         declared = tax.get(name)
@@ -121,21 +142,50 @@ def first_pass_flags(tax, hits, filter_rank, min_confidence):
         index = len(declared) - filter_rank
         if index < 0 or members[tuple(declared[:index + 1])] < 2:
             continue
-        best = best_hit(candidates, index)
-        if best is None:
-            continue
-        predicted, confidence = best
-        if declared[index] != predicted[index] and confidence >= min_confidence:
-            flagged[name] = {'original': declared, 'predicted': predicted, 'confidence': confidence,
-                             'mismatch_rank': index + 1}
+        best = disagreement(declared, candidates, index, min_confidence)
+        if best is not None:
+            flagged[name] = {'original': declared, 'predicted': best[0], 'confidence': best[1],
+                             'mismatch_rank': index + 1, 'method': 'raxtax'}
     return flagged
 
 
-def leave_out_group(declared, rank):
-    """The taxon at `rank` (counted from the leaf, from 1) as its lineage down to it, or None when
-    the lineage is shorter."""
-    index = len(declared) - rank
-    return tuple(declared[:index + 1]) if index >= 0 else None
+def doubted_by_first_pass(tax, hits, filter_rank, confidence, unresolved):
+    """The sequences the first pass doubts: the best hit names another taxon with at least `confidence`
+    at the rank `filter_rank` or at any rank above it. Above the filter rank a placeholder name, declared
+    or predicted, is no evidence. They are left out of the references of the second pass, so that a wrong
+    sequence does not flag its mates, however far up its lineage is wrong."""
+    members = taxon_counts(tax)
+    doubted = set()
+    for name, candidates in hits.items():
+        declared = tax.get(name)
+        if declared is None:
+            continue
+        filter_index = len(declared) - filter_rank
+        for index in range(filter_index, -1, -1):
+            if members[tuple(declared[:index + 1])] < 2:
+                continue
+            best = disagreement(declared, candidates, index, confidence)
+            if best is not None and (index == filter_index or not (unresolved(declared[index]) or unresolved(best[0][index]))):
+                doubted.add(name)
+                break
+    return doubted
+
+
+def lineage_depth(tax):
+    """The number of ranks of the deepest lineage."""
+    return max((len(lineage) for lineage in tax.values()), default=0)
+
+
+def leave_out_index(tax, rank):
+    """The position, counted from the root from 0, of the rank `rank` counted from the deepest rank of
+    the taxonomy (1 is the most specific). A lineage the pipeline shortened at an unresolved rank keeps the
+    position of its ranks, so that it is left out with the rest of its taxon."""
+    return lineage_depth(tax) - rank
+
+
+def leave_out_group(declared, index):
+    """The taxon at position `index` as its lineage down to it, or None when the lineage stops above."""
+    return tuple(declared[:index + 1]) if 0 <= index < len(declared) else None
 
 
 def deal_folds(groups, folds):

@@ -27,6 +27,7 @@ nextflow_process {
                     [],
                     [],
                 ]
+                input[1] = 0
                 """
             }
         }
@@ -82,6 +83,7 @@ nextflow_process {
                     [],
                     [],
                 ]
+                input[1] = 0
                 """
             }
         }
@@ -126,6 +128,7 @@ nextflow_process {
                     [],
                     [],
                 ]
+                input[1] = 0
                 """
             }
         }
@@ -173,6 +176,7 @@ nextflow_process {
                     [],
                     [],
                 ]
+                input[1] = 0
                 """
             }
         }
@@ -190,7 +194,7 @@ nextflow_process {
 
         when {
             params {
-                module_args = '--filter-rank 2 --min-confidence 0.9 --leave-out-rank 2'
+                module_args = '--filter-rank 2 --min-confidence 0.9'
             }
             process {
                 """
@@ -228,6 +232,7 @@ nextflow_process {
                     file(f)
                 }
                 input[0] = [ [ id:'twopass' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), outs, file(dir.resolve('folds.tsv')) ]
+                input[1] = 2
                 """
             }
         }
@@ -244,15 +249,126 @@ nextflow_process {
                 { assert flagged.keySet() == ['B3', 'X1', 'X2', 'X3'] as Set },
                 { assert rows.size() == 4 },
                 { assert flagged['X1'][1] == 'Bacteria;FamB;GenX;SpX1' && flagged['X1'][2] == 'Bacteria;FamA;GenA;SpA1' },
-                { assert flagged['X1'][3] == '1.000000' && flagged['X1'][5] == '2' && flagged['X1'][6] == 'raxtax' },
-                // B3 is flagged by both passes and listed once, as the first pass has it (the genus, rank 3 from the root).
-                { assert flagged['B3'][5] == '3' },
+                { assert flagged['X1'][3] == '1.000000' && flagged['X1'][5] == '2' && flagged['X1'][6] == 'raxtax_leaveout' },
+                // B3 is flagged by both passes and listed once, as the first pass has it (the genus, rank 3 from the root, method raxtax).
+                { assert flagged['B3'][5] == '3' && flagged['B3'][6] == 'raxtax' },
                 // FamZ has no other genus: with its genus left out the family cannot be tested.
                 { assert !flagged.containsKey('Z1') && !flagged.containsKey('Z2') },
                 // A disagreement below --min-confidence does not count, and neither does the genus-mate B1, B2 agreeing on FamB.
                 { assert !flagged.containsKey('A3') && !flagged.containsKey('B1') && !flagged.containsKey('B2') },
                 { assert kept as Set == ['A1', 'A2', 'A3', 'B1', 'B2', 'Z1', 'Z2'] as Set },
                 { assert snapshot(path(process.out.mislabels[0][1]).text).match("second_pass") },
+            )
+        }
+
+    }
+
+    test("taxmarker - second pass: a genus with lineages shortened at the genus is left out as one") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --min-confidence 0.9'
+            }
+            process {
+                """
+                // Abc is filed under FamB but its sequences find FamA. Abc3 and Abc4 are Abc_sp, trimmed to the genus:
+                // counted from the leaf their rank 2 would be the family, counted from the deepest lineage it is Abc.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2', A3: 'Bacteria;FamA;GenA;SpA3',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2', B3: 'Bacteria;FamB;GenB;SpB3',
+                    Abc1: 'Bacteria;FamB;Abc;Abc_x', Abc2: 'Bacteria;FamB;Abc;Abc_y', Abc3: 'Bacteria;FamB;Abc', Abc4: 'Bacteria;FamB;Abc',
+                ]
+                def foldOf = [ A1: 1, A2: 1, A3: 1, B1: 2, B2: 2, B3: 2, Abc1: 3, Abc2: 3, Abc3: 3, Abc4: 3 ]
+                def hits = lineage.keySet().collect { n ->
+                    def hit = n.startsWith('Abc') ? 'Bacteria,FamA,GenA,SpA1' : lineage[n].replace(';', ',')
+                    def conf = n.startsWith('Abc') ? '1.00,1.00,0.95,0.50' : '1.00,1.00,1.00,0.50'
+                    "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${hit}\\t\${conf}\\t0.0\\t0.9"
+                }
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = lineage.keySet().collect { n -> "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${lineage[n].replace(';', ',')}\\t1.00,1.00,1.00,0.50\\t0.0\\t0.9" }.join('\\n') + '\\n'
+                dir.resolve('folds.tsv').text = 'seq_name\\tfold\\tin_database\\n' + lineage.keySet().collect { n -> "\${n}\\t\${foldOf[n]}\\t1" }.join('\\n') + '\\n'
+                def outs = [1, 2, 3].collect { k ->
+                    def f = java.nio.file.Files.createDirectory(dir.resolve("fold\${k}")).resolve('raxtax.out')
+                    f.text = hits.findAll { h -> foldOf[h.split(';')[0]] == k }.join('\\n') + '\\n'
+                    file(f)
+                }
+                input[0] = [ [ id:'shortened' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), outs, file(dir.resolve('folds.tsv')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def rows = path(process.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+
+            assertAll(
+                // All four sequences of the genus are found at the family, the trimmed ones too.
+                { assert rows.collect { it[0] } as Set == ['Abc1', 'Abc2', 'Abc3', 'Abc4'] as Set },
+                { assert rows.every { it[5] == '2' && it[6] == 'raxtax_leaveout' } },
+            )
+        }
+
+    }
+
+    test("taxmarker - second pass: a placeholder rank is not evidence") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = "--filter-rank 2 --min-confidence 0.9 --unresolved-pattern 'Incertae_sedis'"
+            }
+            process {
+                """
+                // C finds FamA although its declared family is a placeholder, D finds a placeholder family,
+                // and R finds FamA with a real family declared: only R is flagged.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    C1: 'Bacteria;f__FamC_fam_Incertae_sedis;GenC;SpC1', C2: 'Bacteria;f__FamC_fam_Incertae_sedis;GenC;SpC2',
+                    Q1: 'Bacteria;f__FamC_fam_Incertae_sedis;GenQ;SpQ1', Q2: 'Bacteria;f__FamC_fam_Incertae_sedis;GenQ;SpQ2',
+                    P1: 'Bacteria;f__FamP_fam_Incertae_sedis;GenP;SpP1', P2: 'Bacteria;f__FamP_fam_Incertae_sedis;GenP;SpP2',
+                    D1: 'Bacteria;FamD;GenD;SpD1', D2: 'Bacteria;FamD;GenD;SpD2',
+                    E1: 'Bacteria;FamD;GenE;SpE1', E2: 'Bacteria;FamD;GenE;SpE2',
+                    R1: 'Bacteria;FamR;GenR;SpR1', R2: 'Bacteria;FamR;GenR;SpR2',
+                    S1: 'Bacteria;FamR;GenS;SpS1', S2: 'Bacteria;FamR;GenS;SpS2',
+                ]
+                def foldOf = [ A1: 1, A2: 1, C1: 2, C2: 2, Q1: 3, Q2: 3, P1: 4, P2: 4, D1: 5, D2: 5, E1: 6, E2: 6, R1: 7, R2: 7, S1: 8, S2: 8 ]
+                def wrong = [ C1: 'Bacteria,FamA,GenA,SpA1', C2: 'Bacteria,FamA,GenA,SpA1',
+                              D1: 'Bacteria,f__FamP_fam_Incertae_sedis,GenP,SpP1', D2: 'Bacteria,f__FamP_fam_Incertae_sedis,GenP,SpP1',
+                              R1: 'Bacteria,FamA,GenA,SpA1', R2: 'Bacteria,FamA,GenA,SpA1' ]
+                def rows = lineage.keySet().collect { n ->
+                    def own = lineage[n].replace(';', ',')
+                    "\${n};tax=\${own};\\t\${wrong.containsKey(n) ? wrong[n] : own}\\t1.00,1.00,0.95,0.50\\t0.0\\t0.9"
+                }
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = lineage.keySet().collect { n -> "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${lineage[n].replace(';', ',')}\\t1.00,1.00,1.00,0.50\\t0.0\\t0.9" }.join('\\n') + '\\n'
+                dir.resolve('folds.tsv').text = 'seq_name\\tfold\\tin_database\\n' + lineage.keySet().collect { n -> "\${n}\\t\${foldOf[n]}\\t1" }.join('\\n') + '\\n'
+                def outs = (1..8).collect { k ->
+                    def f = java.nio.file.Files.createDirectory(dir.resolve("fold\${k}")).resolve('raxtax.out')
+                    f.text = rows.findAll { r -> foldOf[r.split(';')[0]] == k }.join('\\n') + '\\n'
+                    file(f)
+                }
+                input[0] = [ [ id:'placeholder' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), outs, file(dir.resolve('folds.tsv')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def flagged = path(process.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t')[0] } as Set
+
+            assertAll(
+                { assert flagged == ['R1', 'R2'] as Set },
             )
         }
 
@@ -273,6 +389,7 @@ nextflow_process {
                     [],
                     [],
                 ]
+                input[1] = 0
                 """
             }
         }

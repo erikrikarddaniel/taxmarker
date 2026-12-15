@@ -9,6 +9,7 @@ process RAXTAXFOLDS {
 
     input:
     tuple val(meta), path(raxtax_out), path(taxonomy), path(raxtax_fasta)
+    val leave_out_rank
 
     output:
     tuple val(meta), path("*.folds.tsv"),                                                                emit: table
@@ -22,7 +23,7 @@ process RAXTAXFOLDS {
     def prefix = task.ext.prefix ?: "${meta.id}"
     def args   = task.ext.args   ?: ''
     """
-    raxtaxfolds.py "${raxtax_out}" "${taxonomy}" "${raxtax_fasta}" "${prefix}" ${args}
+    raxtaxfolds.py "${raxtax_out}" "${taxonomy}" "${raxtax_fasta}" "${prefix}" --leave-out-rank ${leave_out_rank} ${args}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

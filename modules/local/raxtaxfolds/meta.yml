@@ -37,6 +37,9 @@ input:
         type: file
         description: The sequences in raxtax's format (`>id;tax=rank1,rank2,...;`), as RAXTAXFORMAT writes them.
         pattern: "*.raxtax.fasta"
+  - - leave_out_rank:
+        type: integer
+        description: Rank, counted from the deepest rank of the taxonomy (1 is the most specific), whose taxa are left out together; 2 is the genus in a taxonomy that ends at the species.
 output:
   table:
     - - meta:

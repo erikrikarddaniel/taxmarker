@@ -9,6 +9,7 @@ process RAXTAXFILTER {
 
     input:
     tuple val(meta), path(raxtax_out), path(taxonomy), path(alignment), path(second_pass_out, stageAs: 'second?/*'), path(folds)
+    val leave_out_rank
 
     output:
     tuple val(meta), path("*.filtered.tax"),   emit: taxonomy
@@ -22,7 +23,7 @@ process RAXTAXFILTER {
     script:
     def prefix = task.ext.prefix ?: "${meta.id}"
     def args   = task.ext.args   ?: ''
-    def second = folds ? "--folds ${folds} --second-pass-out ${second_pass_out ? 'second*/raxtax.out' : ''}" : ''
+    def second = folds ? "--folds ${folds} --leave-out-rank ${leave_out_rank} --second-pass-out ${second_pass_out ? 'second*/raxtax.out' : ''}" : ''
     """
     raxtaxfilter.py "${raxtax_out}" "${taxonomy}" "${alignment}" \\
         "${prefix}.filtered.tax" "${prefix}.filtered.fasta" "${prefix}.mislabels.tsv" \\

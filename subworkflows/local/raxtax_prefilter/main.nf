@@ -16,8 +16,8 @@
          at params.raxtax_filter_rank                         (RAXTAXFILTER)
 
     With leave_out_rank above 0, a second pass follows step 2: the sequences sharing a taxon at that rank
-    (counted from the leaf, 2 is the genus) are dealt into folds (RAXTAXFOLDS), each fold is classified
-    against a database of the other folds without the sequences the first pass flagged (RAXTAX_LEAVEOUT),
+    (counted from the deepest rank of the taxonomy, 2 is the genus) are dealt into folds (RAXTAXFOLDS), each fold
+    is classified against a database of the other folds without the sequences the first pass doubts (RAXTAX_LEAVEOUT),
     and step 3 flags a sequence the second pass finds elsewhere at any rank above the left-out one. A taxon
     cannot support itself in the first pass, and a wrong label shared by a whole taxon is found in the second.
 
@@ -25,7 +25,7 @@
 
     Sequences RAXTAXFILTER flags never reach alignment or EPA-ng placement: they're
     reported directly in the final mislabels output (see workflows/taxmarker.nf), tagged
-    method=raxtax to distinguish them from SATIVAEPANG_MISREPORT's (method=sativa) rows.
+    method=raxtax (raxtax_leaveout for the second pass) to distinguish them from SATIVAEPANG_MISREPORT's (method=sativa) rows.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
@@ -39,7 +39,7 @@ workflow RAXTAX_PREFILTER {
 
     take:
     ch_input       // channel: [ val(meta), path(taxonomy), path(sequences) ]; taxonomy is seq_name<TAB>rank1;rank2;..., sequences unaligned FASTA, already normalised by the caller
-    leave_out_rank // value:   rank, counted from the leaf, whose taxa a second pass leaves out; 0 for the first pass alone
+    leave_out_rank // value:   rank, counted from the deepest rank of the taxonomy, whose taxa a second pass leaves out; 0 for the first pass alone
 
     main:
     // Rewrite headers to raxtax's `>id;tax=<lineage>;` form.
@@ -54,7 +54,7 @@ workflow RAXTAX_PREFILTER {
     def ch_second_pass = channel.empty()
     def ch_folds_table = channel.empty()
     if (leave_out_rank > 0) {
-        RAXTAXFOLDS(RAXTAX.out.out.join(ch_input).join(ch_raxtax_fasta).map { meta, raxtax_out, tax, _seq, fasta -> [ meta, raxtax_out, tax, fasta ] })
+        RAXTAXFOLDS(RAXTAX.out.out.join(ch_input).join(ch_raxtax_fasta).map { meta, raxtax_out, tax, _seq, fasta -> [ meta, raxtax_out, tax, fasta ] }, leave_out_rank)
 
         // One task per fold, each with its own database: query and database travel together under the
         // fold's own meta, and the results are grouped on the sample again by the number of folds.
@@ -62,7 +62,7 @@ workflow RAXTAX_PREFILTER {
             def query_files = [ queries ].flatten()
             query_files.collect { query ->
                 def fold = (query.name =~ /\.fold(\d+)\.query\.fasta$/)[0][1]
-                [ meta + [ fold: fold as int, folds: query_files.size() ], query, [ databases ].flatten().find { it.name.endsWith(".fold${fold}.database.fasta") } ]
+                [ meta + [ fold: fold as int, folds: query_files.size() ], query, [ databases ].flatten().find { db -> db.name.endsWith(".fold${fold}.database.fasta") } ]
             }
         })
         ch_second_pass = RAXTAX_LEAVEOUT.out.out
@@ -76,10 +76,11 @@ workflow RAXTAX_PREFILTER {
         RAXTAX.out.out.join(ch_input)
             .join(ch_second_pass, remainder: true)
             .join(ch_folds_table, remainder: true)
-            .map { meta, raxtax_out, tax, seq, second_pass_out, folds -> [ meta, raxtax_out, tax, seq, second_pass_out ?: [], folds ?: [] ] }
+            .map { meta, raxtax_out, tax, seq, second_pass_out, folds -> [ meta, raxtax_out, tax, seq, second_pass_out ?: [], folds ?: [] ] },
+        leave_out_rank
     )
 
     emit:
     kept      = RAXTAXFILTER.out.taxonomy.join(RAXTAXFILTER.out.alignment) // channel: [ val(meta), path(taxonomy), path(sequences) ], sequences NOT flagged by raxtax
-    mislabels = RAXTAXFILTER.out.mislabels                                 // channel: [ val(meta), path(tsv) ], raxtax-flagged sequences, method=raxtax
+    mislabels = RAXTAXFILTER.out.mislabels                                 // channel: [ val(meta), path(tsv) ], raxtax-flagged sequences, method=raxtax or raxtax_leaveout
 }

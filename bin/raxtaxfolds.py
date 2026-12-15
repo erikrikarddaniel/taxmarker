@@ -3,15 +3,18 @@
 """Split a raxtax-formatted reference set into folds for a leave-group-out classification.
 
 The sequences with the same taxon at --leave-out-rank are in the same fold, and each fold comes with a
-database of the sequences of the other folds. A sequence the first raxtax pass flagged with at least
---remove-confidence is in no database, but is still in a fold. A sequence whose lineage does not reach
-the rank belongs to no fold (0): it is in every database and is not queried.
+database of the sequences of the other folds. A sequence the first raxtax pass doubts, with at least
+--remove-confidence, at the filter rank or above, is in no database, but is still in a fold. The rank is
+counted from the deepest rank of the taxonomy, so a lineage shortened at an unresolved rank is left out with
+its taxon. A sequence whose lineage stops above the rank belongs to no fold (0): it is in every database
+and is not queried.
 
 Writes <prefix>.folds.tsv and, for each fold with a non-empty database, <prefix>.fold<N>.query.fasta
 and <prefix>.fold<N>.database.fasta.
 """
 import argparse
-from taxmarker_common import deal_folds, first_pass_flags, leave_out_group, read_raxtax, read_taxonomy
+import sys
+from taxmarker_common import deal_folds, doubted_by_first_pass, leave_out_group, leave_out_index, lineage_depth, read_raxtax, read_taxonomy, unresolved_matcher
 
 parser = argparse.ArgumentParser()
 parser.add_argument('raxtax_out')
@@ -21,14 +24,20 @@ parser.add_argument('prefix')
 parser.add_argument('--filter-rank', type=int, default=1,
                     help='Leaf-counted rank of the first pass, as for raxtaxfilter.py.')
 parser.add_argument('--leave-out-rank', type=int, required=True,
-                    help='Leaf-counted rank (1 = most specific) whose taxa are left out together.')
+                    help='Rank, counted from the deepest rank of the taxonomy (1 = most specific), whose taxa are left out together.')
 parser.add_argument('--folds', type=int, default=10, help='Number of folds.')
 parser.add_argument('--remove-confidence', type=float, default=0.5,
-                    help='Confidence from which a sequence flagged by the first pass leaves the databases.')
+                    help='Confidence from which a sequence the first pass doubts leaves the databases.')
+parser.add_argument('--min-confidence', type=float, default=None,
+                    help='Confidence of the flags of the pipeline; when lower than --remove-confidence, it is the one used, '
+                         'so that no flagged sequence stays in a database.')
+parser.add_argument('--unresolved-pattern', default='', help='Regular expression for placeholder rank names, which are no evidence above the filter rank.')
 opts = parser.parse_args()
 
 tax = read_taxonomy(opts.taxonomy)
-removed = set(first_pass_flags(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, opts.remove_confidence))
+remove_confidence = opts.remove_confidence if opts.min_confidence is None else min(opts.remove_confidence, opts.min_confidence)
+removed = doubted_by_first_pass(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, remove_confidence,
+                                unresolved_matcher(opts.unresolved_pattern))
 
 records = []
 with open(opts.raxtax_fasta) as fh:
@@ -38,9 +47,15 @@ with open(opts.raxtax_fasta) as fh:
         else:
             records[-1][1].append(line)
 
-group = {name: leave_out_group(tax[name], opts.leave_out_rank) if name in tax else None for name, _ in records}
+index = leave_out_index(tax, opts.leave_out_rank)
+group = {name: leave_out_group(tax[name], index) if name in tax else None for name, _ in records}
 fold_of_group = deal_folds([g for g in group.values() if g is not None], opts.folds)
 fold = {name: fold_of_group[g] if g is not None else 0 for name, g in group.items()}
+if not fold_of_group:
+    sys.exit(f'no sequence has a taxon at rank {opts.leave_out_rank}: the deepest lineage has {lineage_depth(tax)} ranks')
+if sum(1 for k in fold.values() if k == 0) * 2 > len(fold):
+    print(f'warning: most sequences are in no fold, as their lineages stop above rank {opts.leave_out_rank} '
+          f'of the deepest lineage ({lineage_depth(tax)} ranks)', file=sys.stderr)
 
 with open(f'{opts.prefix}.folds.tsv', 'w') as out:
     print('seq_name\tfold\tin_database', file=out)

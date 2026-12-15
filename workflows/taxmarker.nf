@@ -45,7 +45,7 @@ workflow TAXMARKER {
     sequence_weights   // value:   path to a two-column weight table, or null/empty if not supplied
     min_weight         // value:   absolute weight cutoff, or null/empty to skip it
     skip_raxtax        // value:   skip the raxtax prefilter?
-    raxtax_leave_out_rank // value: rank, counted from the leaf, whose taxa the raxtax prefilter leaves out in a second pass, or 0 for the first pass alone
+    raxtax_leave_out_rank // value: rank, counted from the deepest rank of the taxonomy, whose taxa the raxtax prefilter leaves out in a second pass, or 0 for the first pass alone
     skip_gapfilter     // value:   skip the gap filter (already-aligned or MAFFT-aligned input)?
     skip_profile_cover // value:   skip the profile-coverage filter (hmmalign-derived input)?
     skip_sativa        // value:   skip the phylogenetic placement subworkflow entirely?
