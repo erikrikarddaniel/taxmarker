@@ -52,6 +52,7 @@ params {
     cluster_identity: Float
     raxtax_filter_rank: Integer
     raxtax_min_confidence: Float
+    raxtax_leave_out_rank: Integer
     min_nongap: Float
     min_profile_cover: Float
     min_profile_cover_rescue: Float
@@ -103,6 +104,7 @@ workflow NFCORE_TAXMARKER {
         params.sequence_weights,
         params.min_weight,
         params.skip_raxtax,
+        params.raxtax_leave_out_rank,
         params.skip_gapfilter,
         params.skip_profile_cover,
         params.skip_sativa,

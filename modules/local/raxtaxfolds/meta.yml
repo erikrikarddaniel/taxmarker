@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "raxtaxfolds"
+description: |
+  Split a raxtax-formatted reference set into folds for a leave-group-out classification:
+  the sequences sharing a taxon at a chosen rank go to the same fold, and each fold comes with
+  a database of the other folds. A sequence the first raxtax pass (database == query) flagged
+  with at least a given confidence leaves every database, but is still queried.
+keywords:
+  - taxonomy
+  - raxtax
+  - folds
+  - taxmarker
+tools:
+  - "biopython":
+      description: "Freely available tools for computational molecular biology."
+      homepage: "https://biopython.org"
+      documentation: "https://biopython.org/wiki/Documentation"
+      tool_dev_url: "https://github.com/biopython/biopython"
+      doi: "10.1093/bioinformatics/btp163"
+      licence: ["Biopython License Agreement"]
+      identifier: biotools:biopython
+
+input:
+  - - meta:
+        type: map
+        description: Groovy Map containing sample information. e.g. `[
+          id:'sample1' ]`
+    - raxtax_out:
+        type: file
+        description: raxtax's result of the first pass, in which database and query are the same file.
+        pattern: "*/raxtax.out"
+    - taxonomy:
+        type: file
+        description: Tab-separated declared taxonomy labels (seq_name<TAB>rank1;rank2;...).
+        pattern: "*.{tax,tsv}"
+    - raxtax_fasta:
+        type: file
+        description: The sequences in raxtax's format (`>id;tax=rank1,rank2,...;`), as RAXTAXFORMAT writes them.
+        pattern: "*.raxtax.fasta"
+output:
+  table:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - "*.folds.tsv":
+          type: file
+          description: |
+            One row per sequence: seq_name, fold, and in_database (0 for a sequence the first pass
+            flagged, which no database holds).
+          pattern: "*.folds.tsv"
+  folds:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - "*.query.fasta":
+          type: file
+          description: The sequences of each fold (`<prefix>.fold<N>.query.fasta`); none when no fold has a database.
+          pattern: "*.query.fasta"
+      - "*.database.fasta":
+          type: file
+          description: The database of each fold (`<prefix>.fold<N>.database.fasta`): the sequences of the other folds that no first pass flagged.
+          pattern: "*.database.fasta"
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The version of Python
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The version of Python
+authors:
+  - "@erikrikarddaniel"
+maintainers:
+  - "@erikrikarddaniel"

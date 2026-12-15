@@ -308,6 +308,12 @@ The checked rank is set by `--raxtax_filter_rank`, counted from the end of the l
 A sequence is not checked if its lineage is shorter than that rank, or if no other sequence has the same declared taxon at that rank.
 Flagged sequences are reported in the [mislabels table](#mislabels) and do not go on to the placement step.
 
+With `--raxtax_leave_out_rank` (default 0, off), a second pass follows, which finds a wrong lineage that a whole taxon shares.
+The sequences with the same taxon at that rank, counted from the end of the lineage (2 is the genus in a lineage that ends at species), are dealt into ten groups, and each group is classified against the sequences of the others.
+The sequences the first pass flagged with a confidence of 0.5 or more are left out of those references, so that one wrong sequence does not flag its genus-mates.
+A sequence is flagged when its best hit in the second pass disagrees with its declared taxon at any rank above the left-out one, with a confidence of at least `--raxtax_min_confidence`; a rank at which the declared taxon has no member outside the group is not checked.
+The flags of the two passes add up, so more sequences are flagged than with the first pass alone, and the finest rank the second pass flags at is the `mismatch_rank` of its rows.
+
 ## Alignment
 
 Only unaligned sequences are aligned: sequences that all have the same length when the input is prepared are taken as aligned and go straight to the [gap filter](#gap-filter).

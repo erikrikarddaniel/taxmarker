@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- [#NN](https://github.com/nf-core/taxmarker/pull/NN) `--raxtax_leave_out_rank` adds a second raxtax pass to the prefilter, in which the sequences of each taxon at that rank (2 is the genus) are classified against the others, so that a wrong lineage shared by a whole genus is flagged; the sequences the first pass flags are left out of the references of the second, so that a single wrong sequence does not flag its genus-mates (off by default). Part of [#140](https://github.com/nf-core/taxmarker/issues/140) (by @erikrikarddaniel)
 - [#145](https://github.com/nf-core/taxmarker/pull/145) The lineages of the taxonomy are checked against the Catalogue of Life right after the input preparation, and what it places elsewhere is listed, and rewritten in the taxonomy's own vocabulary with `--taxonomy_backbone_apply` (`--taxonomy_backbone`, `auto` by default; `none` to disable). See [Taxonomy backbone](docs/usage/taxonomy_backbone.md). Fixes [#78](https://github.com/nf-core/taxmarker/issues/78) (by @Aaramis)
 
 ### `Changed`

@@ -1,0 +1,71 @@
+{
+    "folds_table": {
+        "content": [
+            "seq_name\tfold\tin_database\nA1\t1\t1\nA2\t1\t1\nB1\t3\t1\nB2\t3\t1\nC1\t2\t1\nC2\t2\t0\nD1\t4\t1\nD2\t4\t1\n"
+        ],
+        "timestamp": "2026-12-15T13:10:15.43378327",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "taxmarker - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "folds"
+                        },
+                        "folds.folds.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "folds"
+                        },
+                        [
+                            "folds.fold1.query.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ],
+                        [
+                            "folds.fold1.database.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ]
+                    ]
+                ],
+                "2": [
+                    "versions.yml:md5,b9dea02023a24e4f1aa9efdf426adc0e"
+                ],
+                "folds": [
+                    [
+                        {
+                            "id": "folds"
+                        },
+                        [
+                            "folds.fold1.query.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ],
+                        [
+                            "folds.fold1.database.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ]
+                    ]
+                ],
+                "table": [
+                    [
+                        {
+                            "id": "folds"
+                        },
+                        "folds.folds.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,b9dea02023a24e4f1aa9efdf426adc0e"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-15T13:02:25.916332352",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

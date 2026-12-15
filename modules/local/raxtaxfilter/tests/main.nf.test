@@ -24,6 +24,8 @@ nextflow_process {
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.out', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.fasta', checkIfExists: true),
+                    [],
+                    [],
                 ]
                 """
             }
@@ -77,6 +79,8 @@ nextflow_process {
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.out', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.fasta', checkIfExists: true),
+                    [],
+                    [],
                 ]
                 """
             }
@@ -119,6 +123,8 @@ nextflow_process {
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.out', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.fasta', checkIfExists: true),
+                    [],
+                    [],
                 ]
                 """
             }
@@ -164,6 +170,8 @@ nextflow_process {
                     file(dir.resolve('rank.out')),
                     file(dir.resolve('rank.tax')),
                     file(dir.resolve('rank.fasta')),
+                    [],
+                    [],
                 ]
                 """
             }
@@ -172,6 +180,80 @@ nextflow_process {
         then {
             assert process.success
             assert !path(process.out.mislabels[0][1]).text.contains('SeqQ')
+        }
+
+    }
+
+    test("taxmarker - second pass: ranks above the left-out genus") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --min-confidence 0.9 --leave-out-rank 2'
+            }
+            process {
+                """
+                // GenX (declared in FamB) is really a FamA genus: its members find each other and agree in the
+                // first pass, and with the genus left out they find GenA. FamZ has one genus only.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2', A3: 'Bacteria;FamA;GenA;SpA3',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2', B3: 'Bacteria;FamB;GenB;SpB3',
+                    X1: 'Bacteria;FamB;GenX;SpX1', X2: 'Bacteria;FamB;GenX;SpX2', X3: 'Bacteria;FamB;GenX;SpX3',
+                    Z1: 'Bacteria;FamZ;GenZ;SpZ1', Z2: 'Bacteria;FamZ;GenZ;SpZ2',
+                ]
+                def foldOf = [ A1: 1, A2: 1, A3: 1, B1: 2, B2: 2, B3: 2, X1: 3, X2: 3, X3: 3, Z1: 4, Z2: 4 ]
+                // The first pass finds B3 closest to GenA, with 0.95 at the genus.
+                def firstPass = lineage.keySet().collect { n ->
+                    def hit = n == 'B3' ? 'Bacteria,FamA,GenA,SpA1' : lineage[n].replace(';', ',')
+                    def conf = n == 'B3' ? '1.00,1.00,0.95,0.50' : '1.00,1.00,1.00,0.50'
+                    "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${hit}\\t\${conf}\\t0.0\\t0.9"
+                }
+                // The second pass: X1-X3 and Z1-Z2 find FamA with confidence 1 at the family, A3 finds FamB
+                // with 0.7, B1 finds GenX (FamB) and B3 finds GenA again.
+                def secondPass = [
+                    1: lineage.keySet().findAll { foldOf[it] == 1 }.collect { n -> n == 'A3' ? [ n, 'Bacteria,FamB,GenB,SpB1', '1.00,0.70,0.70,0.40' ] : [ n, lineage[n].replace(';', ','), '1.00,1.00,1.00,0.50' ] },
+                    2: [ [ 'B1', 'Bacteria,FamB,GenX,SpX1', '1.00,1.00,0.80,0.40' ], [ 'B2', 'Bacteria,FamB,GenX,SpX1', '1.00,1.00,0.80,0.40' ], [ 'B3', 'Bacteria,FamA,GenA,SpA1', '1.00,1.00,0.95,0.50' ] ],
+                    3: [ [ 'X1', 'Bacteria,FamA,GenA,SpA1', '1.00,1.00,0.95,0.50' ], [ 'X2', 'Bacteria,FamA,GenA,SpA2', '1.00,1.00,0.95,0.50' ], [ 'X3', 'Bacteria,FamA,GenA,SpA3', '1.00,1.00,0.95,0.50' ] ],
+                    4: [ [ 'Z1', 'Bacteria,FamA,GenA,SpA1', '1.00,1.00,0.95,0.50' ], [ 'Z2', 'Bacteria,FamA,GenA,SpA2', '1.00,1.00,0.95,0.50' ] ],
+                ]
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = firstPass.join('\\n') + '\\n'
+                dir.resolve('folds.tsv').text = 'seq_name\\tfold\\tin_database\\n' + lineage.keySet().collect { n -> "\${n}\\t\${foldOf[n]}\\t\${n == 'B3' ? 0 : 1}" }.join('\\n') + '\\n'
+                def outs = secondPass.collect { k, rows ->
+                    def f = java.nio.file.Files.createDirectory(dir.resolve("fold\${k}")).resolve('raxtax.out')
+                    f.text = rows.collect { r -> "\${r[0]};tax=\${lineage[r[0]].replace(';', ',')};\\t\${r[1]}\\t\${r[2]}\\t0.0\\t0.9" }.join('\\n') + '\\n'
+                    file(f)
+                }
+                input[0] = [ [ id:'twopass' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), outs, file(dir.resolve('folds.tsv')) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def rows      = path(process.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+            def flagged   = rows.collectEntries { [ (it[0]): it ] }
+            def kept      = path(process.out.taxonomy[0][1]).readLines().collect { it.split('\t')[0] }
+
+            assertAll(
+                // The whole genus is found at the family with the genus left out, and only that.
+                { assert flagged.keySet() == ['B3', 'X1', 'X2', 'X3'] as Set },
+                { assert rows.size() == 4 },
+                { assert flagged['X1'][1] == 'Bacteria;FamB;GenX;SpX1' && flagged['X1'][2] == 'Bacteria;FamA;GenA;SpA1' },
+                { assert flagged['X1'][3] == '1.000000' && flagged['X1'][5] == '2' && flagged['X1'][6] == 'raxtax' },
+                // B3 is flagged by both passes and listed once, as the first pass has it (the genus, rank 3 from the root).
+                { assert flagged['B3'][5] == '3' },
+                // FamZ has no other genus: with its genus left out the family cannot be tested.
+                { assert !flagged.containsKey('Z1') && !flagged.containsKey('Z2') },
+                // A disagreement below --min-confidence does not count, and neither does the genus-mate B1, B2 agreeing on FamB.
+                { assert !flagged.containsKey('A3') && !flagged.containsKey('B1') && !flagged.containsKey('B2') },
+                { assert kept as Set == ['A1', 'A2', 'A3', 'B1', 'B2', 'Z1', 'Z2'] as Set },
+                { assert snapshot(path(process.out.mislabels[0][1]).text).match("second_pass") },
+            )
         }
 
     }
@@ -188,6 +270,8 @@ nextflow_process {
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.out', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.tax', checkIfExists: true),
                     file(params.pipelines_testdata_base_path + 'taxmarker/testdata/raxtaxfilter_test.fasta', checkIfExists: true),
+                    [],
+                    [],
                 ]
                 """
             }

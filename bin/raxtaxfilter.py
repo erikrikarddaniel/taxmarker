@@ -1,39 +1,9 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from Auguste Gardette, and released under the MIT license, as part of nf-core/taxmarker.
-import sys
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 from Bio import SeqIO
-
-
-def load_taxonomy(path):
-    tax = {}
-    with open(path) as fh:
-        for line in fh:
-            line = line.rstrip('\n')
-            if not line:
-                continue
-            name, _, lineage = line.partition('\t')
-            tax[name] = [r.strip() for r in lineage.split(';')]
-    return tax
-
-
-def load_raxtax(path):
-    # Group every candidate hit by the query's bare sequence name (raxtax reports the
-    # full FASTA header, e.g. "SeqA;tax=...;", as the query identifier for a self-vs-self
-    # run since query and database are the same file).
-    hits = defaultdict(list)
-    with open(path) as fh:
-        for line in fh:
-            line = line.rstrip('\n')
-            if not line:
-                continue
-            query, lineage, confidences, _local_signal, _global_signal = line.split('\t')
-            bare_name = query.split(';', 1)[0]
-            predicted = lineage.split(',')
-            conf_values = [float(c) for c in confidences.split(',')]
-            hits[bare_name].append((predicted, conf_values))
-    return hits
+from taxmarker_common import best_hit, first_pass_flags, read_raxtax, read_taxonomy
 
 
 parser = argparse.ArgumentParser()
@@ -49,41 +19,45 @@ parser.add_argument('--filter-rank', type=int, default=1,
                           'flags the sequence as a likely mislabel.')
 parser.add_argument('--min-confidence', type=float, default=0.0,
                     help='Minimum raxtax confidence at --filter-rank for a disagreement to be flagged.')
+parser.add_argument('--folds', help='Table of the folds of the second pass, from raxtaxfolds.py.')
+parser.add_argument('--second-pass-out', nargs='*', default=[], help='raxtax.out of every fold of the second pass.')
+parser.add_argument('--leave-out-rank', type=int, default=0,
+                    help='Leaf-counted rank whose taxa were left out in the second pass (see raxtaxfolds.py).')
 opts = parser.parse_args()
 
-tax = load_taxonomy(opts.taxonomy)
-hits = load_raxtax(opts.raxtax_out)
+tax = read_taxonomy(opts.taxonomy)
+flagged = first_pass_flags(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, opts.min_confidence)
 
-# --skip-exact-matches hides a query from its own classification, so a taxon with no
-# other member can never be predicted and would always look mislabelled.
-members = Counter(tuple(lineage[:i + 1]) for lineage in tax.values() for i in range(len(lineage)))
-
-flagged = {}
-for name, candidates in hits.items():
-    declared = tax.get(name)
-    if declared is None:
-        continue
-
-    root_index = len(declared) - opts.filter_rank  # 0-indexed, root-counted position to check
-    if root_index < 0:
-        continue
-    if members[tuple(declared[:root_index + 1])] < 2:
-        continue
-
-    # Best hit = most confident at the checked rank; ties go to the most confident species.
-    candidates = [c for c in candidates if len(c[1]) > root_index]
-    if not candidates:
-        continue
-    best_predicted, best_conf = max(candidates, key=lambda c: (c[1][root_index], c[1][-1]))
-    confidence = best_conf[root_index]
-
-    if declared[root_index] != best_predicted[root_index] and confidence >= opts.min_confidence:
-        flagged[name] = {
-            'original': declared,
-            'predicted': best_predicted,
-            'confidence': confidence,
-            'mismatch_rank': root_index + 1,
-        }
+if opts.folds:
+    # Second pass: each fold was classified against a database of the other folds, without the sequences the
+    # first pass flagged. Every rank above --leave-out-rank is checked, as a taxon of the left-out group can only
+    # be found at the ranks above it, and a rank is skipped when the declared taxon has no member in the database.
+    fold, in_database = {}, {}
+    with open(opts.folds) as fh:
+        next(fh)
+        for line in fh:
+            name, k, flag = line.rstrip('\n').split('\t')
+            fold[name], in_database[name] = int(k), flag == '1'
+    in_all, in_fold = Counter(), Counter()
+    for name, lineage in tax.items():
+        if in_database.get(name):
+            for i in range(len(lineage)):
+                in_all[tuple(lineage[:i + 1])] += 1
+                in_fold[(fold[name], tuple(lineage[:i + 1]))] += 1
+    for path in opts.second_pass_out:
+        for name, candidates in read_raxtax(path).items():
+            declared = tax.get(name)
+            if declared is None or name in flagged:
+                continue
+            for index in range(len(declared) - opts.leave_out_rank - 1, -1, -1):
+                taxon = tuple(declared[:index + 1])
+                if in_all[taxon] - in_fold[(fold[name], taxon)] < 1:
+                    continue
+                best = best_hit(candidates, index)
+                if best is not None and declared[index] != best[0][index] and best[1] >= opts.min_confidence:
+                    flagged[name] = {'original': declared, 'predicted': best[0], 'confidence': best[1],
+                                     'mismatch_rank': index + 1}
+                    break
 
 kept_names = set(tax) - set(flagged)
 

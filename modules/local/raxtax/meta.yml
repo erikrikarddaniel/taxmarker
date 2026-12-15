@@ -26,7 +26,7 @@ input:
         type: file
         description: Query sequences in FASTA format (optionally gzipped). Headers are relaxed, e.g. `>query1`.
         pattern: "*.{fa,fasta,fna,fasta.gz,fna.gz}"
-  - - database:
+    - database:
         type: file
         description: |
           Reference database in FASTA format (optionally gzipped). Each header must carry a
