@@ -60,7 +60,7 @@ output:
           pattern: "*.query.fasta"
       - "*.database.fasta":
           type: file
-          description: The database of each fold (`<prefix>.fold<N>.database.fasta`): the sequences of the other folds that no first pass flagged.
+          description: The database of each fold (`<prefix>.fold<N>.database.fasta`), which holds the sequences of the other folds that no first pass flagged.
           pattern: "*.database.fasta"
   versions:
     - - ${task.process}:
