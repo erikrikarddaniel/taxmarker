@@ -24,8 +24,8 @@ nextflow_pipeline {
             def taxonomy = workflow.success ? path("$outputDir/taxonomybackbone/user-alignment.backbone.tax").readLines() : []
             assertAll(
                 { assert workflow.success },
-                { assert taxonomy.contains('UnpCCeti\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis') },
-                { assert taxonomy.contains('UxjAloci\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Fabales;f__Fabaceae;g__Swartzia;s__Swartzia_simplex') },
+                { assert taxonomy.contains('UnpCCeti\tk__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis') },
+                { assert taxonomy.contains('UxjAloci\tk__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Fabales;f__Fabaceae;g__Swartzia;s__Swartzia_simplex') },
                 { assert path("$outputDir/backbones/col_mini_txtree.names.tsv.gz").exists() },
                 { assert path("$outputDir/backbones/col_mini_txtree.info.tsv").exists() },
                 { assert snapshot(

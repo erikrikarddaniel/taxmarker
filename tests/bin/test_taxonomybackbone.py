@@ -126,6 +126,8 @@ check('an archive without a name fails', build(bad, 'bad')[0].returncode != 0)
 
 
 PLANT = 'k__Viridiplantae;p__Anthophyta;c__Eudicotyledonae'
+# The ranks up to the order: most cases are about them, and leave the ranks above as written.
+TO_ORDER = 'species,genus,family,order'
 ROWS = [
     ('A1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema;s__Abarema_cochliacarpos'),
     ('H1', f'{PLANT};o__Gentianales;f__Apocynaceae;g__Hoya;s__Hoya_carnosa'),
@@ -156,18 +158,18 @@ _, alone_out, alone, *_ = run(ROWS[2:4], TABLE, '--min-coverage', '0')
 check('alone, with no Gentianales in the input to move it to, Leichhardtia goes to review, unchanged',
       alone['Leichhardtia'][0]['decision'] == 'review' and alone_out == ROWS[2:4])
 ALONE = [('L3', f'{PLANT};o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis')]
-_, alone_out, alone, *_ = run(ALONE, TABLE, '--min-coverage', '0', ranks='all')
+_, alone_out, alone, *_ = run(ALONE, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('so it does when the ranks above agree with the backbone, all ranks checked',
       alone['Leichhardtia'][0]['decision'] == 'review' and 'Gentianales, not a name of the taxonomy' in alone['Leichhardtia'][0]['reason']
       and alone_out == ALONE)
 _, alone_out, alone, *_ = run(ALONE, TABLE, '--min-coverage', '0')
 check('and with the genus only checked', alone['Leichhardtia'][0]['decision'] == 'review' and alone_out == ALONE)
 CUT = [('C2', f'{PLANT};o__Sapindales;f__Aceraceae;g__Acer;s__Acer_campestre')]
-_, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks='all')
+_, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('a family the backbone has as a synonym of its own is kept, and said', cut['Acer'][0]['decision'] == 'kept' and cut_out == CUT
       and cut['Acer'][0]['reason'] == 'the backbone agrees; family: Aceraceae, Sapindaceae in the backbone')
 CUT = [('C3', f'{PLANT};o__Sapindales;f__Rutaceae;g__Acer;s__Acer_campestre')]
-_, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks='all')
+_, cut_out, cut, *_ = run(CUT, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('another family of the same order goes to review, unchanged', cut['Acer'][0]['decision'] == 'review' and cut_out == CUT)
 check('the release comes from the info file', lei['release'] == 'COL26 Base (2026-12-04)')
 check('Swartzia, filed as a moss, is corrected to Fabaceae',
@@ -209,7 +211,7 @@ check('a prokaryote is skipped', t['Bacillus'][0]['decision'] == 'skipped' and '
 code, out, t, *_ = run([('R1', 'k__Rhodoplantae;p__Anthophyta;c__Eudicotyledonae;o__Rosales;f__Moraceae;g__Morus')], TABLE)
 check("a kingdom name the CoL lacks (Rhodoplantae) declares nothing: the kingdom is the one of Rosales and Moraceae",
       t['Morus'][0]['kingdom'] == 'Plantae' and t['Morus'][0]['kingdom_source'] == 'backbone' and t['Morus'][0]['decision'] == 'kept')
-code, out, t, *_ = run([('Y1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema;s__Hoya_carnosa')], TABLE, ranks='all')
+code, out, t, *_ = run([('Y1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema;s__Hoya_carnosa')], TABLE, ranks=TO_ORDER)
 check('a binomial that contradicts the genus of its own lineage is listed for review',
       t['Abarema'][0]['decision'] == 'review' and 'does not fit the genus' in t['Abarema'][0]['reason'] and out[0][1].endswith('s__Hoya_carnosa'))
 
@@ -284,12 +286,12 @@ print('\nCheck at every rank')
 POLY = [('P1', f'{PLANT};o__Polygalales;f__Polygalaceae;g__Polygala;s__Polygala_vulgaris'), ROWS[0]]
 code, out, t, *_ = run(POLY, TABLE, ranks='genus')
 check('checking the genus only, Polygala in its family is kept', t['Polygala'][0]['decision'] == 'kept' and out == POLY)
-code, out, t, *_ = run(POLY, TABLE, ranks='all')
+code, out, t, *_ = run(POLY, TABLE, ranks=TO_ORDER)
 check('checking every rank, Polygalaceae moves under Fabales', t['Polygala'][0]['decision'] == 'corrected'
       and t['Polygala'][0]['differs_at'] == 'order' and t['Polygala'][0]['anchor_rank'] == 'species')
 check('in the input\'s own lineage of Fabales: its phylum and class are kept',
       dict(out)['P1'] == f'{PLANT};o__Fabales;f__Polygalaceae;g__Polygala;s__Polygala_vulgaris')
-code, out, t, *_ = run(ROWS, TABLE, ranks='all')
+code, out, t, *_ = run(ROWS, TABLE, ranks=TO_ORDER)
 check('checking every rank, a family difference within one order (Acer) is corrected',
       t['Acer'][0]['decision'] == 'corrected' and dict(out)['C1'] == f'{PLANT};o__Sapindales;f__Sapindaceae;g__Acer;s__Acer_campestre')
 check('Leichhardtia is corrected from its species as from its genus',
@@ -300,32 +302,70 @@ check('a list of ranks anchors on the finest of them', t['Polygala'][0]['anchor_
       and t['Polygala'][0]['decision'] == 'corrected')
 code, *_, err = run(POLY, TABLE, ranks='genus,tribe')
 check('an unknown rank to check is refused', code != 0 and '--check-ranks' in err)
+code, *_, err = run(POLY, TABLE, ranks='phylum,kingdom')
+check('ranks no lineage can be found by alone are refused', code != 0 and 'found by' in err)
+
+print('\nCheck every rank: the class, phylum and kingdom follow the backbone')
+TPL = 'k__Plantae;p__Tracheophyta;c__Magnoliopsida'
+code, out, t, *_ = run(ROWS[:1], TABLE, ranks='all')
+check('Eudicotyledonae, the input\'s own class, becomes the backbone\'s Magnoliopsida, and so up to the kingdom',
+      t['Abarema'][0]['decision'] == 'corrected' and t['Abarema'][0]['differs_at'] == 'kingdom'
+      and 'class: Eudicotyledonae -> Magnoliopsida' in t['Abarema'][0]['reason']
+      and dict(out)['A1'] == f'{TPL};o__Fabales;f__Fabaceae;g__Abarema;s__Abarema_cochliacarpos')
+code, out, t, *_ = run([('A2', f'{TPL};o__Fabales;f__Fabaceae;g__Abarema')], TABLE, ranks='all')
+check('a lineage written with the backbone\'s names is kept', t['Abarema'][0]['decision'] == 'kept')
+code, out, t, *_ = run(ROWS[:1], TABLE, ranks='genus,class')
+check('only the upper ranks checked are renamed',
+      dict(out)['A1'] == 'k__Viridiplantae;p__Anthophyta;c__Magnoliopsida;o__Fabales;f__Fabaceae;g__Abarema;s__Abarema_cochliacarpos')
+NOFAM = [('A3', f'{PLANT};o__Fabales;f__Fabaceae_fam_Incertae_sedis;g__Abarema')]
+code, out, t, *_ = run(NOFAM, TABLE, ranks='all')
+check('a lineage whose family is a placeholder still takes the backbone\'s upper names',
+      t['Abarema'][0]['decision'] == 'corrected'
+      and dict(out)['A3'] == f'{TPL};o__Fabales;f__Fabaceae_fam_Incertae_sedis;g__Abarema')
+GNET = 'k__Viridiplantae;p__Gnetophyta;c__Gnetopsida;o__Gnetales;f__Gnetaceae;g__Gnetum'
+GNETUM = [('G1', f'{GNET};s__Gnetum_indicum'), ('G2', f'{GNET};s__Gnetum_gnemon'), ('G3', f'{GNET};s__Gnetum_gnemon')]
+code, out, t, *_ = run(GNETUM, TABLE, ranks='all')
+GPI = 'k__Plantae;p__Tracheophyta;c__Pinopsida;o__Gnetales;f__Gnetaceae;g__Gnetum'
+check('Gnetum, renamed or not, ends under one class: Gnetum indicum is Gnetum parvifolium, both in Pinopsida',
+      dict(out)['G1'] == f'{GPI};s__Gnetum_parvifolium' and dict(out)['G2'] == dict(out)['G3'] == f'{GPI};s__Gnetum_gnemon')
+RUT = [('C3', f'{PLANT};o__Sapindales;f__Rutaceae;g__Acer;s__Acer_campestre')]
+code, out, t, *_ = run(RUT, TABLE, '--min-coverage', '0', ranks='all')
+check('a lineage listed for review still takes the backbone\'s class, phylum and kingdom, and nothing else',
+      t['Acer'][0]['decision'] == 'review' and dict(out)['C3'] == f'{TPL};o__Sapindales;f__Rutaceae;g__Acer;s__Acer_campestre')
+MISFIT = [('Y1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema;s__Hoya_carnosa'), ROWS[0]]
+code, out, t, *_ = run(MISFIT, TABLE, ranks='all')
+check('a lineage left for review takes the upper names the other lineages of its genus were given',
+      t['Abarema'][0]['decision'] == 'review' and dict(out)['Y1'] == f'{TPL};o__Fabales;f__Fabaceae;g__Abarema;s__Hoya_carnosa'
+      and 'other lineages of its genus' in t['Abarema'][0]['reason'])
+code, out, t, *_ = run(GNETUM, TABLE, ranks=TO_ORDER)
+check('up to the order, the renamed Gnetum keeps the class of the others',
+      dict(out)['G1'] == f'{GNET};s__Gnetum_parvifolium' and dict(out)['G2'] == GNETUM[1][1])
 
 MARS = [('H1', ROWS[1][1]), ('M2', f'{PLANT};o__Gentianales;f__Apocynaceae;g__Marsdenia;s__Marsdenia_australis')]
-code, out, t, *_ = run(MARS, TABLE, ranks='all')
+code, out, t, *_ = run(MARS, TABLE, ranks=TO_ORDER)
 check('a species synonym whose accepted name shares the family is followed, genus and species renamed',
       t['Marsdenia'][0]['decision'] == 'corrected' and t['Marsdenia'][0]['anchor_status'] == 'synonym'
       and dict(out)['M2'] == f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis')
 FAR = [('M3', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Marsdenia;s__Marsdenia_australis')]
-code, out, t, *_ = run(FAR, TABLE, '--min-coverage', '0', ranks='all')
+code, out, t, *_ = run(FAR, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('a species synonym whose accepted name shares no family, order or class: review, unchanged',
       t['Marsdenia'][0]['decision'] == 'review' and 'shares no family, order or class' in t['Marsdenia'][0]['reason'] and out == FAR)
 STIP = [('T1', f'{PLANT};o__Gentianales;f__Rubiaceae;g__Stipularia'), ROWS[1]]
-code, out, t, *_ = run(STIP, TABLE, '--min-coverage', '0', ranks='all')
+code, out, t, *_ = run(STIP, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('a genus known only as synonyms elsewhere (Stipularia) is never moved there',
       t['Stipularia'][0]['decision'] == 'review' and dict(out)['T1'] == STIP[0][1])
 code, out, t, *_ = run([('F1', 'k__Fungi;p__Ascomycota;c__Sordariomycetes;o__Hypocreales;f__Nectriaceae;g__Morus')],
-                       TABLE, '--min-coverage', '0', ranks='all')
+                       TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('checking every rank, Morus declared a fungus still never leaves its kingdom',
       t['Morus'][0]['decision'] == 'not_found' and 'only in Animalia, Plantae' in t['Morus'][0]['reason'])
 GOOD = f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis'
 ONE = [('W1', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis'),
        ('G1', GOOD), ('G2', GOOD), ROWS[1]]
-code, out, t, *_ = run(ONE, TABLE, ranks='all')
+code, out, t, *_ = run(ONE, TABLE, ranks=TO_ORDER)
 check('one misplaced lineage among correct ones of the same genus is corrected, not hidden by them',
       dict(out)['W1'] == GOOD and [r for r in t['Leichhardtia'] if r['source_lineage'] == ONE[0][1]][0]['decision'] == 'corrected')
 MOVED = [('X1', f'{PLANT};o__Gentianales;f__Polygalaceae;g__Polygala;s__Polygala_vulgaris'), ROWS[0], POLY[0]]
-code, out, t, *_ = run(MOVED, TABLE, ranks='all')
+code, out, t, *_ = run(MOVED, TABLE, ranks=TO_ORDER)
 check("a family filed under an order the backbone does not give, when the backbone's order is in the input, is moved",
       dict(out)['X1'] == f'{PLANT};o__Fabales;f__Polygalaceae;g__Polygala;s__Polygala_vulgaris')
 UNKNOWN = TMP / 'unknown_order.tsv'
@@ -334,14 +374,14 @@ UNKNOWN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\t
                    'Lejeunea cavifolia\tspecies\tPlantae\taccepted\t\tphylum:Marchantiophyta;class:Jungermanniopsida;order:Lejeuneales;family:Lejeuneaceae;genus:Lejeunea\t\n')
 LIVER = 'k__Viridiplantae;p__Marchantiophyta;c__Jungermanniopsida;o__Jubulales;f__Lejeuneaceae;g__Lejeunea;s__Lejeunea_cavifolia'
 LEJ = [('J1', f'{PLANT};o__Asterales;f__Lejeuneaceae;g__Lejeunea;s__Lejeunea_cavifolia'), ('J2', LIVER), ('J3', LIVER)]
-code, out, t, *_ = run(LEJ, UNKNOWN, ranks='all')
+code, out, t, *_ = run(LEJ, UNKNOWN, ranks=TO_ORDER)
 check("when the backbone's order is not in the input's vocabulary, the family takes the input's usual lineage",
       dict(out)['J1'] == LIVER and dict(out)['J2'] == LIVER)
 FRUL = TMP / 'frullania.tsv'
 FRUL.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n'
                 'Frullaniaceae\tfamily\tPlantae\taccepted\t\tphylum:Marchantiophyta;class:Jungermanniopsida;order:Frullaniales\t\n')
 JUB = [('F1', 'k__Viridiplantae;p__Marchantiophyta;c__Jungermanniopsida;o__Jubulales;f__Frullaniaceae;g__Frulania')]
-code, out, t, *_ = run(JUB, FRUL, '--min-coverage', '0', ranks='all')
+code, out, t, *_ = run(JUB, FRUL, '--min-coverage', '0', ranks=TO_ORDER)
 check("a rank above the genus never takes a backbone name the input lacks (Jubulales stays): review",
       t['Frulania'][0]['decision'] == 'review' and 'Frullaniales is not an order of the input' in t['Frulania'][0]['reason'] and out == JUB)
 OWN = TMP / 'own.tsv'
@@ -351,10 +391,10 @@ OWN.write_text('name\trank\tkingdom\tstatus\taccepted_name\tclassification\tid\n
                'Newgenus\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n'
                'Abarema\tgenus\tPlantae\taccepted\t\tphylum:Tracheophyta;class:Magnoliopsida;order:Fabales;family:Fabaceae\t\n')
 OLD = [('O1', f'{PLANT};o__Fabales;f__Fabaceae;g__Oldgenus;s__Oldgenus_alba'), ('A1', f'{PLANT};o__Fabales;f__Fabaceae;g__Abarema')]
-code, out, t, *_ = run(OLD, OWN, ranks='all')
+code, out, t, *_ = run(OLD, OWN, ranks=TO_ORDER)
 check('a genus synonym followed would leave the species in the old genus: review, unchanged',
       t['Oldgenus'][0]['decision'] == 'review' and 'does not fit the genus Newgenus' in t['Oldgenus'][0]['reason'] and out == OLD)
-code, out, t, *_ = run(OLD[1:] + [('O2', f'{PLANT};o__Fabales;f__Fabaceae;g__Oldgenus')], OWN, ranks='all')
+code, out, t, *_ = run(OLD[1:] + [('O2', f'{PLANT};o__Fabales;f__Fabaceae;g__Oldgenus')], OWN, ranks=TO_ORDER)
 check('without a species, the genus synonym is followed', dict(out)['O2'] == f'{PLANT};o__Fabales;f__Fabaceae;g__Newgenus')
 
 
@@ -362,7 +402,7 @@ FUNGI = 'k__Fungi;p__Basidiomycota;c__Agaricomycetes;o__Russulales;f__Russulacea
 RANUN = f'{PLANT};o__Ranunculales;f__Ranunculaceae'
 
 
-def one(lineage, *extra, ranks='all', table=None):
+def one(lineage, *extra, ranks=TO_ORDER, table=None):
     """The decision row and output lineage of a single lineage, at --min-coverage 0."""
     code, out, t, *_ = run([('N1', lineage)], table or TABLE, '--min-coverage', '0', *extra, ranks=ranks)
     return next(iter(t.values()))[0], out[0][1]
@@ -469,7 +509,7 @@ row, _ = one('k__Animalia;p__Chordata;c__Actinopteri;o__Perciformes;f__Russulace
 check('a near name is looked for in the declared kingdom only', not row['suggestion'])
 VAR = [('V1', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Leichhardtia;s__Leichhardtia_australis_var._glabra'),
        ('H1', ROWS[1][1])]
-code, out, t, *_ = run(VAR, TABLE, ranks='all')
+code, out, t, *_ = run(VAR, TABLE, ranks=TO_ORDER)
 check('a corrected lineage keeps its species as written, variety included',
       t['Leichhardtia'][0]['decision'] == 'corrected'
       and dict(out)['V1'] == f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis_var._glabra')
@@ -566,7 +606,7 @@ check('a misapplied name is never followed: review, unchanged',
       row['decision'] == 'review' and 'misapplied' in row['reason'] and out.endswith('s__Ophryotrocha_scutella'))
 GENT = f'{PLANT};o__Gentianales;f__Gentianaceae;g__Gentiana'
 code, out, t, warn, summary, _ = run([('G1', f'{GENT};s__Gentiana_epichysantha'), ('G2', f'{GENT};s__Gentiana_panthaica')],
-                                     TABLE, '--min-coverage', '0', ranks='all')
+                                     TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 merged = [r for r in t['Gentiana'] if r['source_lineage'].endswith('epichysantha')][0]
 check('a synonym followed onto a species the input also has is flagged as a merge',
       merged['decision'] == 'corrected' and merged['merges'] == 'Gentiana panthaica' and 'merges species' in summary
@@ -606,7 +646,7 @@ check('a truncated backbone row stops the check with its line number', code != 0
 print('\nSecond review: other references')
 PR2 = [('P1', 'Eukaryota;Archaeplastida;Chlorophyta;Chlorophyta_X;Mamiellophyceae;Mamiellales;Bathycoccaceae;Ostreococcus;Ostreococcus_lucimarinus'),
        ('P2', 'Eukaryota;Archaeplastida;Chlorophyta;Chlorophyta_X;Mamiellophyceae;Mamiellophyceae_X;Mamiellophyceae_XX;Mamiellophyceae_XX_sp.')]
-code, out, t, warn, *_ = run(PR2, TABLE, '--min-coverage', '0', ranks='all')
+code, out, t, warn, *_ = run(PR2, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('a PR2 lineage: its genus and family found, the kingdom inferred (Plantae), kept',
       t['Ostreococcus'][0]['kingdom'] == 'Plantae' and t['Ostreococcus'][0]['kingdom_source'] == 'backbone'
       and t['Ostreococcus'][0]['decision'] == 'kept')
@@ -652,7 +692,7 @@ check('a fossil the lineage places exactly is kept, not beaten by a synonym else
       row['decision'] == 'kept' and row['anchor_status'] == 'accepted')
 code, out, t, warn, summary, _ = run([('S1', f'{PLANT};o__Fabales;f__Fabaceae;g__Genx;s__Genx_martinii'),
                                       ('S2', f'{PLANT};o__Fabales;f__Fabaceae;g__Genx;s__Genx_martini')],
-                                     EDGE, '--min-coverage', '0', ranks='all')
+                                     EDGE, '--min-coverage', '0', ranks=TO_ORDER)
 check('two spellings of one name (martinii, martini) are no merge', not any(r['merges'] for r in t['Genx'])
       and 'merges' not in summary and dict(out)['S1'].endswith('s__Genx_martini'))
 check('a blank line in the backbone table is skipped', code == 0)
