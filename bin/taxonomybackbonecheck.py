@@ -24,7 +24,8 @@ on, come from the input's own lineage of that taxon, and only the ranks below it
 backbone's names; the checked class, phylum and kingdom then take the backbone's names,
 even ones the input does not use. A lineage is `kept`, `corrected`, listed for `review` (an undetermined
 kingdom, an ambiguous or unsupported usage, a suggested spelling, a change confined to an
-unchecked rank, a name the input lacks at an unchecked rank, another depth), `not_found`
+unchecked rank, a name the input lacks at an unchecked rank, another depth), `renamed` (only
+the class, phylum or kingdom take the backbone's names), `not_found`
 or `skipped` (prokaryote, placeholder, rank unknown, no backbone, coverage below
 --min-coverage).
 
@@ -636,7 +637,7 @@ def rewrite(row, lin, placement, inputs, backbone, checked, ranks, unresolved):
             row.update(decision='review' if note else 'kept', reason=reason)
             return None
         renamed = [r for r in UPPER[::-1] if r in lin.pos and new[lin.pos[r]] != lin.raw[lin.pos[r]]]
-        row.update(decision='corrected', new_lineage=';'.join(new), differs_at=renamed[0],
+        row.update(decision='renamed', new_lineage=';'.join(new), differs_at=renamed[0],
                    reason='; '.join([reason] + [f'{r}: {lin.get(r)} -> {rank_name(new[lin.pos[r]])}' for r in renamed]))
         return ';'.join(new)
     # Each taxon of the placement the input has is placed by the input as the backbone
@@ -693,8 +694,11 @@ def rewrite(row, lin, placement, inputs, backbone, checked, ranks, unresolved):
             problem = depth
     if problem:
         return review(problem)
+    moved = new
     new = upper_named(new, col, checked, ranks, unresolved)
     changed = [r for r in BACKBONE_RANKS if r in lin.pos and not same(rank_name(new[lin.pos[r]]), lin.names[lin.pos[r]].strip())]
+    # The ranks that only took the backbone's name, the lineage staying where it was.
+    renamed = {r for r in changed if same(rank_name(moved[lin.pos[r]]), lin.names[lin.pos[r]].strip())}
     if all(r in UPPER for r in changed):
         # Unless the backbone places it under a taxon the taxonomy lacks, and so cannot be moved
         # to, other than a synonym of the lineage's own taxon (cut_otherwise).
@@ -732,10 +736,10 @@ def rewrite(row, lin, placement, inputs, backbone, checked, ranks, unresolved):
         reasons.append(f"the species {lin.get('species')} does not fit the genus {new_lin.get('genus')}")
     if row.get('suggestion'):
         reasons.append('a near name is suggested')
-    row['differs_at'] = changed[0]
+    row['differs_at'] = next((r for r in changed if r not in renamed), changed[0])
     if reasons or note or not row['kingdom']:
         return review(*reasons)
-    row.update(decision='corrected', new_lineage=';'.join(new),
+    row.update(decision='renamed' if renamed == set(changed) else 'corrected', new_lineage=';'.join(new),
                reason='; '.join(filter(None, [row['reason']] + [f'{r}: {lin.get(r) or "none"} -> {new_lin.get(r)}'
                                                                  for r in changed])))
     if 'species' in changed:
@@ -780,7 +784,7 @@ def flag_merges(todo, lins):
     sources = collections.defaultdict(set)
     for text, row in todo.items():
         species = lins[text].get('species')
-        if species and row.get('decision') in ('kept', 'corrected', 'review'):
+        if species and row.get('decision') in ('kept', 'renamed', 'corrected', 'review'):
             final = row.get('new_species') if row.get('decision') == 'corrected' and row.get('new_species') else species
             sources[final.lower()].add(species)
     merged = set()
@@ -907,7 +911,7 @@ def main(argv=None):
             new_lineages[i] = new_by_text.get(text)
     # A suggested spelling is for the user to judge, whatever else was decided.
     for row in todo.values():
-        if row.get('suggestion') and row.get('decision') == 'kept':
+        if row.get('suggestion') and row.get('decision') in ('kept', 'renamed'):
             row.update(decision='review', reason='; '.join(filter(None, [row['reason'], 'a near name is suggested'])))
     merged = flag_merges(todo, lins)
     if names and coverage < a.min_coverage:

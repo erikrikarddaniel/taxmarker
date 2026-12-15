@@ -46,7 +46,7 @@ nextflow_process {
                 { assert decision['Leichhardtia'] == 'corrected' },
                 { assert decision['Swartzia'] == 'corrected' },
                 { assert decision['Acer'] == 'corrected' },
-                { assert decision['Morus'] == 'corrected' },
+                { assert decision['Morus'] == 'renamed' },
                 { assert path(process.out.summary[0][1]).text.contains('8/8 names at genus found') },
                 { assert path(process.out.warnings[0][1]).text.isEmpty() },
                 { assert snapshot(process.out.taxonomy, process.out.decisions, process.out.versions).match() }
@@ -92,7 +92,7 @@ nextflow_process {
                 { assert decision('s__Cercospora_caricis') == 'review' },
                 { assert taxonomy['Case03'].endsWith('s__Cercospora_caricis') },
                 { assert decision('s__Russula_sp') == 'kept' },
-                { assert decision('s__Mentha_x_piperita') == 'corrected' },
+                { assert decision('s__Mentha_x_piperita') == 'renamed' },
                 { assert row['s__Mentha_x_piperita'][column('kingdom_source')] == 'backbone' },
                 { assert decision('s__Gentiana_epichysantha') == 'corrected' },
                 { assert row['s__Gentiana_epichysantha'][column('merges')] == 'Gentiana panthaica' },

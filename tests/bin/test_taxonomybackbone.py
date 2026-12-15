@@ -309,7 +309,7 @@ print('\nCheck every rank: the class, phylum and kingdom follow the backbone')
 TPL = 'k__Plantae;p__Tracheophyta;c__Magnoliopsida'
 code, out, t, *_ = run(ROWS[:1], TABLE, ranks='all')
 check('Eudicotyledonae, the input\'s own class, becomes the backbone\'s Magnoliopsida, and so up to the kingdom',
-      t['Abarema'][0]['decision'] == 'corrected' and t['Abarema'][0]['differs_at'] == 'kingdom'
+      t['Abarema'][0]['decision'] == 'renamed' and t['Abarema'][0]['differs_at'] == 'kingdom'
       and 'class: Eudicotyledonae -> Magnoliopsida' in t['Abarema'][0]['reason']
       and dict(out)['A1'] == f'{TPL};o__Fabales;f__Fabaceae;g__Abarema;s__Abarema_cochliacarpos')
 code, out, t, *_ = run([('A2', f'{TPL};o__Fabales;f__Fabaceae;g__Abarema')], TABLE, ranks='all')
@@ -320,7 +320,7 @@ check('only the upper ranks checked are renamed',
 NOFAM = [('A3', f'{PLANT};o__Fabales;f__Fabaceae_fam_Incertae_sedis;g__Abarema')]
 code, out, t, *_ = run(NOFAM, TABLE, ranks='all')
 check('a lineage whose family is a placeholder still takes the backbone\'s upper names',
-      t['Abarema'][0]['decision'] == 'corrected'
+      t['Abarema'][0]['decision'] == 'renamed'
       and dict(out)['A3'] == f'{TPL};o__Fabales;f__Fabaceae_fam_Incertae_sedis;g__Abarema')
 GNET = 'k__Viridiplantae;p__Gnetophyta;c__Gnetopsida;o__Gnetales;f__Gnetaceae;g__Gnetum'
 GNETUM = [('G1', f'{GNET};s__Gnetum_indicum'), ('G2', f'{GNET};s__Gnetum_gnemon'), ('G3', f'{GNET};s__Gnetum_gnemon')]
@@ -328,6 +328,12 @@ code, out, t, *_ = run(GNETUM, TABLE, ranks='all')
 GPI = 'k__Plantae;p__Tracheophyta;c__Pinopsida;o__Gnetales;f__Gnetaceae;g__Gnetum'
 check('Gnetum, renamed or not, ends under one class: Gnetum indicum is Gnetum parvifolium, both in Pinopsida',
       dict(out)['G1'] == f'{GPI};s__Gnetum_parvifolium' and dict(out)['G2'] == dict(out)['G3'] == f'{GPI};s__Gnetum_gnemon')
+check('the renamed species is corrected at the species, the others only renamed above the order',
+      {r['source_lineage'][-14:]: (r['decision'], r['differs_at']) for r in t['Gnetum']}
+      == {'Gnetum_indicum': ('corrected', 'species'), '_Gnetum_gnemon': ('renamed', 'kingdom')})
+code, out, t, *_ = run(ROWS[6:8], TABLE, '--min-coverage', '0', ranks='all')
+check('a family moved within its order is corrected at the family, not at the kingdom renamed with it',
+      t['Acer'][0]['decision'] == 'corrected' and t['Acer'][0]['differs_at'] == 'family')
 RUT = [('C3', f'{PLANT};o__Sapindales;f__Rutaceae;g__Acer;s__Acer_campestre')]
 code, out, t, *_ = run(RUT, TABLE, '--min-coverage', '0', ranks='all')
 check('a lineage listed for review still takes the backbone\'s class, phylum and kingdom, and nothing else',
@@ -346,6 +352,10 @@ code, out, t, *_ = run(MARS, TABLE, ranks=TO_ORDER)
 check('a species synonym whose accepted name shares the family is followed, genus and species renamed',
       t['Marsdenia'][0]['decision'] == 'corrected' and t['Marsdenia'][0]['anchor_status'] == 'synonym'
       and dict(out)['M2'] == f'{PLANT};o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis')
+code, out, t, *_ = run(MARS, TABLE, ranks='all')
+check('every rank checked, a species synonym is followed as up to the order, the upper ranks renamed',
+      t['Marsdenia'][0]['decision'] == 'corrected'
+      and dict(out)['M2'] == f'k__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis')
 FAR = [('M3', 'k__Viridiplantae;p__Coniferophyta;c__Pinopsida;o__Pinales;f__Cupressaceae;g__Marsdenia;s__Marsdenia_australis')]
 code, out, t, *_ = run(FAR, TABLE, '--min-coverage', '0', ranks=TO_ORDER)
 check('a species synonym whose accepted name shares no family, order or class: review, unchanged',
@@ -652,6 +662,9 @@ check('a PR2 lineage: its genus and family found, the kingdom inferred (Plantae)
       and t['Ostreococcus'][0]['decision'] == 'kept')
 check("PR2's _X and _XX_sp. names are placeholders or unknown ranks, never looked up",
       all(r['decision'] == 'skipped' for rows in t.values() for r in rows if r['source_lineage'] == PR2[1][1]))
+code, out, t, *_ = run(PR2, TABLE, '--min-coverage', '0', ranks='all')
+check('every rank checked, the PR2 lineage, whose upper ranks are not known, is kept and nothing renamed',
+      t['Ostreococcus'][0]['decision'] == 'kept' and out == PR2)
 MIDORI = [('M1', 'Eukaryota_2759;Chordata_7711;Actinopteri_186623;Salmoniformes_8006;Salmonidae_8015;Salmo_8028;Salmo trutta_8032')]
 code, out, t, warn, *_ = run(MIDORI, TABLE)
 check('MIDORI lineages, names followed by taxon ids: nothing checked, and the warning says why', code == 0 and out == MIDORI
