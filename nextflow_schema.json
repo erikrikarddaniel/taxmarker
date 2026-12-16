@@ -111,9 +111,9 @@
                 "taxonomy_backbone_ranks": {
                     "type": "string",
                     "default": "all",
-                    "pattern": "^(all|(species|genus|family|order)(,(species|genus|family|order))*)$",
-                    "description": "Ranks whose names are looked up in the backbone and whose placement is checked: all (species, genus, family, order), or a comma-separated list of them.",
-                    "help_text": "Each lineage is anchored on its finest name of these ranks that the backbone knows. A synonym is followed to its accepted name only when the accepted placement shares the lineage's family, order or class. A change confined to a rank that is not checked is left for review: with `genus`, a family difference within one order is reviewed, not rewritten.",
+                    "pattern": "^(all|(species|genus|family|order|class|phylum|kingdom)(,(species|genus|family|order|class|phylum|kingdom))*)$",
+                    "description": "Ranks whose names are looked up in the backbone and whose placement is checked: all (species to kingdom), or a comma-separated list of them.",
+                    "help_text": "Each lineage is anchored on its finest name of these ranks that the backbone knows. A synonym is followed to its accepted name only when the accepted placement shares the lineage's family, order or class. A change confined to a rank that is not checked is left for review: with `genus`, a family difference within one order is reviewed, not rewritten. The class, phylum and kingdom, when checked, take the backbone's names (Magnoliopsida for UNITE's Eudicotyledonae); `species,genus,family,order` keeps the taxonomy's names above the order.",
                     "fa_icon": "fas fa-layer-group"
                 },
                 "taxonomy_backbone_min_coverage": {

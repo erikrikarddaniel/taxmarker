@@ -23,7 +23,7 @@ nextflow_pipeline {
             assertAll(
                 { assert workflow.success },
                 { assert !workflow.trace.tasks().any { task -> task.name.contains('TAXONOMYBACKBONE_BUILD') } },
-                { assert taxonomy.contains('UnpCCeti\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis') },
+                { assert taxonomy.contains('UnpCCeti\tk__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis') },
                 { assert path("$outputDir/taxonomybackbone/user-alignment.backbone_summary.txt").text.contains('COL26 Base (2026-12-04)') },
                 { assert snapshot(
                     removeNextflowVersion("$outputDir/pipeline_info/nf_core_taxmarker_software_mqc_versions.yml"),
