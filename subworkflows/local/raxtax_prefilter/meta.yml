@@ -6,7 +6,9 @@ description: |
   to FASTA by the caller: degaps and formats them for raxtax, self-classifies
   (database == query), and drops sequences whose best hit disagrees with the declared
   taxonomy at params.raxtax_filter_rank -- reporting them directly as mislabels instead
-  of passing them on for alignment and placement.
+  of passing them on for alignment and placement. With leave_out_rank above 0, a second pass
+  classifies the sequences of each taxon at that rank against the other taxa and flags the
+  ones that disagree at a rank above it.
 keywords:
   - taxonomy
   - raxtax
@@ -15,6 +17,7 @@ keywords:
 components:
   - raxtaxformat
   - raxtax
+  - raxtaxfolds
   - raxtaxfilter
 input:
   - ch_input:
@@ -23,6 +26,11 @@ input:
         Declared taxonomy labels (seq_name<TAB>rank1;rank2;...) and the labeled
         sequences they name, in FASTA
         Structure: [ val(meta), path(taxonomy), path(sequences) ]
+  - leave_out_rank:
+      type: integer
+      description: |
+        Rank, counted from the deepest rank of the taxonomy (2 is the genus), whose taxa the second pass leaves out;
+        0 for the first pass alone
 output:
   - kept:
       type: file
@@ -34,7 +42,7 @@ output:
       type: file
       description: |
         Sequences raxtax flagged as likely mislabeled, in the same schema as
-        SATIVAEPANG_MISREPORT's mislabels output (method column set to "raxtax")
+        SATIVAEPANG_MISREPORT's mislabels output (method column set to "raxtax", or "raxtax_leaveout" for the second pass)
         Structure: [ val(meta), path(mislabels.tsv) ]
       pattern: "*.mislabels.tsv"
   - versions:

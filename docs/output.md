@@ -78,7 +78,7 @@ The table is tab-separated, with a header line and these columns:
 | `lwr`                      | Confidence at the mismatching rank: sativa-epang's `Confidence`, or the raxtax confidence                                                  |
 | `original_label_exclusion` | sativa-epang's `OriginalLabelExclusion`: the placement weight outside the declared taxon at the mislabelled rank. `NA` for raxtax rows     |
 | `mismatch_rank`            | Rank where the lineages disagree, counted from the root (1 = first rank): the first differing rank for sativa, the checked rank for raxtax |
-| `method`                   | `sativa` or `raxtax`                                                                                                                       |
+| `method`                   | `sativa`, `raxtax`, or `raxtax_leaveout` for a flag of the second raxtax pass                                                              |
 
 A sativa-epang row with `lwr` 0.51 and `original_label_exclusion` near 1 is a stem placement: the sequence was placed on the branch between the proposed taxon and its parent.
 Sativa splits the weight of such a placement 0.49/0.51 between the two (a hardcoded value), so the 0.51 does not come from the data.
@@ -289,7 +289,7 @@ The same file is used as both the database and the queries of the raxtax run.
 </details>
 
 Every sequence is classified against all the others.
-raxtax runs with `--skip-exact-matches`, so that a sequence does not simply match itself and get its own, possibly wrong, label back.
+raxtax runs with `--skip-exact-matches`, so that a sequence does not simply match itself and get its own, possibly wrong, label back (not in the second pass, where a sequence is not in its own database).
 
 ### raxtax filter
 
@@ -307,6 +307,18 @@ A sequence is flagged when its best raxtax hit disagrees with its declared taxon
 The checked rank is set by `--raxtax_filter_rank`, counted from the end of the lineage (default 2, the genus in a lineage that ends at species).
 A sequence is not checked if its lineage is shorter than that rank, or if no other sequence has the same declared taxon at that rank.
 Flagged sequences are reported in the [mislabels table](#mislabels) and do not go on to the placement step.
+
+With `--raxtax_leave_out_rank` (default 0, off), a second pass follows, which finds a wrong lineage that a whole taxon shares.
+The sequences with the same taxon at that rank are dealt into ten groups, and each group is classified against the sequences of the others.
+The rank is counted from the deepest rank of the taxonomy (2 is the genus in a taxonomy that ends at species), so a lineage shortened at a placeholder species is left out with the rest of its genus.
+A sequence whose lineage stops above that rank is in every reference and is not classified.
+A sequence the first pass doubts is left out of those references: its best hit in the first pass disagrees with its declared taxon, with a confidence of 0.5 or more (or `--raxtax_min_confidence` when that is lower), at the checked rank or above it, and at the rank just above the left-out one for a lineage shortened below the checked rank.
+This way one wrong sequence does not flag its genus-mates, whichever rank of its lineage is wrong.
+A sequence is flagged when its best hit in the second pass disagrees with its declared taxon at any rank above the left-out one, with a confidence of at least `--raxtax_min_confidence`.
+A rank is not checked if the declared taxon has no member outside the group, or if the declared or the predicted name is a placeholder (`--unresolved_rank_pattern`).
+Exact matches count in the second pass: a sequence identical to one of another taxon is the strongest evidence of a wrong label, and as the data cannot tell which of the two is wrong, both are flagged.
+The flags of the two passes add up, so more sequences are flagged than with the first pass alone.
+The finest rank the second pass flags at is the `mismatch_rank` of its rows, and their `method` is `raxtax_leaveout`.
 
 ## Alignment
 

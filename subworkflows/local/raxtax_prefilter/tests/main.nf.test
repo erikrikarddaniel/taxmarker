@@ -1,0 +1,169 @@
+nextflow_workflow {
+
+    name "Test Subworkflow RAXTAX_PREFILTER"
+    script "../main.nf"
+    workflow "RAXTAX_PREFILTER"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "subworkflows/raxtax_prefilter"
+    tag "taxmarker"
+    tag "taxmarker/raxtax"
+    tag "taxmarker/raxtaxformat"
+    tag "taxmarker/raxtaxfolds"
+    tag "taxmarker/raxtaxfilter"
+
+    // Three families of three genera of three sequences: a genus is 12% away from its family's sequence and a
+    // sequence 2% from its genus's, so that a genus finds its family and its own members, and no other family.
+    // `scenario` is set by each test:
+    //   genus   the genus F1G3 is declared under the family F2 (a genus of F1 filed under another family, genus label kept)
+    //   single  the sequence F1G1S1 carries the lineage and genus label F2G1 of another family
+    //   identical  F1G4S1, the only sequence of a fourth genus of F1, has the sequence of F4G1S1, the only sequence of an unrelated family
+    def generator = """
+        def rnd = new Random(7)
+        def rand = { int n -> (1..n).collect { 'ACGT'[rnd.nextInt(4)] }.join() }
+        def mutate = { String s, double p -> s.collect { c -> rnd.nextDouble() < p ? 'ACGT'.replace(c, '')[rnd.nextInt(3)] : c }.join() }
+        def tax = new StringBuilder()
+        def seq = new StringBuilder()
+        ['F1', 'F2', 'F3'].each { f ->
+            def family = rand.call(400)
+            [1, 2, 3].each { g ->
+                def genus = mutate.call(family, 0.12d)
+                [1, 2, 3].each { s ->
+                    def name = "\${f}G\${g}S\${s}"
+                    def declaredFamily = scenario == 'genus' && "\${f}G\${g}" == 'F1G3' ? 'F2' : f
+                    def declaredGenus = "\${f}G\${g}"
+                    if (scenario == 'single' && name == 'F1G1S1') {
+                        declaredFamily = 'F2'
+                        declaredGenus = 'F2G1'
+                    }
+                    tax.append("\${name}\\td__X;p__P;c__C;o__O;f__\${declaredFamily};g__\${declaredGenus};s__\${name}\\n")
+                    seq.append(">\${name}\\n\${mutate.call(genus, 0.02d)}\\n")
+                }
+            }
+        }
+        if (scenario == 'identical') {
+            def lone = rand.call(400)
+            tax.append("F4G1S1\\td__X;p__P;c__C;o__O;f__F4;g__F4G1;s__F4G1S1\\n")
+            seq.append(">F4G1S1\\n\${lone}\\n")
+            tax.append("F1G4S1\\td__X;p__P;c__C;o__O;f__F1;g__F1G4;s__F1G4S1\\n")
+            seq.append(">F1G4S1\\n\${lone}\\n")
+        }
+        def dir = java.nio.file.Files.createTempDirectory('raxtaxprefilter')
+        dir.resolve('in.tax').text = tax.toString()
+        dir.resolve('in.fasta').text = seq.toString()
+        input[0] = channel.of([ [ id:'prefilter' ], file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')) ])
+    """
+
+    test("taxmarker - first pass only: a genus under another family's lineage passes") {
+
+        when {
+            workflow {
+                "def scenario = 'genus'\n" + generator + "input[1] = 0"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def flagged = path(workflow.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t')[0] }
+
+            assertAll(
+                // The genus is checked at the genus, and its members agree with each other.
+                { assert flagged == [] },
+                { assert path(workflow.out.kept[0][1]).readLines().size() == 27 },
+            )
+        }
+
+    }
+
+    test("taxmarker - with the genus left out: a genus under another family's lineage is flagged") {
+
+        when {
+            workflow {
+                "def scenario = 'genus'\n" + generator + "input[1] = 2"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def rows    = path(workflow.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+            def flagged = rows.collect { it[0] } as Set
+
+            assertAll(
+                { assert flagged.containsAll(['F1G3S1', 'F1G3S2', 'F1G3S3']) },
+                // Found at the family: they declare F2 and find the other F1 genera.
+                { assert rows.findAll { it[0].startsWith('F1G3') }.every { it[1].contains('f__F2;g__F1G3') && it[2].contains('f__F1') && it[6] == 'raxtax_leaveout' } },
+                // The families the wrong lineage does not touch keep all their sequences. (The other F1 genera may be
+                // flagged: with F1G3 in the database under F2, it is as close to them as their own family.)
+                { assert flagged.findAll { it.startsWith('F2') || it.startsWith('F3') }.isEmpty() },
+            )
+        }
+
+    }
+
+    test("taxmarker - with the genus left out: one wrong sequence is flagged, not its genus-mates") {
+
+        when {
+            workflow {
+                "def scenario = 'single'\n" + generator + "input[1] = 2"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def flagged = path(workflow.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t')[0] } as Set
+            def kept    = path(workflow.out.kept[0][1]).readLines().collect { it.split('\t')[0] } as Set
+
+            assertAll(
+                // Without the first pass taking F1G1S1 out of the database, F1G1S2 and F1G1S3 would find it,
+                // the only close sequence, under the family F2, and be flagged with it.
+                { assert flagged == ['F1G1S1'] as Set },
+                { assert kept.containsAll(['F1G1S2', 'F1G1S3']) },
+            )
+        }
+
+    }
+
+    test("taxmarker - with the genus left out: a sequence identical to one of another family is flagged") {
+
+        when {
+            workflow {
+                "def scenario = 'identical'\n" + generator + "input[1] = 2"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def rows = path(workflow.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+
+            assertAll(
+                // F1G4S1 is identical to F4G1S1 and has no other relative: the identical sequence is the only evidence,
+                // so the second pass must not skip exact matches.
+                { assert rows.collect { it[0] } == ['F1G4S1'] },
+                { assert rows[0][2].contains('f__F4') && rows[0][6] == 'raxtax_leaveout' },
+            )
+        }
+
+    }
+
+    test("taxmarker - with the genus left out - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                "def scenario = 'genus'\n" + generator + "input[1] = 2"
+            }
+        }
+
+        then {
+            assert workflow.success
+        }
+
+    }
+
+}

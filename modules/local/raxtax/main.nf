@@ -8,8 +8,7 @@ process RAXTAX {
         'quay.io/biocontainers/raxtax:1.6.0--h4349ce8_0' }"
 
     input:
-    tuple val(meta), path(query)
-    path(database, stageAs: 'database/*')
+    tuple val(meta), path(query), path(database, stageAs: 'database/*')
 
     output:
     tuple val(meta), path("${prefix}/raxtax.out"),           emit: out

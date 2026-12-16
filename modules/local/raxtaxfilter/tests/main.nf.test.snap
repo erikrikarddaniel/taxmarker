@@ -76,6 +76,16 @@
             "nextflow": "26.04.4"
         }
     },
+    "second_pass": {
+        "content": [
+            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\nB3\tBacteria;FamB;GenB;SpB3\tBacteria;FamA;GenA;SpA1\t0.950000\tNA\t3\traxtax\nX1\tBacteria;FamB;GenX;SpX1\tBacteria;FamA;GenA;SpA1\t1.000000\tNA\t2\traxtax_leaveout\nX2\tBacteria;FamB;GenX;SpX2\tBacteria;FamA;GenA;SpA2\t1.000000\tNA\t2\traxtax_leaveout\nX3\tBacteria;FamB;GenX;SpX3\tBacteria;FamA;GenA;SpA3\t1.000000\tNA\t2\traxtax_leaveout\n"
+        ],
+        "timestamp": "2026-12-15T20:18:42.014982659",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
     "coarse_rank": {
         "content": [
             "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\nSeqSevereMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\tBacteria;PhylumB;ClassB;GenusB;SpeciesB1\t0.950000\tNA\t4\traxtax\n",

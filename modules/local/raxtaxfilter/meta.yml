@@ -6,6 +6,9 @@ description: |
   surviving (non-flagged) taxonomy/alignment pair plus a mislabels report for sequences
   raxtax already found confidently mislabeled -- letting them skip the pipeline's much
   more expensive EPA-ng-based placement and scoring stage entirely.
+  With the results of a second pass, where each taxon at a rank was left out of its own
+  references, it also flags a sequence found in another taxon at any rank above that one
+  (method `raxtax_leaveout`; the first pass's flags have method `raxtax`).
 keywords:
   - taxonomy
   - raxtax
@@ -38,6 +41,17 @@ input:
         type: file
         description: Aligned, labeled sequences in FASTA format (same sequences named in taxonomy).
         pattern: "*.{fa,fasta,fna,alnfna,mfa}"
+    - second_pass_out:
+        type: file
+        description: raxtax's result of each fold of the second pass, staged one per directory (`second*/raxtax.out`). Empty without a second pass.
+        pattern: "*/raxtax.out"
+    - folds:
+        type: file
+        description: The fold and database membership of every sequence, from RAXTAXFOLDS (`*.folds.tsv`). Empty without a second pass.
+        pattern: "*.folds.tsv"
+  - - leave_out_rank:
+        type: integer
+        description: Rank, counted from the deepest rank of the taxonomy (1 is the most specific), whose taxa were left out in the second pass. Used only with the second pass.
 output:
   taxonomy:
     - - meta:
@@ -69,7 +83,7 @@ output:
             disagree at --filter-rank with at least --min-confidence), in a schema compatible with
             SATIVAEPANG_MISREPORT's mislabels output (seq_name, original_label, predicted_label, lwr,
             original_label_exclusion, mismatch_rank, method), with
-            original_label_exclusion always NA and method always "raxtax".
+            original_label_exclusion always NA and method "raxtax", or "raxtax_leaveout" for a flag of the second pass.
           pattern: "*.mislabels.tsv"
   versions:
     - - ${task.process}:
