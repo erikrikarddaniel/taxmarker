@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- [#XXX](https://github.com/nf-core/taxmarker/pull/XXX) With sativa-epang 0.10.6, taxa that share identical sequences are no longer merged before the leave-one-out test, which finds more mislabels shared by several sequences: on MislabelBench, the recall of wrong labels shared by several sequences goes from 38% to 52%, with 3% more flags on correct labels. The merge hid the wrong labels whose sequences are identical to sequences of the taxon they came from. `ext.args = '-merge-identical'` on `SATIVAEPANG_REFERENCE` turns it back on (by @Aaramis)
 - [#150](https://github.com/nf-core/taxmarker/pull/150) With `--taxonomy_backbone_ranks all`, the default, the taxonomy backbone check also checks the class, phylum and kingdom: they follow the Catalogue of Life's names in every lineage it places (`renamed` in the decisions, rewritten with `--taxonomy_backbone_apply`), so that one genus is never filed under two classes. `species,genus,family,order` keeps the taxonomy's names above the order (by @Aaramis)
 - [#146](https://github.com/nf-core/taxmarker/pull/146) The `sativa-epang` steps need less memory on large references: sativa-epang 0.10.5 has EPA-ng read queries in chunks of 1000 instead of 5000, which lowers the peak of every step by about a quarter with the same mislabels. Confirming the suspects under `GTR+G` saves about 40% more on that step, at a possible loss of sensitivity; `docs/usage.md` shows how. Their container is a Seqera Containers image of the bioconda package, because the bioconda build of 0.10.5 has no regular Docker tag and no Singularity image; the next release will go back to the bioconda containers once they are published. Part of [#137](https://github.com/nf-core/taxmarker/issues/137) (by @Aaramis)
 - [#144](https://github.com/nf-core/taxmarker/pull/144) The `test_*` profiles include `conf/test.config` instead of repeating its resource limits and `raxmlng_blopt`, and three pipeline tests that repeated subworkflow tests are dropped: model selection on the root part, model selection with the model in lower case, and alignment in chunks. Each costs a full run in CI, and the subworkflow tests check the same. Fixes [#129](https://github.com/nf-core/taxmarker/issues/129) (by @Aaramis)
@@ -28,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | Dependency   | Old version | New version |
 | ------------ | ----------- | ----------- |
 | EMBOSS       | 6.6.0       |             |
-| sativa-epang | 0.10.3      | 0.10.5      |
+| sativa-epang | 0.10.3      | 0.10.6      |
 
 ### `Deprecated`
 

@@ -10,7 +10,7 @@ tools:
   - "sativaepang":
       description: "SATIVA with EPA-ng as the placement engine"
       homepage: "https://github.com/Aaramis/sativa-epang"
-      documentation: "https://github.com/Aaramis/sativa-epang/blob/main/CHANGES-epa-ng.md"
+      documentation: "https://github.com/Aaramis/sativa-epang/blob/epa-ng/CHANGES-epa-ng.md"
       tool_dev_url: "https://github.com/Aaramis/sativa-epang"
       doi: "10.1093/nar/gkw396"
       licence:
