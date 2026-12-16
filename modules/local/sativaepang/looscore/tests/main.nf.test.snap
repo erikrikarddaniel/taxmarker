@@ -7,19 +7,19 @@
                         {
                             "id": "test"
                         },
-                        "test.mis:md5,c47a52a5c249b3fc42e595ab907b224c"
+                        "test.mis:md5,1cf5d943d1b02fa8b2c4ec1e7b9da7d0"
                     ]
                 ],
                 "versions_sativaepang": [
                     [
                         "SATIVAEPANG_LOOSCORE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:49:18.502663444",
+        "timestamp": "2026-12-16T21:44:53.794157053",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -33,22 +33,22 @@
                         {
                             "id": "test"
                         },
-                        "test.mis:md5,a85621a1bf411bf16d86dea918807540"
+                        "test.mis:md5,6187065a5ad16ceca8fdb0ab6c747887"
                     ]
                 ],
                 "versions_sativaepang": [
                     [
                         "SATIVAEPANG_LOOSCORE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T14:31:40.525978637",
+        "timestamp": "2026-12-16T21:45:40.779703167",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.10.7"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "gtdb archaea 16S": {
@@ -59,19 +59,19 @@
                         {
                             "id": "test"
                         },
-                        "test.mis:md5,a85621a1bf411bf16d86dea918807540"
+                        "test.mis:md5,6187065a5ad16ceca8fdb0ab6c747887"
                     ]
                 ],
                 "versions_sativaepang": [
                     [
                         "SATIVAEPANG_LOOSCORE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T14:31:09.336862842",
+        "timestamp": "2026-12-16T21:45:18.982578831",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -92,15 +92,15 @@
                     [
                         "SATIVAEPANG_LOOSCORE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:49:54.122580564",
+        "timestamp": "2026-12-16T21:45:52.948039016",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     }
 }
