@@ -312,7 +312,7 @@ With `--raxtax_leave_out_rank` (default 0, off), a second pass follows, which fi
 The sequences with the same taxon at that rank are dealt into ten groups, and each group is classified against the sequences of the others.
 The rank is counted from the deepest rank of the taxonomy (2 is the genus in a taxonomy that ends at species), so a lineage shortened at a placeholder species is left out with the rest of its genus.
 A sequence whose lineage stops above that rank is in every reference and is not classified.
-A sequence the first pass doubts is left out of those references: its best hit in the first pass disagrees with its declared taxon, with a confidence of 0.5 or more (or `--raxtax_min_confidence` when that is lower), at the checked rank or above it.
+A sequence the first pass doubts is left out of those references: its best hit in the first pass disagrees with its declared taxon, with a confidence of 0.5 or more (or `--raxtax_min_confidence` when that is lower), at the checked rank or above it, and at the rank just above the left-out one for a lineage shortened below the checked rank.
 This way one wrong sequence does not flag its genus-mates, whichever rank of its lineage is wrong.
 A sequence is flagged when its best hit in the second pass disagrees with its declared taxon at any rank above the left-out one, with a confidence of at least `--raxtax_min_confidence`.
 A rank is not checked if the declared taxon has no member outside the group, or if the declared or the predicted name is a placeholder (`--unresolved_rank_pattern`).

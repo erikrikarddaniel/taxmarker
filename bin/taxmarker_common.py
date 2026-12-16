@@ -149,19 +149,21 @@ def first_pass_flags(tax, hits, filter_rank, min_confidence):
     return flagged
 
 
-def doubted_by_first_pass(tax, hits, filter_rank, confidence, unresolved):
+def doubted_by_first_pass(tax, hits, filter_rank, leave_out_rank, confidence, unresolved):
     """The sequences the first pass doubts: the best hit names another taxon with at least `confidence`
-    at the rank `filter_rank` or at any rank above it. Above the filter rank a placeholder name, declared
-    or predicted, is no evidence. They are left out of the references of the second pass, so that a wrong
-    sequence does not flag its mates, however far up its lineage is wrong."""
+    at the rank `filter_rank` or at any rank above it, and at the rank just above the left-out one even
+    when the lineage is shortened below the filter rank. Above the filter rank a placeholder name,
+    declared or predicted, is no evidence. They are left out of the references of the second pass, so
+    that a wrong sequence does not flag its mates, however far up its lineage is wrong."""
     members = taxon_counts(tax)
+    covered = leave_out_index(tax, leave_out_rank) - 1
     doubted = set()
     for name, candidates in hits.items():
         declared = tax.get(name)
         if declared is None:
             continue
         filter_index = len(declared) - filter_rank
-        for index in range(filter_index, -1, -1):
+        for index in range(min(len(declared) - 1, max(filter_index, covered)), -1, -1):
             if members[tuple(declared[:index + 1])] < 2:
                 continue
             best = disagreement(declared, candidates, index, confidence)

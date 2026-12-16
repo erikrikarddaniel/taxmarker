@@ -239,6 +239,49 @@ nextflow_process {
 
     }
 
+    test("taxmarker - a sequence shortened to the wrong family leaves the databases") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --remove-confidence 0.5'
+            }
+            process {
+                """
+                // X stops at FamB, which holds B1 and B2 too. Its best hit is a FamA sequence with confidence 0.9.
+                // Rank 2 from its own end is the root, but the second pass checks the other sequences at the family.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfolds')
+                def names = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2', A3: 'Bacteria;FamA;GenA;SpA3',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    X: 'Bacteria;FamB',
+                ]
+                dir.resolve('in.tax').text = names.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.fasta').text = names.collect { n, l -> ">\${n};tax=\${l.replace(';', ',')};\\nACGT\${n}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.out').text = names.collect { n, l ->
+                    def hit = n == 'X' ? 'Bacteria,FamA,GenA,SpA1' : l.replace(';', ',')
+                    def conf = n == 'X' ? '1.00,0.90,0.90,0.40' : '1.00,1.00,1.00,0.50'
+                    "\${n};tax=\${l.replace(';', ',')};\\t\${hit}\\t\${conf}\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'shortfamily' ], file(dir.resolve('in.raxtax.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.raxtax.fasta')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def inDb = path(process.out.table[0][1]).readLines().drop(1).collect { it.split('\t') as List }.collectEntries { [ (it[0]): it[2] ] }
+
+            assertAll(
+                { assert inDb.findAll { n, v -> v == '0' }.keySet() == ['X'] as Set },
+            )
+        }
+
+    }
+
     test("taxmarker - sequences below a lowered --min-confidence leave the databases too") {
 
         config "./nextflow.config"

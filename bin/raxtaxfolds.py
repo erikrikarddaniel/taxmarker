@@ -36,8 +36,8 @@ opts = parser.parse_args()
 
 tax = read_taxonomy(opts.taxonomy)
 remove_confidence = opts.remove_confidence if opts.min_confidence is None else min(opts.remove_confidence, opts.min_confidence)
-removed = doubted_by_first_pass(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, remove_confidence,
-                                unresolved_matcher(opts.unresolved_pattern))
+removed = doubted_by_first_pass(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, opts.leave_out_rank,
+                                remove_confidence, unresolved_matcher(opts.unresolved_pattern))
 
 records = []
 with open(opts.raxtax_fasta) as fh:
