@@ -21,9 +21,9 @@ opts = parser.parse_args()
 # StemOnlyPlacement (0.10.6+). Other extra columns are ignored.
 # original_label is the declared lineage, from the taxonomy by sequence name. OriginalTaxonomyPath is the lineage
 # of the sequence in sativa-epang's taxonomic tree, which names the merged taxon with -merge-identical, fills an
-# empty rank inside a lineage with a parentN_ name and can stop above taxa that hold only that sequence. mismatch_rank still comes from the two .mis paths, so that it
-# is the rank sativa-epang tested and lwr is the confidence of: the first token where they differ, because
-# MislabeledLevel is a rank name, not a position.
+# empty rank inside a lineage with a parentN_ name and can stop above taxa that hold only that sequence.
+# mismatch_rank still comes from the two .mis paths, so that it is the rank sativa-epang tested and lwr is the
+# confidence of: the first token where they differ, because MislabeledLevel is a rank name, not a position.
 declared = read_taxonomy(opts.taxonomy_file)
 EXTRA_COLUMNS = {
     'OriginalLabelExclusion': 'original_label_exclusion',
