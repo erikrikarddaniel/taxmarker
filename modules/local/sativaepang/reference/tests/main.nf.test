@@ -70,8 +70,9 @@ nextflow_process {
         }
     }
 
-    // One of the three identical Pyrococcus furiosus sequences relabelled as another species, so that the two taxa qualify
-    // for the merge. --sativa_merge_identical reaches the tool through conf/modules.config.
+    // Two relabellings make two pairs of taxa qualify for the merge: one of the three identical Pyrococcus furiosus
+    // sequences as P. horikoshii (taxa of 2 and 1 sequences), and two of the seven identical Methanosarcina barkeri ones
+    // as M. mazei (8 and 2, with 5 and 2 of them identical). The options reach the tool through conf/modules.config.
     test("gtdb archaea 16S - given RAxML-NG tree - merge identical") {
 
         when {
@@ -83,6 +84,7 @@ nextflow_process {
                 def taxonomy = File.createTempFile('gtdb_archaea_16s', '.tax')
                 taxonomy.text = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.tax', checkIfExists: true).readLines()
                     .collect { line -> line.startsWith('RS_GCF_000275605.1~NC_018092.1\\t') ? line.replace('Pyrococcus furiosus', 'Pyrococcus horikoshii') : line }
+                    .collect { line -> line ==~ /RS_GCF_000970025\\.1~NZ_CP009528\\.1-#[23]\\t.*/ ? line.replace('Methanosarcina barkeri', 'Methanosarcina mazei') : line }
                     .join('\\n') + '\\n'
                 input[0] = [
                     [ id:'test' ],
@@ -101,15 +103,17 @@ nextflow_process {
             def merged = path(process.out.merged_taxa[0][1]).readLines().drop(1).collect { line -> line.split('\t') as List }
             assertAll(
                 // One row per member, under the common ancestor, the genus.
-                { assert merged.collect { row -> row[2].tokenize(';')[-1] } == ['Pyrococcus furiosus', 'Pyrococcus horikoshii'] },
-                { assert merged.every { row -> row[0] == '__TAXCLUSTER1__Pyrococcus furiosus' && row[1].endsWith(';Pyrococcus;__TAXCLUSTER1__Pyrococcus furiosus') } },
-                { assert merged.collect { row -> row[3] } == ['2', '1'] },
+                { assert merged.collect { row -> row[2].tokenize(';')[-1] } == ['Methanosarcina barkeri', 'Methanosarcina mazei', 'Pyrococcus furiosus', 'Pyrococcus horikoshii'] },
+                { assert merged.collect { row -> row[0] } == ['__TAXCLUSTER2__Methanosarcina barkeri'] * 2 + ['__TAXCLUSTER1__Pyrococcus furiosus'] * 2 },
+                { assert merged.every { row -> row[1].endsWith(";${row[2].tokenize(';')[-2]};${row[0]}") } },
+                { assert merged.collect { row -> row[3] } == ['8', '2', '2', '1'] },
                 { assert snapshot(sanitizeOutput(process.out, unstableKeys:["refjson"])).match() }
             )
         }
     }
 
-    // The relabelled taxon has a single sequence, so --sativa_merge_min_seqs 2 leaves it out and nothing is merged.
+    // P. horikoshii has a single sequence, so --sativa_merge_min_seqs 2 leaves the Pyrococcus pair out of the merge and
+    // only the Methanosarcina pair is merged: this fails if either option does not reach the tool.
     test("gtdb archaea 16S - given RAxML-NG tree - merge identical, min seqs") {
 
         when {
@@ -122,6 +126,7 @@ nextflow_process {
                 def taxonomy = File.createTempFile('gtdb_archaea_16s', '.tax')
                 taxonomy.text = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.tax', checkIfExists: true).readLines()
                     .collect { line -> line.startsWith('RS_GCF_000275605.1~NC_018092.1\\t') ? line.replace('Pyrococcus furiosus', 'Pyrococcus horikoshii') : line }
+                    .collect { line -> line ==~ /RS_GCF_000970025\\.1~NZ_CP009528\\.1-#[23]\\t.*/ ? line.replace('Methanosarcina barkeri', 'Methanosarcina mazei') : line }
                     .join('\\n') + '\\n'
                 input[0] = [
                     [ id:'test' ],
@@ -138,7 +143,7 @@ nextflow_process {
         then {
             assert process.success
             assertAll(
-                { assert path(process.out.merged_taxa[0][1]).readLines() == ['Marker\tMergedTaxonomyPath\tMemberTaxonomyPath\tMemberSequences'] }
+                { assert path(process.out.merged_taxa[0][1]).readLines().collect { line -> line.split('\t')[0] } == ['Marker'] + ['__TAXCLUSTER1__Methanosarcina barkeri'] * 2 }
             )
         }
     }
