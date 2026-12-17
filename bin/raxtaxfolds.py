@@ -14,7 +14,7 @@ and <prefix>.fold<N>.database.fasta.
 """
 import argparse
 import sys
-from taxmarker_common import deal_folds, doubted_by_first_pass, leave_out_group, rank_index, lineage_depth, read_raxtax, read_taxonomy, unresolved_matcher
+from taxmarker_common import deal_folds, depth_outlier, doubted_by_first_pass, leave_out_group, rank_index, lineage_depth, read_raxtax, read_taxonomy, unresolved_matcher
 
 parser = argparse.ArgumentParser()
 parser.add_argument('raxtax_out')
@@ -57,6 +57,10 @@ with open(f'{opts.prefix}.warnings.txt', 'w') as out:
     if sum(1 for k in fold.values() if k == 0) * 2 > len(fold):
         print(f'Most sequences are in no fold, as their lineages stop above rank {opts.leave_out_rank} '
               f'of the deepest lineage ({lineage_depth(tax)} ranks), so the second pass checks few sequences.', file=out)
+    outlier = depth_outlier(tax)
+    if outlier:
+        print(f'The deepest lineage has {outlier[0]} ranks, but most lineages have {outlier[1]}, '
+              f'so rank {opts.leave_out_rank} is counted from a rank that most lineages lack.', file=out)
 
 with open(f'{opts.prefix}.folds.tsv', 'w') as out:
     print('seq_name\tfold\tin_database', file=out)

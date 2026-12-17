@@ -495,6 +495,46 @@ nextflow_process {
 
     }
 
+    test("taxmarker - one lineage with an extra rank moves the checked rank, with a warning") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2'
+            }
+            process {
+                """
+                // Every lineage reaches rank 2 of the deepest lineage, which is the species of all but X1.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfolds')
+                def names = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    X1: 'Bacteria;FamX;GenX;SpX;StrainX',
+                ]
+                dir.resolve('in.tax').text = names.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.fasta').text = names.collect { n, l -> ">\${n};tax=\${l.replace(';', ',')};\\nACGT\${n}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.out').text = ''
+                input[0] = [ [ id:'extra' ], file(dir.resolve('in.raxtax.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.raxtax.fasta')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def warnings = path(process.out.warnings[0][1]).text
+
+            assertAll(
+                { assert warnings.contains('The deepest lineage has 5 ranks') },
+                { assert warnings.contains('most lineages have 4') },
+                { assert !warnings.contains('Most sequences are in no fold') },
+            )
+        }
+
+    }
+
     test("taxmarker - stub") {
 
         options "-stub"

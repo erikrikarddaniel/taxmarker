@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 from Bio import SeqIO
-from taxmarker_common import disagreement, first_pass_flags, lineage_depth, rank_index, read_raxtax, read_taxonomy, unresolved_matcher
+from taxmarker_common import depth_outlier, disagreement, first_pass_flags, lineage_depth, rank_index, read_raxtax, read_taxonomy, unresolved_matcher
 
 
 parser = argparse.ArgumentParser()
@@ -34,6 +34,10 @@ with open(opts.out_warnings, 'w') as out:
     if sum(1 for lineage in tax.values() if not 0 <= check_index < len(lineage)) * 2 > len(tax):
         print(f'Most lineages do not reach rank {opts.filter_rank} of the deepest lineage '
               f'({lineage_depth(tax)} ranks), so most sequences are not checked by the first pass.', file=out)
+    outlier = depth_outlier(tax)
+    if outlier:
+        print(f'The deepest lineage has {outlier[0]} ranks, but most lineages have {outlier[1]}, '
+              f'so rank {opts.filter_rank} is counted from a rank that most lineages lack.', file=out)
 flagged = first_pass_flags(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, opts.min_confidence)
 
 if opts.folds:

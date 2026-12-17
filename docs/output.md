@@ -306,7 +306,7 @@ raxtax runs with `--skip-exact-matches`, so that a sequence does not simply matc
 
 A sequence is flagged when its best raxtax hit disagrees with its declared taxonomy at the checked rank with a confidence of at least `--raxtax_min_confidence` (default 0.9).
 The checked rank is set by `--raxtax_filter_rank`, counted from the deepest rank of the taxonomy (default 2, the genus in a taxonomy that ends at species), so a lineage shortened at a placeholder is checked at the same rank as the others.
-The deepest lineage sets that rank: a few lineages with extra ranks move it for every sequence, and the pipeline warns in the log when most lineages do not reach it.
+The deepest lineage sets that rank: a few lineages with extra ranks move it for every sequence, and the pipeline warns in the log when most lineages do not reach it, or when the deepest lineage is longer than the most common length.
 A sequence is not checked if its lineage stops above that rank, or if no other sequence has the same declared taxon at that rank.
 Flagged sequences are reported in the [mislabels table](#mislabels) and do not go on to the placement step.
 

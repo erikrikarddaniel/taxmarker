@@ -506,6 +506,52 @@ nextflow_process {
 
     }
 
+    test("taxmarker - first pass: one lineage with an extra rank moves the checked rank, with a warning") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --min-confidence 0.9'
+            }
+            process {
+                """
+                // Counted from the end of X1, rank 2 is the species of every other lineage: B1 finds another species
+                // of GenB and is flagged at the species, not the genus. Every lineage reaches the rank, so only the
+                // length of the deepest lineage against the usual one shows it.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    C1: 'Bacteria;FamC;GenC;SpC1', C2: 'Bacteria;FamC;GenC;SpC2',
+                    X1: 'Bacteria;FamX;GenX;SpX;StrainX',
+                ]
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = lineage.keySet().collect { n ->
+                    def hit = n == 'B1' ? 'Bacteria,FamB,GenB,SpB2' : lineage[n].replace(';', ',')
+                    "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${hit}\\t1.00,1.00,1.00,0.95\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'extra' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), [], [] ]
+                input[1] = 0
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def warnings = path(process.out.warnings[0][1]).text
+
+            assertAll(
+                { assert warnings.contains('The deepest lineage has 5 ranks') },
+                { assert warnings.contains('most lineages have 4') },
+                { assert !warnings.contains('Most lineages do not reach') },
+            )
+        }
+
+    }
+
     test("taxmarker - default rank - stub") {
 
         options "-stub"

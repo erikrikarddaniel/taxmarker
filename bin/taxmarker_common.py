@@ -179,6 +179,17 @@ def lineage_depth(tax):
     return max((len(lineage) for lineage in tax.values()), default=0)
 
 
+def depth_outlier(tax):
+    """(deepest, usual) lineage lengths when the deepest lineage is longer than the most common length, else None.
+    Ranks are counted from the deepest lineage, so then every checked rank sits one or more steps lower than it does
+    in the lineages most sequences have."""
+    lengths = Counter(len(lineage) for lineage in tax.values())
+    if not lengths:
+        return None
+    usual = max(lengths, key=lambda n: (lengths[n], n))
+    return (lineage_depth(tax), usual) if lineage_depth(tax) > usual else None
+
+
 def rank_index(tax, rank):
     """The position, counted from the root from 0, of the rank `rank` counted from the deepest rank of
     the taxonomy (1 is the most specific). A lineage the pipeline shortened at an unresolved rank keeps the
