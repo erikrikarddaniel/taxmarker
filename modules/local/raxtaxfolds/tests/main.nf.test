@@ -66,6 +66,8 @@ nextflow_process {
                 // Each query is classified against a database without its fold and without C2.
                 { assert folds.every { k -> dbOf(k) as Set == (fold.keySet() - fold.findAll { n, f -> f == k }.keySet() - ['C2']) as Set } },
                 { assert snapshot(path(process.out.table[0][1]).text).match("folds_table") },
+                // No warning when every lineage reaches the left-out rank.
+                { assert path(process.out.warnings[0][1]).text == '' },
                 { assert process.out.versions }
             )
         }
@@ -487,7 +489,7 @@ nextflow_process {
 
             assertAll(
                 { assert fold.findAll { n, k -> k == '0' }.keySet() == ['A1', 'A2', 'B1', 'B2'] as Set },
-                { assert new File(new File(process.out.table[0][1].toString()).parentFile, '.command.err').text.contains('most sequences are in no fold') },
+                { assert path(process.out.warnings[0][1]).text.contains('Most sequences are in no fold') },
             )
         }
 

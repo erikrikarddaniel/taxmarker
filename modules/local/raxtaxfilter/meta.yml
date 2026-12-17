@@ -85,6 +85,15 @@ output:
             original_label_exclusion, mismatch_rank, method), with
             original_label_exclusion always NA and method "raxtax", or "raxtax_leaveout" for a flag of the second pass.
           pattern: "*.mislabels.tsv"
+  warnings:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - warnings_txt:
+          type: file
+          description: One line per warning, for example when most lineages do not reach the checked rank; empty if none.
+          pattern: "*.warnings.txt"
   versions:
     - - ${task.process}:
           type: string

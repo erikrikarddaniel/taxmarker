@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # Written by Daniel Lundin, with contributions from Auguste Gardette, and released under the MIT license, as part of nf-core/taxmarker.
 import argparse
-import sys
 from collections import Counter
 from Bio import SeqIO
 from taxmarker_common import disagreement, first_pass_flags, lineage_depth, rank_index, read_raxtax, read_taxonomy, unresolved_matcher
@@ -14,6 +13,7 @@ parser.add_argument('alignment')
 parser.add_argument('out_taxonomy')
 parser.add_argument('out_alignment')
 parser.add_argument('out_mislabels')
+parser.add_argument('out_warnings')
 parser.add_argument('--filter-rank', type=int, default=1,
                      help='Rank, counted from the deepest rank of the taxonomy (1 = most specific), at which the best raxtax '
                           'hit must agree with the declared taxonomy; disagreement there '
@@ -30,9 +30,10 @@ opts = parser.parse_args()
 
 tax = read_taxonomy(opts.taxonomy)
 check_index = rank_index(tax, opts.filter_rank)
-if sum(1 for lineage in tax.values() if not 0 <= check_index < len(lineage)) * 2 > len(tax):
-    print(f'warning: most lineages do not reach rank {opts.filter_rank} of the deepest lineage '
-          f'({lineage_depth(tax)} ranks), so most sequences are not checked by the first pass', file=sys.stderr)
+with open(opts.out_warnings, 'w') as out:
+    if sum(1 for lineage in tax.values() if not 0 <= check_index < len(lineage)) * 2 > len(tax):
+        print(f'Most lineages do not reach rank {opts.filter_rank} of the deepest lineage '
+              f'({lineage_depth(tax)} ranks), so most sequences are not checked by the first pass.', file=out)
 flagged = first_pass_flags(tax, read_raxtax(opts.raxtax_out), opts.filter_rank, opts.min_confidence)
 
 if opts.folds:

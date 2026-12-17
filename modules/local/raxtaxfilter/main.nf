@@ -15,6 +15,7 @@ process RAXTAXFILTER {
     tuple val(meta), path("*.filtered.tax"),   emit: taxonomy
     tuple val(meta), path("*.filtered.fasta"), emit: alignment
     tuple val(meta), path("*.mislabels.tsv"),  emit: mislabels
+    tuple val(meta), path("*.warnings.txt"),   emit: warnings
     path "versions.yml",                       emit: versions, topic: versions
 
     when:
@@ -26,7 +27,7 @@ process RAXTAXFILTER {
     def second = folds ? "--folds ${folds} --leave-out-rank ${leave_out_rank} --second-pass-out ${second_pass_out ? 'second*/raxtax.out' : ''}" : ''
     """
     raxtaxfilter.py "${raxtax_out}" "${taxonomy}" "${alignment}" \\
-        "${prefix}.filtered.tax" "${prefix}.filtered.fasta" "${prefix}.mislabels.tsv" \\
+        "${prefix}.filtered.tax" "${prefix}.filtered.fasta" "${prefix}.mislabels.tsv" "${prefix}.warnings.txt" \\
         ${args} ${second}
 
     cat <<-END_VERSIONS > versions.yml
@@ -38,7 +39,7 @@ process RAXTAXFILTER {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.filtered.tax ${prefix}.filtered.fasta ${prefix}.mislabels.tsv
+    touch ${prefix}.filtered.tax ${prefix}.filtered.fasta ${prefix}.mislabels.tsv ${prefix}.warnings.txt
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')

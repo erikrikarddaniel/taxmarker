@@ -45,6 +45,13 @@ output:
         SATIVAEPANG_MISREPORT's mislabels output (method column set to "raxtax", or "raxtax_leaveout" for the second pass)
         Structure: [ val(meta), path(mislabels.tsv) ]
       pattern: "*.mislabels.tsv"
+  - warnings:
+      type: file
+      description: |
+        One warnings file per step that ran (the folds of the second pass and the filter), empty when there is nothing to warn about,
+        for example when most lineages do not reach the checked rank
+        Structure: [ val(meta), path(warnings.txt) ]
+      pattern: "*.warnings.txt"
   - versions:
       type: file
       description: |

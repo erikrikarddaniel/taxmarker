@@ -53,6 +53,7 @@ workflow RAXTAX_PREFILTER {
 
     def ch_second_pass = channel.empty()
     def ch_folds_table = channel.empty()
+    def ch_folds_warnings = channel.empty()
     if (leave_out_rank > 0) {
         RAXTAXFOLDS(RAXTAX.out.out.join(ch_input).join(ch_raxtax_fasta).map { meta, raxtax_out, tax, _seq, fasta -> [ meta, raxtax_out, tax, fasta ] }, leave_out_rank)
 
@@ -69,6 +70,7 @@ workflow RAXTAX_PREFILTER {
             .map { meta, raxtax_out -> [ groupKey(meta.findAll { key, _value -> !(key in [ 'fold', 'folds' ]) }, meta.folds), raxtax_out ] }
             .groupTuple()
         ch_folds_table = RAXTAXFOLDS.out.table
+        ch_folds_warnings = RAXTAXFOLDS.out.warnings
     }
 
     // A sample without a second pass (the option is off, or no fold had a database) has empty extras.
@@ -83,4 +85,5 @@ workflow RAXTAX_PREFILTER {
     emit:
     kept      = RAXTAXFILTER.out.taxonomy.join(RAXTAXFILTER.out.alignment) // channel: [ val(meta), path(taxonomy), path(sequences) ], sequences NOT flagged by raxtax
     mislabels = RAXTAXFILTER.out.mislabels                                 // channel: [ val(meta), path(tsv) ], raxtax-flagged sequences, method=raxtax or raxtax_leaveout
+    warnings  = ch_folds_warnings.mix(RAXTAXFILTER.out.warnings)           // channel: [ val(meta), path(txt) ], one file per step that ran, empty when there is nothing to warn about
 }

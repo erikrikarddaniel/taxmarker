@@ -58,6 +58,8 @@ nextflow_process {
                 { assert mislabels.readLines().every { it.startsWith('seq_name') || it.endsWith('\traxtax') } },
                 // Same columns as sativa-epang's misreport, with no exclusion of its own.
                 { assert mislabels.readLines().drop(1).every { it.split('\t')[4] == 'NA' } },
+                // No warning when every lineage reaches the checked rank.
+                { assert path(process.out.warnings[0][1]).text == '' },
                 { assert snapshot(mislabels, taxonomy, alignment).match("default_rank") },
                 { assert process.out.versions }
             )
@@ -455,11 +457,11 @@ nextflow_process {
             assert process.success
 
             def mislabels = path(process.out.mislabels[0][1]).readLines().drop(1)
-            def err = new File(new File(process.out.mislabels[0][1].toString()).parentFile, '.command.err').text
+            def warnings = path(process.out.warnings[0][1]).text
 
             assertAll(
                 { assert mislabels.isEmpty() },
-                { assert err.contains('most lineages do not reach rank 2') },
+                { assert warnings.contains('Most lineages do not reach rank 2') },
             )
         }
 
@@ -494,11 +496,11 @@ nextflow_process {
         then {
             assert process.success
 
-            def err = new File(new File(process.out.mislabels[0][1].toString()).parentFile, '.command.err').text
+            def warnings = path(process.out.warnings[0][1]).text
 
             assertAll(
                 { assert path(process.out.mislabels[0][1]).readLines().drop(1).isEmpty() },
-                { assert err.contains('most lineages do not reach rank 9') },
+                { assert warnings.contains('Most lineages do not reach rank 9') },
             )
         }
 

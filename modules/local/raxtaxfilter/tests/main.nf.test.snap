@@ -27,6 +27,14 @@
                     ]
                 ],
                 "3": [
+                    [
+                        {
+                            "id": "raxtaxfilter_test"
+                        },
+                        "raxtaxfilter_test.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
                     "versions.yml:md5,7926140ad3b6826c1bcb8078f3441df0"
                 ],
                 "alignment": [
@@ -55,10 +63,18 @@
                 ],
                 "versions": [
                     "versions.yml:md5,7926140ad3b6826c1bcb8078f3441df0"
+                ],
+                "warnings": [
+                    [
+                        {
+                            "id": "raxtaxfilter_test"
+                        },
+                        "raxtaxfilter_test.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
                 ]
             }
         ],
-        "timestamp": "2026-08-01T10:27:48.544733515",
+        "timestamp": "2026-12-17T09:46:27.298540652",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"
