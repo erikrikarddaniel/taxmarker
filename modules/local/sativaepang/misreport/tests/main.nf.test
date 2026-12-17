@@ -22,7 +22,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 3}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'GB_GCA_014728835.1~WJKY01000087.1\\td__Archaea;p__Nanoarchaeota;c__Nanoarchaeia\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -60,7 +62,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 5}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = ''
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -93,7 +97,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 2}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'above\\td__X;p__A\\n' + 'below\\td__X;p__A\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -131,7 +137,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 1}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'shallow\\td__X;p__A\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -165,7 +173,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 3}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'SeqA\\td__Archaea;p__Nanoarchaeota\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -202,7 +212,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 3}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'SeqB\\td__Archaea;p__Methanobacteriota;g__Methanobrevibacter\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -235,7 +247,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 3}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'SeqC\\td__Archaea;p__Methanobacteriota;g__Methanobrevibacter\\n' + 'SeqD\\td__Archaea;p__Nanoarchaeota\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }
@@ -257,6 +271,44 @@ nextflow_process {
 
     }
 
+    test("original_label is the declared lineage, not the merged taxon") {
+
+        when {
+            process {
+                """
+                // With -merge-identical, OriginalTaxonomyPath holds the merged taxon in place of the declared species,
+                // and it always stops at the mislabelled rank. SeqM was declared as s__S2 and merged with s__S1.
+                def misFile = File.createTempFile('test', '.mis')
+                misFile.text = ';SeqID\\tMislabeledLevel\\tOriginalLabel\\tProposedLabel\\tConfidence\\tOriginalTaxonomyPath\\tProposedTaxonomyPath\\tPerRankConfidence\\tOriginalLabelExclusion\\tIdenticalSeqOtherTaxon\\tStemOnlyPlacement\\n' +
+                    'SeqM\\tSpecies\\t__TAXCLUSTER1__s__S1\\ts__S4\\t0.800\\td__X;p__A;g__G;__TAXCLUSTER1__s__S1\\td__X;p__A;g__G;s__S4\\t1.000;1.000;1.000;0.800\\t0.800\\t1\\t0\\n' +
+                    'SeqN\\tGenus\\tg__G\\tg__H\\t0.900\\td__X;p__A;g__G\\td__X;p__A;g__H;__TAXCLUSTER1__s__S1\\t1.000;1.000;0.900\\t0.900\\t0\\t0\\n'
+                def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
+                taskdir.mkdirs()
+                new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 4}'
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = 'SeqM\\td__X;p__A;g__G;s__S2\\n' + 'SeqN\\td__X;p__A;g__G;s__S3\\n'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def rows = path(process.out.mislabels[0][1]).readLines().drop(1).collectEntries { line -> def f = line.split('\t') as List; [ (f[0]): f ] }
+
+            assertAll(
+                // The declared species, not the merged taxon that replaces it in the .mis.
+                { assert rows['SeqM'][1] == 'd__X;p__A;g__G;s__S2' && rows['SeqM'][5] == '4' },
+                // The whole declared lineage, not the .mis path cut at the genus. predicted_label keeps the
+                // merged taxon; the lineages first differ at the genus.
+                { assert rows['SeqN'][1] == 'd__X;p__A;g__G;s__S3' && rows['SeqN'][2] == 'd__X;p__A;g__H;__TAXCLUSTER1__s__S1' && rows['SeqN'][5] == '3' },
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
     test("stub") {
 
         options "-stub"
@@ -268,7 +320,9 @@ nextflow_process {
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
                 new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 3}'
-                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                def taxonomy = File.createTempFile('test', '.tax')
+                taxonomy.text = ''
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
         }

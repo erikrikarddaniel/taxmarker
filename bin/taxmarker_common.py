@@ -26,6 +26,13 @@ def opener(path):
 GAP_CHARS = '-.?'
 
 
+# Columns of the mislabels table that SATIVAEPANG_MISREPORT and RAXTAXFILTER write and the workflow
+# concatenates under one header. identical_seq_other_taxon and stem_only_placement come after method,
+# so that reading the other columns by position keeps working.
+MISLABELS_COLUMNS = ('seq_name', 'original_label', 'predicted_label', 'lwr', 'original_label_exclusion',
+                     'mismatch_rank', 'method', 'identical_seq_other_taxon', 'stem_only_placement')
+
+
 # A rank may carry a prefix of one to three letters and two underscores (UNITE's `k__`,
 # GTDB's `d__`); the name is what follows it.
 RANK_PREFIX = re.compile('^[A-Za-z]{1,3}__')

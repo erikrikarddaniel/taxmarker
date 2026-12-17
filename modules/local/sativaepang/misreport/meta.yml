@@ -31,6 +31,16 @@ input:
           The `*.l1o_tasks` directory produced by `sativaepang/lootasks`, read only
           for its `manifest.json`'s `n_leaves`, the number of sequences scored.
         pattern: "*.l1o_tasks"
+    - taxonomy:
+        type: file
+        description: |
+          The taxonomy given to `sativaepang/reference`, one sequence name and its
+          `;`-separated lineage per line. original_label is read from it, since the
+          `.mis` stops the lineage at the mislabelled rank and, with `-merge-identical`,
+          replaces the declared taxon with the merged one.
+        pattern: "*.{tsv,tax,txt}"
+        ontologies:
+          - edam: http://edamontology.org/format_3475 # TSV
 output:
   mislabels:
     - - meta:
@@ -42,15 +52,16 @@ output:
             Putative mislabels, one row per flagged sequence (seq_name, original_label,
             predicted_label, lwr, original_label_exclusion, mismatch_rank, method,
             identical_seq_other_taxon, stem_only_placement).
-            original_label_exclusion is sativa-epang's OriginalLabelExclusion, the
-            placement weight outside the declared taxon at the mislabelled rank. A stem
-            placement reports lwr 0.51 with an exclusion near 1: confidently outside the
-            declared taxon, but undecided between the neighbouring taxon and its parent.
-            identical_seq_other_taxon and stem_only_placement are sativa-epang's
-            IdenticalSeqOtherTaxon (1 when a sequence identical to this one is declared
-            under another lineage) and StemOnlyPlacement (1 when all the placement weight
-            is on the stem of the proposed taxon). Each is NA when the `.mis` has no such
-            column.
+            original_label is the declared lineage, from `taxonomy`; predicted_label is
+            sativa-epang's ProposedTaxonomyPath, which can hold a `__TAXCLUSTER<n>__`
+            merged taxon with `-merge-identical`. mismatch_rank is the first rank where
+            the two differ. original_label_exclusion is sativa-epang's
+            OriginalLabelExclusion, the placement weight outside the declared taxon at the
+            mislabelled rank. identical_seq_other_taxon and stem_only_placement are
+            sativa-epang's IdenticalSeqOtherTaxon (1 when a sequence identical to this one
+            is declared under another lineage) and StemOnlyPlacement (1 when all the
+            placement weight is on the stem of the proposed taxon). Each is NA when the
+            `.mis` has no such column.
           pattern: "*.mislabels.tsv"
   summary:
     - - meta:

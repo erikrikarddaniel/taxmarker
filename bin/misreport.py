@@ -3,10 +3,12 @@
 import argparse
 import json
 import sys
+from taxmarker_common import MISLABELS_COLUMNS, read_taxonomy
 
 parser = argparse.ArgumentParser()
 parser.add_argument('mis_file')
 parser.add_argument('manifest_file')
+parser.add_argument('taxonomy_file', help='The taxonomy sativa-epang was given, for the declared lineages.')
 parser.add_argument('mislabels_tsv')
 parser.add_argument('summary_txt')
 parser.add_argument('--min-lwr', type=float, default=0.5,
@@ -17,7 +19,11 @@ opts = parser.parse_args()
 # ProposedTaxonomyPath, PerRankConfidence. The columns sativa-epang appends after these are read by
 # header name, NA when absent: OriginalLabelExclusion (0.10.2+), IdenticalSeqOtherTaxon and
 # StemOnlyPlacement (0.10.6+). Other extra columns are ignored.
-# mismatch_rank comes from the first differing path token, because MislabeledLevel is a rank name, not a position.
+# original_label is the declared lineage, from the taxonomy by sequence name: OriginalTaxonomyPath stops at the
+# mislabelled rank and, with -merge-identical, holds the merged taxon instead of the declared one.
+# mismatch_rank comes from the first rank where the declared and the proposed lineage differ, because
+# MislabeledLevel is a rank name, not a position.
+declared = read_taxonomy(opts.taxonomy_file)
 EXTRA_COLUMNS = {
     'OriginalLabelExclusion': 'original_label_exclusion',
     'IdenticalSeqOtherTaxon': 'identical_seq_other_taxon',
@@ -38,7 +44,7 @@ with open(opts.mis_file) as fh:
         seq_name, _level, _original, _proposed, confidence, original_path, proposed_path, _per_rank = fields[:8]
         extra = {name: fields[extra_cols[name]] if name in extra_cols and extra_cols[name] < len(fields) else 'NA'
                  for name in EXTRA_COLUMNS.values()}
-        original_ranks = original_path.split(';')
+        original_ranks = declared.get(seq_name, original_path.split(';'))
         proposed_ranks = proposed_path.split(';')
         mismatch_rank = None
         for i, (o, p) in enumerate(zip(original_ranks, proposed_ranks)):
@@ -50,21 +56,19 @@ with open(opts.mis_file) as fh:
             mismatch_rank = min(len(original_ranks), len(proposed_ranks)) + 1
         rows.append({
             'seq_name': seq_name,
-            'original_label': original_path,
+            'original_label': ';'.join(original_ranks),
             'predicted_label': proposed_path,
             'lwr': float(confidence),
             'mismatch_rank': mismatch_rank,
+            'method': 'sativa',
             **extra,
         })
 
 with open(opts.mislabels_tsv, 'w') as fh:
-    # identical_seq_other_taxon and stem_only_placement come after method, so that reading the other columns by position keeps working.
-    print('seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\t'
-          'identical_seq_other_taxon\tstem_only_placement', file=fh)
+    print('\t'.join(MISLABELS_COLUMNS), file=fh)
     for row in rows:
         if row['lwr'] >= opts.min_lwr:
-            print(f"{row['seq_name']}\t{row['original_label']}\t{row['predicted_label']}\t{row['lwr']}\t{row['original_label_exclusion']}\t{row['mismatch_rank']}\tsativa\t"
-                  f"{row['identical_seq_other_taxon']}\t{row['stem_only_placement']}", file=fh)
+            print('\t'.join(str(row[column]) for column in MISLABELS_COLUMNS), file=fh)
 
 with open(opts.manifest_file) as fh:
     n_leaves = json.load(fh)['n_leaves']
