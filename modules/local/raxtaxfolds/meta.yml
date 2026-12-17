@@ -52,6 +52,15 @@ output:
             One row per sequence: seq_name, fold, and in_database (0 for a sequence the first pass
             flagged, which no database holds).
           pattern: "*.folds.tsv"
+  warnings:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - warnings_txt:
+          type: file
+          description: One line per warning, for example when most sequences are in no fold; empty if none.
+          pattern: "*.warnings.txt"
   folds:
     - - meta:
           type: map

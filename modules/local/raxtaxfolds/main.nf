@@ -13,6 +13,7 @@ process RAXTAXFOLDS {
 
     output:
     tuple val(meta), path("*.folds.tsv"),                                                                emit: table
+    tuple val(meta), path("*.warnings.txt"),                                                             emit: warnings
     tuple val(meta), path("*.query.fasta", arity: '0..*'), path("*.database.fasta", arity: '0..*'),     emit: folds
     path "versions.yml",                                                                                 emit: versions, topic: versions
 
@@ -34,7 +35,7 @@ process RAXTAXFOLDS {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.folds.tsv ${prefix}.fold1.query.fasta ${prefix}.fold1.database.fasta
+    touch ${prefix}.folds.tsv ${prefix}.warnings.txt ${prefix}.fold1.query.fasta ${prefix}.fold1.database.fasta
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

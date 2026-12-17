@@ -190,7 +190,7 @@
                 "raxtax_filter_rank": {
                     "type": "integer",
                     "default": 2,
-                    "description": "Taxonomic rank at which raxtax's self-classification must agree with the declared taxonomy, counted from the most specific rank (1) upward. A sequence disagreeing at this one rank is flagged as a mislabel and skips EPA-ng placement.",
+                    "description": "Taxonomic rank at which raxtax's self-classification must agree with the declared taxonomy, counted from the deepest rank of the taxonomy (1) upward. A sequence disagreeing at this one rank is flagged as a mislabel and skips EPA-ng placement.",
                     "help_text": "A sequence whose taxon at this rank has no other sequence in the input is not checked: raxtax never sees the sequence itself when classifying it, so it cannot predict that taxon.",
                     "fa_icon": "fas fa-layer-group"
                 },

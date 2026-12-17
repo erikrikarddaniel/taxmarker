@@ -235,6 +235,7 @@ workflow TAXMARKER {
         RAXTAX_PREFILTER(ch_clustered, raxtax_leave_out_rank)
         ch_for_alignment    = RAXTAX_PREFILTER.out.kept
         ch_raxtax_mislabels = RAXTAX_PREFILTER.out.mislabels
+        RAXTAX_PREFILTER.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     } else {
         ch_for_alignment    = ch_clustered
         ch_raxtax_mislabels = channel.empty()

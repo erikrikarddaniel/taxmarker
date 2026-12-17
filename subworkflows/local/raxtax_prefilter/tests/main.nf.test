@@ -19,6 +19,7 @@ nextflow_workflow {
     //   genus   the genus F1G3 is declared under the family F2 (a genus of F1 filed under another family, genus label kept)
     //   single  the sequence F1G1S1 carries the lineage and genus label F2G1 of another family
     //   identical  F1G4S1, the only sequence of a fourth genus of F1, has the sequence of F4G1S1, the only sequence of an unrelated family
+    //   outlier    OUT1 has a lineage of nine ranks, two more than every other sequence
     def generator = """
         def rnd = new Random(7)
         def rand = { int n -> (1..n).collect { 'ACGT'[rnd.nextInt(4)] }.join() }
@@ -49,6 +50,10 @@ nextflow_workflow {
             tax.append("F1G4S1\\td__X;p__P;c__C;o__O;f__F1;g__F1G4;s__F1G4S1\\n")
             seq.append(">F1G4S1\\n\${lone}\\n")
         }
+        if (scenario == 'outlier') {
+            tax.append("OUT1\\td__X;p__P;c__C;o__O;f__F1;g__F1G1;s__OUT1;t__T;u__U\\n")
+            seq.append(">OUT1\\n\${rand.call(400)}\\n")
+        }
         def dir = java.nio.file.Files.createTempDirectory('raxtaxprefilter')
         dir.resolve('in.tax').text = tax.toString()
         dir.resolve('in.fasta').text = seq.toString()
@@ -72,6 +77,7 @@ nextflow_workflow {
                 // The genus is checked at the genus, and its members agree with each other.
                 { assert flagged == [] },
                 { assert path(workflow.out.kept[0][1]).readLines().size() == 27 },
+                { assert workflow.out.warnings.every { path(it[1]).text == '' } },
             )
         }
 
@@ -98,6 +104,26 @@ nextflow_workflow {
                 // The families the wrong lineage does not touch keep all their sequences. (The other F1 genera may be
                 // flagged: with F1G3 in the database under F2, it is as close to them as their own family.)
                 { assert flagged.findAll { it.startsWith('F2') || it.startsWith('F3') }.isEmpty() },
+                // A warning file from each of the two steps, empty as every lineage reaches the ranks.
+                { assert workflow.out.warnings.size() == 2 && workflow.out.warnings.every { path(it[1]).text == '' } },
+            )
+        }
+
+    }
+
+    test("taxmarker - one deep lineage: the warning of the first pass is emitted") {
+
+        when {
+            workflow {
+                "def scenario = 'outlier'\n" + generator + "input[1] = 0"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            assertAll(
+                { assert workflow.out.warnings.collect { path(it[1]).text }.join('\n').contains('Most lineages do not reach rank 2') },
             )
         }
 
