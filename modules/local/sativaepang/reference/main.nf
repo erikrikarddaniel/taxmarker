@@ -15,6 +15,8 @@ process SATIVAEPANG_REFERENCE {
     output:
     tuple val(meta), path("*.refjson"), emit: refjson
     tuple val(meta), path("*.model")  , emit: model
+    // Only lists merged taxa with -merge-identical; releases before 0.10.6 do not write it.
+    tuple val(meta), path("*.merged_taxa.tsv"), emit: merged_taxa, optional: true
     tuple val("${task.process}"), val('sativaepang'), eval("sativa-epang --version | cut -d' ' -f2"), topic: versions, emit: versions_sativaepang
 
     when:
@@ -44,5 +46,6 @@ process SATIVAEPANG_REFERENCE {
     """
     touch ${prefix}.refjson
     touch ${prefix}.model
+    touch ${prefix}.merged_taxa.tsv
     """
 }

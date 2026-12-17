@@ -70,6 +70,79 @@ nextflow_process {
         }
     }
 
+    // One of the three identical Pyrococcus furiosus sequences relabelled as another species, so that the two taxa qualify
+    // for the merge. --sativa_merge_identical reaches the tool through conf/modules.config.
+    test("gtdb archaea 16S - given RAxML-NG tree - merge identical") {
+
+        when {
+            params {
+                sativa_merge_identical = true
+            }
+            process {
+                """
+                def taxonomy = File.createTempFile('gtdb_archaea_16s', '.tax')
+                taxonomy.text = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.tax', checkIfExists: true).readLines()
+                    .collect { line -> line.startsWith('RS_GCF_000275605.1~NC_018092.1\\t') ? line.replace('Pyrococcus furiosus', 'Pyrococcus horikoshii') : line }
+                    .join('\\n') + '\\n'
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s_aligned.fasta', checkIfExists: true),
+                    file(taxonomy.toString()),
+                    'bac'
+                ]
+                input[1] = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.raxml.bestTree', checkIfExists: true)
+                input[2] = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.raxml.bestModel', checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            def merged = path(process.out.merged_taxa[0][1]).readLines().drop(1).collect { line -> line.split('\t') as List }
+            assertAll(
+                // One row per member, under the common ancestor, the genus.
+                { assert merged.collect { row -> row[2].tokenize(';')[-1] } == ['Pyrococcus furiosus', 'Pyrococcus horikoshii'] },
+                { assert merged.every { row -> row[0] == '__TAXCLUSTER1__Pyrococcus furiosus' && row[1].endsWith(';Pyrococcus;__TAXCLUSTER1__Pyrococcus furiosus') } },
+                { assert merged.collect { row -> row[3] } == ['2', '1'] },
+                { assert snapshot(sanitizeOutput(process.out, unstableKeys:["refjson"])).match() }
+            )
+        }
+    }
+
+    // The relabelled taxon has a single sequence, so --sativa_merge_min_seqs 2 leaves it out and nothing is merged.
+    test("gtdb archaea 16S - given RAxML-NG tree - merge identical, min seqs") {
+
+        when {
+            params {
+                sativa_merge_identical = true
+                sativa_merge_min_seqs  = 2
+            }
+            process {
+                """
+                def taxonomy = File.createTempFile('gtdb_archaea_16s', '.tax')
+                taxonomy.text = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.tax', checkIfExists: true).readLines()
+                    .collect { line -> line.startsWith('RS_GCF_000275605.1~NC_018092.1\\t') ? line.replace('Pyrococcus furiosus', 'Pyrococcus horikoshii') : line }
+                    .join('\\n') + '\\n'
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s_aligned.fasta', checkIfExists: true),
+                    file(taxonomy.toString()),
+                    'bac'
+                ]
+                input[1] = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.raxml.bestTree', checkIfExists: true)
+                input[2] = file(params.modules_testdata_base_path + 'delete_me/sativaepang/gtdb_archaea_16s.raxml.bestModel', checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.merged_taxa[0][1]).readLines() == ['Marker\tMergedTaxonomyPath\tMemberTaxonomyPath\tMemberSequences'] }
+            )
+        }
+    }
+
     test("sativa-epang tiny example - given RAxML-NG tree - stub") {
 
         options "-stub"

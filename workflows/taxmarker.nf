@@ -53,6 +53,8 @@ workflow TAXMARKER {
     raxmlng_model      // value:   RAxML-NG model for the reference tree, or DNA to select one
     raxmlng_reference_model // value: RAxML-NG model for the --run_reference tree, or null for raxmlng_model
     folds_per_job      // value:   folds each placement job places, or null for all in one
+    sativa_merge_identical // value: merge the taxa that share identical sequences before the leave-one-out test? (passed on by conf/modules.config)
+    sativa_merge_min_seqs  // value: smallest taxon the merge takes, or null for sativa-epang's default (passed on by conf/modules.config)
     export_n_per_species // value: comma-separated sequences per species to export (a number or 'all'), or null to skip the export
     export_species_rank // value:  rank of the species in lineages without rank prefixes, or null for the depth of the deepest lineage
     run_reference      // value:   build the reference tree for phylogenetic placement from the sequences that pass every step?
@@ -305,6 +307,10 @@ workflow TAXMARKER {
     }
     if (run_divided_tree_search && skip_sativa && !run_reference) {
         log.warn("--run_divided_tree_search has no effect with --skip_sativa unless --run_reference builds a tree.")
+    }
+    // sativa-epang stops on -merge-min-seqs without -merge-identical; conf/modules.config leaves it out instead.
+    if (sativa_merge_min_seqs != null && !sativa_merge_identical) {
+        log.warn("--sativa_merge_min_seqs has no effect without --sativa_merge_identical.")
     }
     def ch_sativa_mislabels
     def run_sativa = !skip_sativa

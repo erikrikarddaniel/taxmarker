@@ -363,6 +363,19 @@
                     "description": "Number of leave-one-out folds each placement job places. Unset places them all in one job.",
                     "help_text": "The number of jobs follows from this and the fold count, so no job is ever handed an empty range. Results are merged before scoring and do not depend on this value, so it is purely a way to trade more, smaller jobs for fewer, longer ones: wall time per job scales with the folds it places, and peak memory with how many run at once.",
                     "fa_icon": "fas fa-layer-group"
+                },
+                "sativa_merge_identical": {
+                    "type": "boolean",
+                    "description": "Merge the taxa that share identical sequences into one taxon, under their common ancestor, before the leave-one-out test (sativa-epang -merge-identical).",
+                    "help_text": "A taxon is merged when more than 60% of its sequences are identical to sequences of other taxa, at every position of the alignment. Off by default: a wrong label shared by several sequences that are identical to sequences of the taxon they came from ends up in a merged taxon, where the test cannot find it. The merged taxa are listed in sativaepang/*.merged_taxa.tsv. Without the merge, the identical_seq_other_taxon column of the mislabels table marks the flagged sequences that have an identical sequence under another taxon.",
+                    "fa_icon": "fas fa-object-group"
+                },
+                "sativa_merge_min_seqs": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "With --sativa_merge_identical, leave taxa with fewer sequences than this out of the merge (sativa-epang -merge-min-seqs). Unset uses sativa-epang's default, 1.",
+                    "help_text": "A taxon of one sequence otherwise qualifies for the merge on a single identical sequence. Ignored, with a warning, without --sativa_merge_identical.",
+                    "fa_icon": "fas fa-hashtag"
                 }
             }
         },

@@ -148,6 +148,19 @@ If RAxML-NG stops with a branch length error (BRLEN out-of-bounds), for example 
 
 `--taxcode` (`bac`, `bot`, `zoo` or `vir`, default `bac`) is the taxonomic code passed to sativa-epang, which governs its nomenclature-revision suggestions.
 
+## Taxa that share identical sequences
+
+By default, the leave-one-out test keeps every sequence under its declared lineage, also when the input holds identical sequences under different taxa.
+The `identical_seq_other_taxon` column of the [mislabels table](output.md#mislabels) marks the flagged sequences that have an identical sequence under another lineage.
+
+`--sativa_merge_identical` merges such taxa into one before the test, under their common ancestor, when more than 60% of the sequences of a taxon are identical to sequences of other taxa.
+Their sequences are then no longer flagged against each other, and `sativaepang/*.merged_taxa.tsv` lists the merged taxa (see [Output](output.md#leave-one-out-placement)).
+The merge also hides wrong labels: when several sequences copied from one taxon carry the label of another, they are identical to sequences of the taxon they came from, and the two taxa are merged.
+On MislabelBench (archaeal 16S), the recall of wrong labels shared by several sequences was 38% with the merge and 52% without it, with 3% more flags on correct labels without it.
+
+`--sativa_merge_min_seqs` leaves taxa with fewer sequences than the given number out of the merge, since a taxon of one sequence otherwise qualifies on a single identical sequence.
+It only applies with `--sativa_merge_identical`, and is ignored with a warning without it.
+
 ## Reference export
 
 With `--export_n_per_species` or `--run_reference`, the final products of a run are in `export/`: the files below, the reference of `--run_reference` (next section) and a copy of the mislabels table (`*.mislabels.tsv`, see [Output](output.md#mislabels)).
