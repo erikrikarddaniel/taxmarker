@@ -36,8 +36,9 @@ input:
         description: |
           The taxonomy given to `sativaepang/reference`, one sequence name and its
           `;`-separated lineage per line. original_label is read from it, since the
-          `.mis` stops the lineage at the mislabelled rank and, with `-merge-identical`,
-          replaces the declared taxon with the merged one.
+          `.mis` reports the lineage of sativa-epang's taxonomic tree, which names the
+          merged taxon with `-merge-identical` and fills an empty rank inside a lineage
+          with a `parentN_` name.
         pattern: "*.{tsv,tax,txt}"
         ontologies:
           - edam: http://edamontology.org/format_3475 # TSV
@@ -55,7 +56,7 @@ output:
             original_label is the declared lineage, from `taxonomy`; predicted_label is
             sativa-epang's ProposedTaxonomyPath, which can hold a `__TAXCLUSTER<n>__`
             merged taxon with `-merge-identical`. mismatch_rank is the first rank where
-            the two differ. original_label_exclusion is sativa-epang's
+            the `.mis` paths differ, the rank sativa-epang tested. original_label_exclusion is sativa-epang's
             OriginalLabelExclusion, the placement weight outside the declared taxon at the
             mislabelled rank. identical_seq_other_taxon and stem_only_placement are
             sativa-epang's IdenticalSeqOtherTaxon (1 when a sequence identical to this one

@@ -247,7 +247,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,0ef98843b060ec7096e23eb2d5511ef4"
+                        "test.mislabels.tsv:md5,654c705661336839f0a9600168aa8b12"
                     ]
                 ],
                 "summary": [
@@ -255,7 +255,7 @@
                         {
                             "id": "test"
                         },
-                        "test.summary.txt:md5,b27335db72f9b9f56305ae1f6c526f55"
+                        "test.summary.txt:md5,c3a237ebcca302619e4158ec239557d9"
                     ]
                 ],
                 "versions": [
@@ -263,7 +263,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-17T19:18:54.412847",
+        "timestamp": "2026-12-17T19:37:15.315332",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"

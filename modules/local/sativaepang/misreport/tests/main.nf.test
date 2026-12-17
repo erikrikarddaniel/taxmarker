@@ -276,17 +276,21 @@ nextflow_process {
         when {
             process {
                 """
-                // With -merge-identical, OriginalTaxonomyPath holds the merged taxon in place of the declared species,
-                // and it always stops at the mislabelled rank. SeqM was declared as s__S2 and merged with s__S1.
+                // With -merge-identical, OriginalTaxonomyPath holds the merged taxon in place of the declared species.
+                // SeqM was declared as s__S2 and merged with s__S1. SeqN is not merged, and its proposed taxon is.
+                // SeqP's merged taxon spans two genera, so it sits under the family, with a parent1_ genus: sativa-epang
+                // tested the genus, so mismatch_rank must stay 4, which its own paths give, and not the 5 of the
+                // declared lineage against the proposed one.
                 def misFile = File.createTempFile('test', '.mis')
                 misFile.text = ';SeqID\\tMislabeledLevel\\tOriginalLabel\\tProposedLabel\\tConfidence\\tOriginalTaxonomyPath\\tProposedTaxonomyPath\\tPerRankConfidence\\tOriginalLabelExclusion\\tIdenticalSeqOtherTaxon\\tStemOnlyPlacement\\n' +
                     'SeqM\\tSpecies\\t__TAXCLUSTER1__s__S1\\ts__S4\\t0.800\\td__X;p__A;g__G;__TAXCLUSTER1__s__S1\\td__X;p__A;g__G;s__S4\\t1.000;1.000;1.000;0.800\\t0.800\\t1\\t0\\n' +
-                    'SeqN\\tGenus\\tg__G\\tg__H\\t0.900\\td__X;p__A;g__G\\td__X;p__A;g__H;__TAXCLUSTER1__s__S1\\t1.000;1.000;0.900\\t0.900\\t0\\t0\\n'
+                    'SeqN\\tGenus\\tg__G\\tg__H\\t0.900\\td__X;p__A;g__G;s__S3\\td__X;p__A;g__H;__TAXCLUSTER1__s__S1\\t1.000;1.000;0.900;0.900\\t0.900\\t0\\t0\\n' +
+                    'SeqP\\tGenus\\tparent1___TAXCLUSTER2__s__S1\\tg__G1\\t0.700\\td__X;p__A;f__F;parent1___TAXCLUSTER2__s__S1;__TAXCLUSTER2__s__S1\\td__X;p__A;f__F;g__G1\\t1.000;1.000;1.000;0.700\\t0.700\\t1\\t0\\n'
                 def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
                 taskdir.mkdirs()
-                new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 4}'
+                new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 5}'
                 def taxonomy = File.createTempFile('test', '.tax')
-                taxonomy.text = 'SeqM\\td__X;p__A;g__G;s__S2\\n' + 'SeqN\\td__X;p__A;g__G;s__S3\\n'
+                taxonomy.text = 'SeqM\\td__X;p__A;g__G;s__S2\\n' + 'SeqN\\td__X;p__A;g__G;s__S3\\n' + 'SeqP\\td__X;p__A;f__F;g__G1;s__S1\\n'
                 input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()), file(taxonomy.toString()) ]
                 """
             }
@@ -300,9 +304,10 @@ nextflow_process {
             assertAll(
                 // The declared species, not the merged taxon that replaces it in the .mis.
                 { assert rows['SeqM'][1] == 'd__X;p__A;g__G;s__S2' && rows['SeqM'][5] == '4' },
-                // The whole declared lineage, not the .mis path cut at the genus. predicted_label keeps the
-                // merged taxon; the lineages first differ at the genus.
+                // predicted_label keeps the merged taxon.
                 { assert rows['SeqN'][1] == 'd__X;p__A;g__G;s__S3' && rows['SeqN'][2] == 'd__X;p__A;g__H;__TAXCLUSTER1__s__S1' && rows['SeqN'][5] == '3' },
+                // mismatch_rank is the rank sativa-epang tested, the genus, whose confidence lwr is.
+                { assert rows['SeqP'][1] == 'd__X;p__A;f__F;g__G1;s__S1' && rows['SeqP'][3] == '0.7' && rows['SeqP'][5] == '4' },
                 { assert snapshot(sanitizeOutput(process.out)).match() }
             )
         }

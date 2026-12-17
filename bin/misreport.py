@@ -19,9 +19,10 @@ opts = parser.parse_args()
 # ProposedTaxonomyPath, PerRankConfidence. The columns sativa-epang appends after these are read by
 # header name, NA when absent: OriginalLabelExclusion (0.10.2+), IdenticalSeqOtherTaxon and
 # StemOnlyPlacement (0.10.6+). Other extra columns are ignored.
-# original_label is the declared lineage, from the taxonomy by sequence name: OriginalTaxonomyPath stops at the
-# mislabelled rank and, with -merge-identical, holds the merged taxon instead of the declared one.
-# mismatch_rank comes from the first rank where the declared and the proposed lineage differ, because
+# original_label is the declared lineage, from the taxonomy by sequence name. OriginalTaxonomyPath is the lineage
+# of the sequence in sativa-epang's taxonomic tree, which names the merged taxon with -merge-identical, fills an
+# empty rank inside a lineage with a parentN_ name and can stop above taxa that hold only that sequence. mismatch_rank still comes from the two .mis paths, so that it
+# is the rank sativa-epang tested and lwr is the confidence of: the first token where they differ, because
 # MislabeledLevel is a rank name, not a position.
 declared = read_taxonomy(opts.taxonomy_file)
 EXTRA_COLUMNS = {
@@ -44,7 +45,11 @@ with open(opts.mis_file) as fh:
         seq_name, _level, _original, _proposed, confidence, original_path, proposed_path, _per_rank = fields[:8]
         extra = {name: fields[extra_cols[name]] if name in extra_cols and extra_cols[name] < len(fields) else 'NA'
                  for name in EXTRA_COLUMNS.values()}
-        original_ranks = declared.get(seq_name, original_path.split(';'))
+        if seq_name not in declared:
+            print(f"WARNING: {seq_name} is not in {opts.taxonomy_file}; its original_label is sativa-epang's OriginalTaxonomyPath",
+                  file=sys.stderr)
+        original_label = ';'.join(declared[seq_name]) if seq_name in declared else original_path
+        original_ranks = original_path.split(';')
         proposed_ranks = proposed_path.split(';')
         mismatch_rank = None
         for i, (o, p) in enumerate(zip(original_ranks, proposed_ranks)):
@@ -56,7 +61,7 @@ with open(opts.mis_file) as fh:
             mismatch_rank = min(len(original_ranks), len(proposed_ranks)) + 1
         rows.append({
             'seq_name': seq_name,
-            'original_label': ';'.join(original_ranks),
+            'original_label': original_label,
             'predicted_label': proposed_path,
             'lwr': float(confidence),
             'mismatch_rank': mismatch_rank,
