@@ -66,6 +66,8 @@ nextflow_process {
                 // Each query is classified against a database without its fold and without C2.
                 { assert folds.every { k -> dbOf(k) as Set == (fold.keySet() - fold.findAll { n, f -> f == k }.keySet() - ['C2']) as Set } },
                 { assert snapshot(path(process.out.table[0][1]).text).match("folds_table") },
+                // No warning when every lineage reaches the left-out rank.
+                { assert path(process.out.warnings[0][1]).text == '' },
                 { assert process.out.versions }
             )
         }
@@ -282,6 +284,91 @@ nextflow_process {
 
     }
 
+    test("taxmarker - a sequence shortened at the genus is doubted at the genus") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --remove-confidence 0.5'
+            }
+            process {
+                """
+                // T is trimmed to GenG and finds GenB: counted from its own end the checked rank is the family, where it
+                // agrees, counted from the deepest lineage it is the genus, like for G1 and G2.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfolds')
+                def names = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    G1: 'Bacteria;FamB;GenG;SpG1', G2: 'Bacteria;FamB;GenG;SpG2', T: 'Bacteria;FamB;GenG',
+                ]
+                dir.resolve('in.tax').text = names.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.fasta').text = names.collect { n, l -> ">\${n};tax=\${l.replace(';', ',')};\\nACGT\${n}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.out').text = names.collect { n, l ->
+                    def hit = n == 'T' ? 'Bacteria,FamB,GenB,SpB1' : l.replace(';', ',')
+                    def conf = n == 'T' ? '1.00,1.00,0.90,0.40' : '1.00,1.00,1.00,0.50'
+                    "\${n};tax=\${l.replace(';', ',')};\\t\${hit}\\t\${conf}\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'shortenedgenus' ], file(dir.resolve('in.raxtax.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.raxtax.fasta')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def inDb = path(process.out.table[0][1]).readLines().drop(1).collect { it.split('\t') as List }.collectEntries { [ (it[0]): it[2] ] }
+
+            assertAll(
+                { assert inDb.findAll { n, v -> v == '0' }.keySet() == ['T'] as Set },
+            )
+        }
+
+    }
+
+    test("taxmarker - a lineage that stops above the checked rank is doubted at its last rank") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --remove-confidence 0.5'
+            }
+            process {
+                """
+                // X1 and X2 stop at the family, above the genus that rank 2 names. X1 finds FamA with 0.9, X2 finds its own family.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfolds')
+                def names = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    X1: 'Bacteria;FamX', X2: 'Bacteria;FamX',
+                ]
+                dir.resolve('in.tax').text = names.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.fasta').text = names.collect { n, l -> ">\${n};tax=\${l.replace(';', ',')};\\nACGT\${n}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.out').text = names.collect { n, l ->
+                    def hit = n == 'X1' ? 'Bacteria,FamA,GenA,SpA1' : l.replace(';', ',')
+                    def conf = n == 'X1' ? '1.00,0.90,0.90,0.40' : '1.00,1.00,1.00,0.50'
+                    "\${n};tax=\${l.replace(';', ',')};\\t\${hit}\\t\${conf}\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'stopsabove' ], file(dir.resolve('in.raxtax.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.raxtax.fasta')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def inDb = path(process.out.table[0][1]).readLines().drop(1).collect { it.split('\t') as List }.collectEntries { [ (it[0]): it[2] ] }
+
+            assertAll(
+                { assert inDb.findAll { n, v -> v == '0' }.keySet() == ['X1'] as Set },
+            )
+        }
+
+    }
+
     test("taxmarker - sequences below a lowered --min-confidence leave the databases too") {
 
         config "./nextflow.config"
@@ -402,7 +489,47 @@ nextflow_process {
 
             assertAll(
                 { assert fold.findAll { n, k -> k == '0' }.keySet() == ['A1', 'A2', 'B1', 'B2'] as Set },
-                { assert new File(new File(process.out.table[0][1].toString()).parentFile, '.command.err').text.contains('most sequences are in no fold') },
+                { assert path(process.out.warnings[0][1]).text.contains('Most sequences are in no fold') },
+            )
+        }
+
+    }
+
+    test("taxmarker - one lineage with an extra rank moves the checked rank, with a warning") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2'
+            }
+            process {
+                """
+                // Every lineage reaches rank 2 of the deepest lineage, which is the species of all but X1.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfolds')
+                def names = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    X1: 'Bacteria;FamX;GenX;SpX;StrainX',
+                ]
+                dir.resolve('in.tax').text = names.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.fasta').text = names.collect { n, l -> ">\${n};tax=\${l.replace(';', ',')};\\nACGT\${n}" }.join('\\n') + '\\n'
+                dir.resolve('in.raxtax.out').text = ''
+                input[0] = [ [ id:'extra' ], file(dir.resolve('in.raxtax.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.raxtax.fasta')) ]
+                input[1] = 2
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def warnings = path(process.out.warnings[0][1]).text
+
+            assertAll(
+                { assert warnings.contains('The deepest lineage has 5 ranks') },
+                { assert warnings.contains('most lineages have 4') },
+                { assert !warnings.contains('Most sequences are in no fold') },
             )
         }
 

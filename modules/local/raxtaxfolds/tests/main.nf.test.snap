@@ -25,6 +25,14 @@
                         {
                             "id": "folds"
                         },
+                        "folds.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "folds"
+                        },
                         [
                             "folds.fold1.query.fasta:md5,d41d8cd98f00b204e9800998ecf8427e"
                         ],
@@ -33,7 +41,7 @@
                         ]
                     ]
                 ],
-                "2": [
+                "3": [
                     "versions.yml:md5,b9dea02023a24e4f1aa9efdf426adc0e"
                 ],
                 "folds": [
@@ -59,10 +67,18 @@
                 ],
                 "versions": [
                     "versions.yml:md5,b9dea02023a24e4f1aa9efdf426adc0e"
+                ],
+                "warnings": [
+                    [
+                        {
+                            "id": "folds"
+                        },
+                        "folds.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
                 ]
             }
         ],
-        "timestamp": "2026-12-15T13:02:25.916332352",
+        "timestamp": "2026-12-17T09:48:24.649753906",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.6"

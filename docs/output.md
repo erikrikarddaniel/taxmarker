@@ -301,19 +301,21 @@ raxtax runs with `--skip-exact-matches`, so that a sequence does not simply matc
   - `*.mislabels.tsv`: the sequences flagged by raxtax, with the same columns as the [mislabels table](#mislabels).
   - `*.filtered.fasta`: the sequences that were not flagged.
   - `*.filtered.tax`: the taxonomy of the sequences that were not flagged.
+  - `*.warnings.txt`: why the checks may be incomplete, for example when most lineages do not reach the checked rank, which is also shown as a warning in the log; empty if there is nothing to warn about.
 
 </details>
 
 A sequence is flagged when its best raxtax hit disagrees with its declared taxonomy at the checked rank with a confidence of at least `--raxtax_min_confidence` (default 0.9).
-The checked rank is set by `--raxtax_filter_rank`, counted from the end of the lineage (default 2, the genus in a lineage that ends at species).
-A sequence is not checked if its lineage is shorter than that rank, or if no other sequence has the same declared taxon at that rank.
+The checked rank is set by `--raxtax_filter_rank`, counted from the deepest rank of the taxonomy (default 2, the genus in a taxonomy that ends at species), so a lineage shortened at a placeholder is checked at the same rank as the others.
+The deepest lineage sets that rank: a few lineages with extra ranks move it for every sequence, and the pipeline warns in the log when most lineages do not reach it, or when the deepest lineage is longer than the most common length.
+A sequence is not checked if its lineage stops above that rank, or if no other sequence has the same declared taxon at that rank.
 Flagged sequences are reported in the [mislabels table](#mislabels) and do not go on to the placement step.
 
 With `--raxtax_leave_out_rank` (default 0, off), a second pass follows, which finds a wrong lineage that a whole taxon shares.
 The sequences with the same taxon at that rank are dealt into ten groups, and each group is classified against the sequences of the others.
 The rank is counted from the deepest rank of the taxonomy (2 is the genus in a taxonomy that ends at species), so a lineage shortened at a placeholder species is left out with the rest of its genus.
 A sequence whose lineage stops above that rank is in every reference and is not classified.
-A sequence the first pass doubts is left out of those references: its best hit in the first pass disagrees with its declared taxon, with a confidence of 0.5 or more (or `--raxtax_min_confidence` when that is lower), at the checked rank or above it, and at the rank just above the left-out one for a lineage shortened below the checked rank.
+A sequence the first pass doubts is left out of those references: its best hit in the first pass disagrees with its declared taxon, with a confidence of 0.5 or more (or `--raxtax_min_confidence` when that is lower), at the checked rank or above it, and at the rank just above the left-out one for a lineage that stops above the checked rank.
 This way one wrong sequence does not flag its genus-mates, whichever rank of its lineage is wrong.
 A sequence is flagged when its best hit in the second pass disagrees with its declared taxon at any rank above the left-out one, with a confidence of at least `--raxtax_min_confidence`.
 A rank is not checked if the declared taxon has no member outside the group, or if the declared or the predicted name is a placeholder (`--unresolved_rank_pattern`).

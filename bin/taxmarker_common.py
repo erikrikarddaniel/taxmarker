@@ -130,17 +130,18 @@ def disagreement(declared, candidates, index, min_confidence):
 
 def first_pass_flags(tax, hits, filter_rank, min_confidence):
     """The sequences whose best hit disagrees with the declared taxon at the rank `filter_rank`
-    (counted from the leaf, from 1) with at least `min_confidence`: {name: original, predicted,
-    confidence, mismatch_rank}. A taxon with no member besides the sequence itself is not checked,
-    as raxtax never sees the sequence it classifies."""
+    (counted from the deepest rank of the taxonomy, from 1) with at least `min_confidence`: {name:
+    original, predicted, confidence, mismatch_rank}. A lineage that stops above that rank, or a taxon
+    with no member besides the sequence itself, is not checked, as raxtax never sees the sequence it
+    classifies."""
     members = taxon_counts(tax)
+    index = rank_index(tax, filter_rank)
     flagged = {}
     for name, candidates in hits.items():
         declared = tax.get(name)
         if declared is None:
             continue
-        index = len(declared) - filter_rank
-        if index < 0 or members[tuple(declared[:index + 1])] < 2:
+        if not 0 <= index < len(declared) or members[tuple(declared[:index + 1])] < 2:
             continue
         best = disagreement(declared, candidates, index, min_confidence)
         if best is not None:
@@ -156,13 +157,13 @@ def doubted_by_first_pass(tax, hits, filter_rank, leave_out_rank, confidence, un
     declared or predicted, is no evidence. They are left out of the references of the second pass, so
     that a wrong sequence does not flag its mates, however far up its lineage is wrong."""
     members = taxon_counts(tax)
-    covered = leave_out_index(tax, leave_out_rank) - 1
+    filter_index = rank_index(tax, filter_rank)
+    covered = rank_index(tax, leave_out_rank) - 1
     doubted = set()
     for name, candidates in hits.items():
         declared = tax.get(name)
         if declared is None:
             continue
-        filter_index = len(declared) - filter_rank
         for index in range(min(len(declared) - 1, max(filter_index, covered)), -1, -1):
             if members[tuple(declared[:index + 1])] < 2:
                 continue
@@ -178,10 +179,21 @@ def lineage_depth(tax):
     return max((len(lineage) for lineage in tax.values()), default=0)
 
 
-def leave_out_index(tax, rank):
+def depth_outlier(tax):
+    """(deepest, usual) lineage lengths when the deepest lineage is longer than the most common length, else None.
+    Ranks are counted from the deepest lineage, so then every checked rank sits one or more steps lower than it does
+    in the lineages most sequences have."""
+    lengths = Counter(len(lineage) for lineage in tax.values())
+    if not lengths:
+        return None
+    usual = max(lengths, key=lambda n: (lengths[n], n))
+    return (lineage_depth(tax), usual) if lineage_depth(tax) > usual else None
+
+
+def rank_index(tax, rank):
     """The position, counted from the root from 0, of the rank `rank` counted from the deepest rank of
     the taxonomy (1 is the most specific). A lineage the pipeline shortened at an unresolved rank keeps the
-    position of its ranks, so that it is left out with the rest of its taxon."""
+    position of its ranks, so that it is checked and left out with the rest of its taxon."""
     return lineage_depth(tax) - rank
 
 

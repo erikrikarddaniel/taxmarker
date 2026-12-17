@@ -9,12 +9,12 @@ counted from the deepest rank of the taxonomy, so a lineage shortened at an unre
 its taxon. A sequence whose lineage stops above the rank belongs to no fold (0): it is in every database
 and is not queried.
 
-Writes <prefix>.folds.tsv and, for each fold with a non-empty database, <prefix>.fold<N>.query.fasta
+Writes <prefix>.folds.tsv, <prefix>.warnings.txt (empty when there is nothing to warn about) and, for each fold with a non-empty database, <prefix>.fold<N>.query.fasta
 and <prefix>.fold<N>.database.fasta.
 """
 import argparse
 import sys
-from taxmarker_common import deal_folds, doubted_by_first_pass, leave_out_group, leave_out_index, lineage_depth, read_raxtax, read_taxonomy, unresolved_matcher
+from taxmarker_common import deal_folds, depth_outlier, doubted_by_first_pass, leave_out_group, rank_index, lineage_depth, read_raxtax, read_taxonomy, unresolved_matcher
 
 parser = argparse.ArgumentParser()
 parser.add_argument('raxtax_out')
@@ -22,7 +22,7 @@ parser.add_argument('taxonomy')
 parser.add_argument('raxtax_fasta')
 parser.add_argument('prefix')
 parser.add_argument('--filter-rank', type=int, default=1,
-                    help='Leaf-counted rank of the first pass, as for raxtaxfilter.py.')
+                    help='Rank of the first pass, counted as for raxtaxfilter.py.')
 parser.add_argument('--leave-out-rank', type=int, required=True,
                     help='Rank, counted from the deepest rank of the taxonomy (1 = most specific), whose taxa are left out together.')
 parser.add_argument('--folds', type=int, default=10, help='Number of folds.')
@@ -47,15 +47,20 @@ with open(opts.raxtax_fasta) as fh:
         else:
             records[-1][1].append(line)
 
-index = leave_out_index(tax, opts.leave_out_rank)
+index = rank_index(tax, opts.leave_out_rank)
 group = {name: leave_out_group(tax[name], index) if name in tax else None for name, _ in records}
 fold_of_group = deal_folds([g for g in group.values() if g is not None], opts.folds)
 fold = {name: fold_of_group[g] if g is not None else 0 for name, g in group.items()}
 if not fold_of_group:
     sys.exit(f'no sequence has a taxon at rank {opts.leave_out_rank}: the deepest lineage has {lineage_depth(tax)} ranks')
-if sum(1 for k in fold.values() if k == 0) * 2 > len(fold):
-    print(f'warning: most sequences are in no fold, as their lineages stop above rank {opts.leave_out_rank} '
-          f'of the deepest lineage ({lineage_depth(tax)} ranks)', file=sys.stderr)
+with open(f'{opts.prefix}.warnings.txt', 'w') as out:
+    if sum(1 for k in fold.values() if k == 0) * 2 > len(fold):
+        print(f'Most sequences are in no fold, as their lineages stop above rank {opts.leave_out_rank} '
+              f'of the deepest lineage ({lineage_depth(tax)} ranks), so the second pass checks few sequences.', file=out)
+    outlier = depth_outlier(tax)
+    if outlier:
+        print(f'The deepest lineage has {outlier[0]} ranks, but most lineages have {outlier[1]}, '
+              f'so rank {opts.leave_out_rank} is counted from a rank that most lineages lack.', file=out)
 
 with open(f'{opts.prefix}.folds.tsv', 'w') as out:
     print('seq_name\tfold\tin_database', file=out)
