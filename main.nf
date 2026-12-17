@@ -57,6 +57,8 @@ params {
     min_profile_cover: Float
     min_profile_cover_rescue: Float
     folds_per_job: Integer?
+    unseparable_min_share: Float
+    unseparable_min_placed: Integer
     export_species_rank: Integer?
     align_chunk_size: Integer
     taxonomy_backbone: String
@@ -112,6 +114,7 @@ workflow NFCORE_TAXMARKER {
         params.raxmlng_model,
         params.raxmlng_reference_model,
         params.folds_per_job,
+        params.run_unseparable,
         params.export_n_per_species,
         params.export_species_rank,
         params.run_reference,

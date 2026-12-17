@@ -57,6 +57,71 @@ nextflow_pipeline {
 
     }
 
+    test("-profile test_gtdb, a pair flagged below the share stays flagged") {
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                skip_raxtax          = true
+                export_n_per_species = '1,all'
+                run_unseparable      = true
+                unseparable_min_placed = 1
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def mislabels  = path("$outputDir/mislabels/user-alignment.mislabels.tsv").text
+            def pairs      = path("$outputDir/unseparable/user-alignment.pairs.tsv").readLines().drop(1).collect { it.split('\t') as List }
+            def generalAll = path("$outputDir/export/user-alignment.all.general.fna.gz").linesGzip
+
+            assertAll(
+                // DupHaloA and DupSulfoA carry each other's species: 1 of the 9 placed Haloferax volcanii and 1 of
+                // the 15 placed Saccharolobus islandicus are flagged, far below the default share of 0.5.
+                { assert pairs.collect { it[0].split(';')[-1] } as Set == ['Haloferax volcanii', 'Saccharolobus islandicus'] as Set },
+                { assert pairs.collect { it[2..5] } as Set == [ ['9', '1', '0.111', 'mislabel'], ['15', '1', '0.067', 'mislabel'] ] as Set },
+                { assert path("$outputDir/unseparable/user-alignment.flags.tsv").text == mislabels },
+                { assert !generalAll.any { it.contains('DupHaloA') || it.contains('DupSulfoA') } },
+            )
+        }
+
+    }
+
+    test("-profile test_gtdb, a pair flagged above the share is exported") {
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                skip_raxtax          = true
+                export_n_per_species = '1,all'
+                run_unseparable      = true
+                unseparable_min_placed = 1
+                unseparable_min_share  = 0.05
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def mislabels  = path("$outputDir/mislabels/user-alignment.mislabels.tsv").text
+            def pairs      = path("$outputDir/unseparable/user-alignment.pairs.tsv").readLines().drop(1).collect { it.split('\t') as List }
+            def flags      = path("$outputDir/unseparable/user-alignment.flags.tsv").readLines()
+            def generalAll = path("$outputDir/export/user-alignment.all.general.fna.gz").linesGzip
+
+            assertAll(
+                // Both shares (0.111 and 0.067) are above 0.05: the two pairs are not separable, the sequences are
+                // exported although mislabels.tsv still lists them.
+                { assert pairs.collect { it[5] } == ['not_separable', 'not_separable'] },
+                { assert flags.size() == 1 },
+                { assert mislabels.contains('DupHaloA') && mislabels.contains('DupSulfoA') },
+                { assert generalAll.any { it.contains('DupHaloA') } },
+                { assert generalAll.any { it.contains('DupSulfoA') } },
+            )
+        }
+
+    }
+
     test("-profile test_gtdb, raxtax default (genus, confidence 0.9)") {
 
         when {

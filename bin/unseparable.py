@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
+"""Find species that the marker cannot separate from a neighbour, among the flags of the placement.
+
+A flag at the species rank, which is a flag whose label is the whole lineage of the sequence, sends species A to species B. When a large share of the sequences of A
+is sent to the same B, the flags say that the marker does not tell A from B, not that the sequences are mislabelled.
+Writes <pairs>, one row per (A, B) with at least one such flag and its verdict, and <flags>, the flags
+that remain after the sequences of the pairs that are not separable are taken out.
+"""
+import argparse
+import csv
+import sys
+from collections import Counter
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('mislabels')
+parser.add_argument('taxonomy', help='seq_name<TAB>lineage of the sequences that were placed')
+parser.add_argument('out_pairs')
+parser.add_argument('out_flags')
+parser.add_argument('--min-share', type=float, default=0.5,
+                    help='Share of the placed sequences of a species that is flagged towards one other species at or above which the pair is not separable.')
+parser.add_argument('--min-placed', type=int, default=5,
+                    help='Placed sequences a species needs for its share to count.')
+opts = parser.parse_args()
+
+lineage = {}
+with open(opts.taxonomy) as fh:
+    for line in fh:
+        if line.strip():
+            name, lin = line.rstrip('\n').split('\t')[:2]
+            lineage[name] = lin
+placed = Counter(lineage.values())
+
+with open(opts.mislabels) as fh:
+    reader = csv.DictReader(fh, delimiter='\t')
+    header = reader.fieldnames
+    rows = list(reader)
+
+
+def species_flag(row):
+    return row['original_label'] == lineage[row['seq_name']]
+
+
+unplaced = sorted({row['seq_name'] for row in rows if row['seq_name'] not in lineage})
+if unplaced:
+    sys.exit(f'{len(unplaced)} flagged sequences are not in the taxonomy of the placed sequences, for example {unplaced[0]}')
+flagged = Counter((row['original_label'], row['predicted_label']) for row in rows if species_flag(row))
+pairs = []
+for (species, neighbour), n in flagged.items():
+    share = n / placed[species]
+    separable = placed[species] >= opts.min_placed and share >= opts.min_share
+    pairs.append((species, neighbour, placed[species], n, share, 'not_separable' if separable else 'mislabel'))
+pairs.sort(key=lambda p: (-p[4], p[0], p[1]))
+not_separable = {(p[0], p[1]) for p in pairs if p[5] == 'not_separable'}
+
+with open(opts.out_pairs, 'w') as out:
+    print('species\tneighbour\tplaced\tflagged\tshare\tverdict', file=out)
+    for species, neighbour, n_placed, n, share, verdict in pairs:
+        print(f'{species}\t{neighbour}\t{n_placed}\t{n}\t{share:.3f}\t{verdict}', file=out)
+
+with open(opts.out_flags, 'w') as out:
+    writer = csv.DictWriter(out, fieldnames=header, delimiter='\t', lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(row for row in rows if not (species_flag(row) and (row['original_label'], row['predicted_label']) in not_separable))

@@ -173,6 +173,11 @@ Only sequences that passed every check that ran are exported.
 A cluster member inherits its representative's verdict, so identical copies from different genomes can fill a species' N slots.
 Sequences dropped by a filter before the last check, such as short fragments, are left out.
 
+With `--run_unseparable`, the sequences of species that the marker cannot separate from a neighbour are exported although they are flagged.
+A species is such when at least `--unseparable_min_share` (default 0.5) of its placed sequences are flagged at the species rank towards the same other species, and it has at least `--unseparable_min_placed` (default 5) placed sequences.
+`unseparable/*.pairs.tsv` lists every pair with a flag at the species rank, with its share and verdict.
+See [Output](output.md#species-the-marker-cannot-separate).
+
 ## Reference for phylogenetic placement
 
 `--run_reference` builds a reference phylogeny for placing unknown sequences, from one sequence per species, and writes it to `export/`, next to the other final products:

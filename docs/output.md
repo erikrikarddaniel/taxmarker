@@ -47,6 +47,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - [Taxonomy tree](#taxonomy-tree) - The taxonomy as a tree, used as a constraint for the tree search
   - [Reference tree](#reference-tree) - The reference phylogeny built by RAxML-NG
   - [Leave-one-out placement](#leave-one-out-placement) - sativa-epang's reference, placements and scores
+  - [Species the marker cannot separate](#species-the-marker-cannot-separate) - Pairs of species whose flags are kept out of the export
 - Reporting
   - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
   - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
@@ -456,6 +457,26 @@ See [Divided tree search](usage/divided_tree_search.md).
 The placement uses the [sativa-epang](https://github.com/Aaramis/sativa-epang) fork of SATIVA, which places with EPA-ng.
 The sequences are split into folds; for each fold, its sequences are removed from the reference tree and placed back, and the placements are scored against the declared taxonomy.
 The folds and their placements are not published: each fold holds a near-complete copy of the alignment.
+
+### Species the marker cannot separate
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `unseparable/` (with `--run_unseparable`)
+  - `*.pairs.tsv`: one row per pair of species with a flag at the species rank: the species, the neighbour it was placed in, the number of its placed sequences, the number flagged towards the neighbour, their share, and the verdict (`not_separable` or `mislabel`).
+  - `*.flags.tsv`: the rows of the mislabels table that the export treats as flagged, which are all of them except those of the pairs that are not separable.
+
+</details>
+
+When most of a species' placed sequences are flagged towards the same other species, the marker does not tell the two apart, and the flags are no evidence of mislabelling.
+The pair is not separable when at least `--unseparable_min_share` of the placed sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
+A species whose flags are spread over several neighbours is judged one neighbour at a time, so it keeps its flags.
+Only flags at the species rank count: those where the label that sativa-epang reports is the whole lineage of the sequence, so a flag at the genus or above does not.
+The neighbour may be in another genus.
+The sequences of a not separable pair stay in the [mislabels table](#mislabels) but are not left out of the [export](#export).
+The count is of placed sequences, which are the representatives that remain after the clustering.
+A small species whose whole membership is mislabelled looks the same as a pair the marker cannot separate, and is kept as well.
 
 ## Reporting
 

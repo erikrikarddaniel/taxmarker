@@ -372,6 +372,30 @@
             "fa_icon": "fas fa-file-export",
             "description": "Export the cleaned sequences as reference files, and optionally a reference tree for phylogenetic placement.",
             "properties": {
+                "run_unseparable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Treat species that the marker cannot separate from a neighbour as not mislabelled in the export, and list them in `unseparable/`.",
+                    "help_text": "When most of a species' placed sequences are flagged at the species rank towards the same neighbouring species (`--unseparable_min_share`), the flags say that the marker does not tell the two apart, not that the sequences are mislabelled. The export then keeps those sequences. `mislabels.tsv` still lists every flag. `unseparable/*.pairs.tsv` has one row per pair of species with a flag at the species rank, with its share and verdict. Needs the placement (not `--skip_sativa`).",
+                    "fa_icon": "fas fa-link"
+                },
+                "unseparable_min_share": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.5,
+                    "description": "Share of a species' placed sequences flagged towards one other species at or above which the pair is not separable.",
+                    "help_text": "Only used with `--run_unseparable`. Judged one neighbour at a time: a species whose flags are spread over several neighbours keeps its flags. There is no clear break in the distribution of shares in GTDB, so the value is open for discussion.",
+                    "fa_icon": "fas fa-percentage"
+                },
+                "unseparable_min_placed": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 5,
+                    "description": "Placed sequences a species needs for `--unseparable_min_share` to apply.",
+                    "help_text": "Only used with `--run_unseparable`. With fewer placed sequences, a share such as 1 of 1 says nothing, and the flags stay.",
+                    "fa_icon": "fas fa-sort-numeric-up"
+                },
                 "export_n_per_species": {
                     "type": ["string", "integer"],
                     "pattern": "^\\s*(\\d+|all)(\\s*,\\s*(\\d+|all))*\\s*$",

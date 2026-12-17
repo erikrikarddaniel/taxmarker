@@ -18,6 +18,7 @@ include { GAPFILTER              } from '../modules/local/gapfilter/main'
 include { PROFILECOVER           } from '../modules/local/profilecover/main'
 include { RAXTAX_PREFILTER       } from '../subworkflows/local/raxtax_prefilter'
 include { SATIVA as SWF_SATIVA   } from '../subworkflows/local/sativa'
+include { UNSEPARABLE            } from '../modules/local/unseparable/main'
 include { EXPORTREFERENCE        } from '../modules/local/exportreference/main'
 include { TAXONOMY2PHYLOGENY as TAXONOMY2PHYLOGENY_REFERENCE } from '../subworkflows/local/taxonomy2phylogeny/main'
 
@@ -53,6 +54,7 @@ workflow TAXMARKER {
     raxmlng_model      // value:   RAxML-NG model for the reference tree, or DNA to select one
     raxmlng_reference_model // value: RAxML-NG model for the --run_reference tree, or null for raxmlng_model
     folds_per_job      // value:   folds each placement job places, or null for all in one
+    run_unseparable    // value:   keep the sequences of species the marker cannot separate out of the export's flagged set?
     export_n_per_species // value: comma-separated sequences per species to export (a number or 'all'), or null to skip the export
     export_species_rank // value:  rank of the species in lineages without rank prefixes, or null for the depth of the deepest lineage
     run_reference      // value:   build the reference tree for phylogenetic placement from the sequences that pass every step?
@@ -328,13 +330,24 @@ workflow TAXMARKER {
     if (export_species_rank && !export_counts) {
         log.warn("--export_species_rank has no effect without --export_n_per_species or --run_reference.")
     }
+    // Species the marker cannot separate from a neighbour keep their flags in mislabels.tsv, but the export does not drop them.
+    def ch_export_mislabels = ch_sativa_mislabels
+    if (run_unseparable) {
+        if (skip_sativa) {
+            log.warn("--run_unseparable has no effect with --skip_sativa: there are no placement flags to judge.")
+        }
+        UNSEPARABLE(
+            ch_sativa_mislabels.join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] })
+        )
+        ch_export_mislabels = UNSEPARABLE.out.flags
+    }
     if (export_counts) {
         EXPORTREFERENCE(
             ch_sequences_for_resolve
                 .join(ch_taxonomy_checked)
                 .join(ch_selection)
                 .join(ch_for_sativa.map { meta, tax, aln -> [ meta, tax, run_reference ? aln : [] ] })
-                .combine(ch_sativa_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
+                .combine(ch_export_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
             export_counts,
             export_species_rank ?: ''
         )
