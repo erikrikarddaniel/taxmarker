@@ -22,15 +22,15 @@
                     [
                         "SATIVAEPANG_REFERENCE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:51:18.586698239",
+        "timestamp": "2026-12-16T21:46:39.779662952",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "sativa-epang tiny example - given RAxML-NG tree - stub": {
@@ -56,15 +56,15 @@
                     [
                         "SATIVAEPANG_REFERENCE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:51:33.872669337",
+        "timestamp": "2026-12-16T21:47:01.021407885",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "gtdb archaea 16S - given RAxML-NG tree": {
@@ -90,15 +90,15 @@
                     [
                         "SATIVAEPANG_REFERENCE",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:51:26.717964081",
+        "timestamp": "2026-12-16T21:46:50.989687822",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     }
 }

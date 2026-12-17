@@ -4,8 +4,8 @@ process SATIVAEPANG_LOOPLACE {
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container ?
-        'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/d3/d3669a4028f96a262e4014ba20eb2c2ef150962795875fbdf50e00729a37f22a/data' :
-        'community.wave.seqera.io/library/sativa-epang_findutils_procps-ng:cce65d878b92bfaf' }"
+        'https://depot.galaxyproject.org/singularity/sativa-epang:0.10.6--py315hab16a5f_0' :
+        'quay.io/biocontainers/sativa-epang:0.10.6--py315hab16a5f_0' }"
 
     input:
     tuple val(meta), path(taskdir, stageAs: "input")
