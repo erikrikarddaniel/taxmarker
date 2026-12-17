@@ -94,7 +94,8 @@ output:
             `ext.args`. Optional, since sativa-epang before 0.10.6 does not write it.
             In nf-core/taxmarker, `--sativa_merge_identical` and `--sativa_merge_min_seqs`
             set `ext.args`, and the table is published only with the first: an `ext.args`
-            of the user's own replaces both, and the table is then not published.
+            of the user's own replaces both, and the table is then published only if
+            `--sativa_merge_identical` is also given.
           pattern: "*.merged_taxa.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475 # TSV
