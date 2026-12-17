@@ -92,6 +92,9 @@ output:
             .mis reports it), MemberTaxonomyPath (the member's declared lineage) and
             MemberSequences. Only the header line unless `-merge-identical` is given in
             `ext.args`. Optional, since sativa-epang before 0.10.6 does not write it.
+            In nf-core/taxmarker, `--sativa_merge_identical` and `--sativa_merge_min_seqs`
+            set `ext.args`, and the table is published only with the first: an `ext.args`
+            of the user's own replaces both, and the table is then not published.
           pattern: "*.merged_taxa.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475 # TSV

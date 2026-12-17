@@ -153,13 +153,26 @@ If RAxML-NG stops with a branch length error (BRLEN out-of-bounds), for example 
 By default, the leave-one-out test keeps every sequence under its declared lineage, also when the input holds identical sequences under different taxa.
 The `identical_seq_other_taxon` column of the [mislabels table](output.md#mislabels) marks the flagged sequences that have an identical sequence under another lineage.
 
-`--sativa_merge_identical` merges such taxa into one before the test, under their common ancestor, when more than 60% of the sequences of a taxon are identical to sequences of other taxa.
-Their sequences are then no longer flagged against each other, and `sativaepang/*.merged_taxa.tsv` lists the merged taxa (see [Output](output.md#leave-one-out-placement)).
-The merge also hides wrong labels: when several sequences copied from one taxon carry the label of another, they are identical to sequences of the taxon they came from, and the two taxa are merged.
-On MislabelBench (archaeal 16S), the recall of wrong labels shared by several sequences was 38% with the merge and 52% without it, with 3% more flags on correct labels without it.
+`--sativa_merge_identical` turns on sativa-epang's merge of such taxa (`-merge-identical`) before the test.
+sativa-epang looks at each group of sequences that are identical in the alignment it is given, with `N` and `?` counted as gaps, and counts, for each taxon in the group, its sequences in the group.
+A taxon qualifies when that count is more than 60% of its sequences, and of at least `--sativa_merge_min_seqs` sequences when that is set; the taxa that qualify in the same group, if there are at least two, are merged into one.
+A taxon here is a whole declared lineage, and its sequences are those that reach the placement step, after the clustering, the raxtax prefilter and the gap or profile-coverage filter.
+The merged taxon, `__TAXCLUSTER<n>__<first member>`, sits under the common ancestor of its members, and all their sequences, not only the identical ones, are tested under it.
+This is not the merge of sativa-epang 0.10.5 and earlier, which put the merged taxon under the lineage of its first member.
+`sativaepang/*.merged_taxa.tsv` lists the merged taxa (see [Output](output.md#leave-one-out-placement)), and the mislabels table keeps the declared lineage in `original_label`.
 
-`--sativa_merge_min_seqs` leaves taxa with fewer sequences than the given number out of the merge, since a taxon of one sequence otherwise qualifies on a single identical sequence.
-It only applies with `--sativa_merge_identical`, and is ignored with a warning without it.
+With the clustering on (the default), the pipeline keeps one representative per cluster and taxon, and identical sequences fall in the same cluster, so each taxon of a group of identical sequences counts one sequence in it.
+Only taxa left with a single representative then qualify, and `--sativa_merge_min_seqs` of 2 or more turns the merge off in practice.
+With `--skip_clustering`, the counts are those of the input sequences, as in a direct sativa-epang run.
+
+The merge also hides wrong labels: when several sequences copied from one taxon carry the label of another, they are identical to sequences of the taxon they came from, and the two taxa are merged.
+On MislabelBench (GTDB archaeal 16S, sets that are not dereplicated, run with sativa-epang alone), the recall of wrong labels shared by several sequences was 38% with the merge of 0.10.5 and 52% without the merge, which flagged 3% more correct labels than 0.10.5 did (5,456 against 5,290 flags summed over 63 sets).
+How these figures carry over to the pipeline's clustered input has not been measured.
+
+`--sativa_merge_min_seqs` only applies with `--sativa_merge_identical`, and is ignored with a warning without it.
+
+The two parameters reach sativa-epang through `ext.args` of `SATIVAEPANG_REFERENCE` in `conf/modules.config`.
+An `ext.args` of your own for that process, in a [custom configuration](#custom-configuration), replaces them, and `*.merged_taxa.tsv` is then not published even if it lists merged taxa.
 
 ## Reference export
 
