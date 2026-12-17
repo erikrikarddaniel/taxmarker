@@ -421,6 +421,89 @@ nextflow_process {
 
     }
 
+    test("taxmarker - first pass: one deep lineage leaves most sequences unchecked, with a warning") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --min-confidence 0.9'
+            }
+            process {
+                """
+                // The deepest lineage sets the rank: counted from the end of X1, rank 2 is below every other lineage.
+                // B1 and B2 find the wrong genus and are not flagged, as their lineages stop above the checked rank.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                    X1: 'Bacteria;FamX;GenX;SpX;SubX;StrainX',
+                ]
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = lineage.keySet().collect { n ->
+                    def hit = n.startsWith('B') ? 'Bacteria,FamA,GenA,SpA1' : lineage[n].replace(';', ',')
+                    "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${hit}\\t1.00,1.00,1.00,0.50\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'deep' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), [], [] ]
+                input[1] = 0
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def mislabels = path(process.out.mislabels[0][1]).readLines().drop(1)
+            def err = new File(new File(process.out.mislabels[0][1].toString()).parentFile, '.command.err').text
+
+            assertAll(
+                { assert mislabels.isEmpty() },
+                { assert err.contains('most lineages do not reach rank 2') },
+            )
+        }
+
+    }
+
+    test("taxmarker - first pass: a rank beyond the deepest lineage warns") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 9 --min-confidence 0.9'
+            }
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2',
+                ]
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = lineage.keySet().collect { n ->
+                    "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${lineage[n].replace(';', ',')}\\t1.00,1.00,1.00,0.50\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'beyond' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), [], [] ]
+                input[1] = 0
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def err = new File(new File(process.out.mislabels[0][1].toString()).parentFile, '.command.err').text
+
+            assertAll(
+                { assert path(process.out.mislabels[0][1]).readLines().drop(1).isEmpty() },
+                { assert err.contains('most lineages do not reach rank 9') },
+            )
+        }
+
+    }
+
     test("taxmarker - default rank - stub") {
 
         options "-stub"
