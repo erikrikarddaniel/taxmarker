@@ -84,7 +84,7 @@ The table is tab-separated, with a header line and these columns:
 A sativa-epang row with `lwr` 0.51 and `original_label_exclusion` near 1 is a stem placement: the sequence was placed on the branch between the proposed taxon and its parent.
 Sativa splits the weight of such a placement 0.49/0.51 between the two (a hardcoded value), so the 0.51 does not come from the data.
 The sequence is confidently outside its declared taxon, but it is not clear which neighbouring taxon it belongs to.
-Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it.
+Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it, except for the [species the marker cannot separate](#species-the-marker-cannot-separate) with `--run_unseparable`.
 The pipeline does not tell flags caused by long-branch attraction from reliable ones ([#32](https://github.com/nf-core/taxmarker/issues/32)): a sequence on a very long branch can attract flags, and a divergent but correctly labelled sequence can be flagged.
 So the export errs towards leaving a correctly labelled sequence out, which can remove sparsely covered lineages.
 
@@ -467,17 +467,18 @@ The folds and their placements are not published: each fold holds a near-complet
 
 - `unseparable/` (with `--run_unseparable`)
   - `*.pairs.tsv`: one row per pair of species with a flag at the species rank: the species, the neighbour it was placed in, the number of its placed sequences, the number flagged towards the neighbour, their share, and the verdict (`not_separable` or `mislabel`).
-  - `*.flags.tsv`: the rows of the mislabels table that the export treats as flagged, which are all of them except those of the pairs that are not separable.
+  - `*.flags.tsv`: the rows of the placement's mislabels table that the export treats as flagged, which are all of them except those of the pairs that are not separable.
 
 </details>
 
 When most of a species' placed sequences are flagged towards the same other species, the marker does not tell the two apart, and the flags are no evidence of mislabelling.
 The pair is not separable when at least `--unseparable_min_share` of the placed sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
 A species whose flags are spread over several neighbours is judged one neighbour at a time, so it keeps its flags.
-Only flags at the species rank count: those where the label that sativa-epang reports is the whole lineage of the sequence, so a flag at the genus or above does not.
-The neighbour may be in another genus.
+Only flags at the species rank count: those where the lineages of the sequence and of the neighbour first differ at the last rank of the sequence's lineage.
+A flag that differs higher up, at the genus or above, does not count, however the label is cut.
+For a lineage that stops above the species, the last rank of the lineage is the rank that counts.
 The sequences of a not separable pair stay in the [mislabels table](#mislabels) but are not left out of the [export](#export).
-The count is of placed sequences, which are the representatives that remain after the clustering.
+The count is of placed sequences, which are the representatives that remain after the clustering, so a species with many near-identical sequences may have too few to reach `--unseparable_min_placed`.
 A small species whose whole membership is mislabelled looks the same as a pair the marker cannot separate, and is kept as well.
 
 ## Reporting

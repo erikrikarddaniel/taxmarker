@@ -87,7 +87,7 @@ nextflow_process {
 
     }
 
-    test("taxmarker - a neighbour in another genus counts as well") {
+    test("taxmarker - a mismatch above the species is not counted, although the label is the whole lineage") {
 
         config "./nextflow.config"
 
@@ -100,7 +100,7 @@ nextflow_process {
                 def dir = java.nio.file.Files.createTempDirectory('unseparable')
                 def pre = 'Bacteria;Pro;Cla;Ord;Fam;GenX;'
                 def placed = [ SpA: 6, SpB: 10 ]
-                def flagged = [ [ 'SpA', 'Bacteria;Pro;Cla;Ord;Fam;GenY;SpY', 4, 6, 1, null ] ]
+                def flagged = [ [ 'SpA', 'Bacteria;Pro;Cla;Ord;Fam;GenY;SpY', 4, 2, 1, null ] ]
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa" } }.flatten().join('\\n') + '\\n'
@@ -119,8 +119,8 @@ nextflow_process {
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod' },
                 { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
-                { assert flags == [] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenY;SpY\t6\t4\t0.667\tnot_separable'] },
+                { assert flags == ['SpA_1', 'SpA_2', 'SpA_3', 'SpA_4'] as Set },
+                { assert pairs.drop(1).isEmpty() },
             )
         }
 
@@ -355,6 +355,34 @@ nextflow_process {
                 { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
                 { assert flags == ['SpC_1'] as Set },
                 { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable', 'GenX;SpC\tGenX;SpB\t6\t1\t0.167\tmislabel'] },
+            )
+        }
+
+    }
+
+    test("taxmarker - an empty mislabels file gives empty outputs") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = ''
+            }
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('unseparable')
+                dir.resolve('in.tax').text = 'A_1\\tBacteria;A\\n'
+                dir.resolve('in.mislabels.tsv').text = ''
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.flags[0][1]).text == '' },
+                { assert path(process.out.pairs[0][1]).readLines() == ['species\tneighbour\tplaced\tflagged\tshare\tverdict'] },
             )
         }
 

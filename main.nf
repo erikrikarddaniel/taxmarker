@@ -33,6 +33,7 @@ params {
     skip_sativa: Boolean
     run_reference: Boolean
     run_divided_tree_search: Boolean
+    run_unseparable: Boolean
     tree_part_max_tips: Integer
     tree_part_min_tips: Integer
     tree_part_reps: Integer

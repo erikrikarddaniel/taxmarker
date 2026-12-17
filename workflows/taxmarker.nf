@@ -337,6 +337,9 @@ workflow TAXMARKER {
         if (skip_sativa) {
             log.warn("--run_unseparable has no effect with --skip_sativa: there are no placement flags to judge.")
         }
+        if (!export_counts) {
+            log.warn("--run_unseparable only lists the pairs without --export_n_per_species or --run_reference: the export is where its verdicts apply.")
+        }
         UNSEPARABLE(
             ch_sativa_mislabels.join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] })
         )

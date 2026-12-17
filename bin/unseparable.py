@@ -2,8 +2,8 @@
 # Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
 """Find species that the marker cannot separate from a neighbour, among the flags of the placement.
 
-A flag at the species rank, which is a flag whose label is the whole lineage of the sequence, sends species A to species B. When a large share of the sequences of A
-is sent to the same B, the flags say that the marker does not tell A from B, not that the sequences are mislabelled.
+A flag at the species rank sends species A to species B: the lineages differ first at the last rank of the sequence's own lineage.
+When a large share of the sequences of A is sent to the same B, the flags say that the marker does not tell A from B, not that the sequences are mislabelled.
 Writes <pairs>, one row per (A, B) with at least one such flag and its verdict, and <flags>, the flags
 that remain after the sequences of the pairs that are not separable are taken out.
 """
@@ -38,7 +38,7 @@ with open(opts.mislabels) as fh:
 
 
 def species_flag(row):
-    return row['original_label'] == lineage[row['seq_name']]
+    return int(row['mismatch_rank']) == len(lineage[row['seq_name']].split(';'))
 
 
 unplaced = sorted({row['seq_name'] for row in rows if row['seq_name'] not in lineage})
@@ -59,6 +59,8 @@ with open(opts.out_pairs, 'w') as out:
         print(f'{species}\t{neighbour}\t{n_placed}\t{n}\t{share:.3f}\t{verdict}', file=out)
 
 with open(opts.out_flags, 'w') as out:
+    if header is None:
+        sys.exit(0)
     writer = csv.DictWriter(out, fieldnames=header, delimiter='\t', lineterminator='\n')
     writer.writeheader()
     writer.writerows(row for row in rows if not (species_flag(row) and (row['original_label'], row['predicted_label']) in not_separable))
