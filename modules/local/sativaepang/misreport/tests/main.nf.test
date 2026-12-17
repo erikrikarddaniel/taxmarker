@@ -40,8 +40,8 @@ nextflow_process {
                 // First differing token between original/proposed paths is index 2
                 // (kingdom d__Archaea matches, phylum differs), 1-based.
                 { assert mislabels.contains('\t2\tsativa') },
-                // This .mis predates OriginalLabelExclusion, so the column is NA.
-                { assert mislabels.contains('\t1.0\tNA\t2\tsativa') },
+                // This .mis predates OriginalLabelExclusion, IdenticalSeqOtherTaxon and StemOnlyPlacement, so the columns are NA.
+                { assert mislabels.contains('\t1.0\tNA\t2\tsativa\tNA\tNA') },
                 { assert summary.contains('sequences scored: 3') },
                 { assert summary.contains('putative mislabels: 1') },
                 { assert snapshot(sanitizeOutput(process.out)).match() }
@@ -215,6 +215,42 @@ nextflow_process {
             assertAll(
                 { assert mislabels.contains('SeqB') },
                 { assert mislabels.contains('\t0.51\t0.998\t3\tsativa') },
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+    test("IdenticalSeqOtherTaxon and StemOnlyPlacement are read by name") {
+
+        when {
+            process {
+                """
+                // sativa-epang 0.10.6 appends IdenticalSeqOtherTaxon and StemOnlyPlacement, after
+                // HigherRankMisplacedConfidence with -ranktest, so their position depends on the run.
+                def misFile = File.createTempFile('test', '.mis')
+                misFile.text = ';SeqID\\tMislabeledLevel\\tOriginalLabel\\tProposedLabel\\tConfidence\\tOriginalTaxonomyPath\\tProposedTaxonomyPath\\tPerRankConfidence\\tOriginalLabelExclusion\\tHigherRankMisplacedConfidence\\tIdenticalSeqOtherTaxon\\tStemOnlyPlacement\\n' +
+                    'SeqC\\tGenus\\tg__Methanobrevibacter\\tg__Methanosphaera\\t0.510\\td__Archaea;p__Methanobacteriota;g__Methanobrevibacter\\td__Archaea;p__Methanobacteriota;g__Methanosphaera\\t1.000;1.000;0.510\\t0.998\\tNA\\t0\\t1\\n' +
+                    'SeqD\\tPhylum\\tp__Nanoarchaeota\\tp__Halobacteriota\\t1.000\\td__Archaea;p__Nanoarchaeota\\td__Archaea;p__Halobacteriota\\t1.000;1.000\\t1.000\\tNA\\t1\\t0\\n'
+                def taskdir = new File(File.createTempDir(), 'test.l1o_tasks')
+                taskdir.mkdirs()
+                new File(taskdir, 'manifest.json').text = '{"n_folds": 1, "n_leaves": 3}'
+                input[0] = [ [ id:'test' ], file(misFile.toString()), file(taskdir.toString()) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def lines = path(process.out.mislabels[0][1]).readLines()
+            def rows  = lines.drop(1).collectEntries { line -> def f = line.split('\t') as List; [ (f[0]): f ] }
+
+            assertAll(
+                // After method, so the earlier columns keep their positions.
+                { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
+                { assert rows['SeqC'][4..8] == ['0.998', '3', 'sativa', '0', '1'] },
+                { assert rows['SeqD'][4..8] == ['1.000', '2', 'sativa', '1', '0'] },
                 { assert snapshot(sanitizeOutput(process.out)).match() }
             )
         }

@@ -82,11 +82,11 @@
     },
     "default_rank": {
         "content": [
-            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\nSeqSevereMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\tBacteria;PhylumB;ClassB;GenusB;SpeciesB1\t0.950000\tNA\t5\traxtax\n",
+            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement\nSeqSevereMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\tBacteria;PhylumB;ClassB;GenusB;SpeciesB1\t0.950000\tNA\t5\traxtax\tNA\tNA\n",
             "SeqOK\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\nSeqSpeciesMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA2\n",
             ">SeqOK\nGCTAAAGACAATTACATAACATACACGTCAGCACGAAACTTGTTGGCCC\n>SeqSpeciesMismatch\nGATGCATACGCCTTTACTTGCTGTGTCCACCCCATCGGACTGGCATTTT\n"
         ],
-        "timestamp": "2026-10-22T12:07:39.166680066",
+        "timestamp": "2026-12-17T18:52:11.533232",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -94,20 +94,20 @@
     },
     "second_pass": {
         "content": [
-            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\nB3\tBacteria;FamB;GenB;SpB3\tBacteria;FamA;GenA;SpA1\t0.950000\tNA\t3\traxtax\nX1\tBacteria;FamB;GenX;SpX1\tBacteria;FamA;GenA;SpA1\t1.000000\tNA\t2\traxtax_leaveout\nX2\tBacteria;FamB;GenX;SpX2\tBacteria;FamA;GenA;SpA2\t1.000000\tNA\t2\traxtax_leaveout\nX3\tBacteria;FamB;GenX;SpX3\tBacteria;FamA;GenA;SpA3\t1.000000\tNA\t2\traxtax_leaveout\n"
+            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement\nB3\tBacteria;FamB;GenB;SpB3\tBacteria;FamA;GenA;SpA1\t0.950000\tNA\t3\traxtax\tNA\tNA\nX1\tBacteria;FamB;GenX;SpX1\tBacteria;FamA;GenA;SpA1\t1.000000\tNA\t2\traxtax_leaveout\tNA\tNA\nX2\tBacteria;FamB;GenX;SpX2\tBacteria;FamA;GenA;SpA2\t1.000000\tNA\t2\traxtax_leaveout\tNA\tNA\nX3\tBacteria;FamB;GenX;SpX3\tBacteria;FamA;GenA;SpA3\t1.000000\tNA\t2\traxtax_leaveout\tNA\tNA\n"
         ],
-        "timestamp": "2026-12-15T20:18:42.014982659",
+        "timestamp": "2026-12-17T18:52:31.493909",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "coarse_rank": {
         "content": [
-            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\nSeqSevereMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\tBacteria;PhylumB;ClassB;GenusB;SpeciesB1\t0.950000\tNA\t4\traxtax\n",
+            "seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement\nSeqSevereMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\tBacteria;PhylumB;ClassB;GenusB;SpeciesB1\t0.950000\tNA\t4\traxtax\tNA\tNA\n",
             "SeqOK\tBacteria;PhylumA;ClassA;GenusA;SpeciesA1\nSeqSpeciesMismatch\tBacteria;PhylumA;ClassA;GenusA;SpeciesA2\n"
         ],
-        "timestamp": "2026-10-22T12:07:49.283902897",
+        "timestamp": "2026-12-17T18:52:16.499642",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"

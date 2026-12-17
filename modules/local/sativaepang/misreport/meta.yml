@@ -40,12 +40,17 @@ output:
           type: file
           description: |
             Putative mislabels, one row per flagged sequence (seq_name, original_label,
-            predicted_label, lwr, original_label_exclusion, mismatch_rank, method).
+            predicted_label, lwr, original_label_exclusion, mismatch_rank, method,
+            identical_seq_other_taxon, stem_only_placement).
             original_label_exclusion is sativa-epang's OriginalLabelExclusion, the
-            placement weight outside the declared taxon at the mislabelled rank (NA when
-            the `.mis` has no such column). A stem placement reports lwr 0.51 with an
-            exclusion near 1: confidently outside the declared taxon, but undecided
-            between the neighbouring taxon and its parent.
+            placement weight outside the declared taxon at the mislabelled rank. A stem
+            placement reports lwr 0.51 with an exclusion near 1: confidently outside the
+            declared taxon, but undecided between the neighbouring taxon and its parent.
+            identical_seq_other_taxon and stem_only_placement are sativa-epang's
+            IdenticalSeqOtherTaxon (1 when a sequence identical to this one is declared
+            under another lineage) and StemOnlyPlacement (1 when all the placement weight
+            is on the stem of the proposed taxon). Each is NA when the `.mis` has no such
+            column.
           pattern: "*.mislabels.tsv"
   summary:
     - - meta:

@@ -87,10 +87,11 @@ with open(opts.out_alignment, 'w') as fh:
             print(str(record.seq), file=fh)
 
 with open(opts.out_mislabels, 'w') as fh:
-    # original_label_exclusion is sativa-epang's; raxtax has no equivalent, so NA keeps
-    # the schema identical for the merged final report.
-    print('seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod', file=fh)
+    # original_label_exclusion, identical_seq_other_taxon and stem_only_placement are sativa-epang's;
+    # raxtax has no equivalent, so NA keeps the schema identical for the merged final report.
+    print('seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\t'
+          'identical_seq_other_taxon\tstem_only_placement', file=fh)
     for name in sorted(flagged):
         info = flagged[name]
         print(f"{name}\t{';'.join(info['original'])}\t{';'.join(info['predicted'])}\t"
-              f"{info['confidence']:.6f}\tNA\t{info['mismatch_rank']}\t{info['method']}", file=fh)
+              f"{info['confidence']:.6f}\tNA\t{info['mismatch_rank']}\t{info['method']}\tNA\tNA", file=fh)

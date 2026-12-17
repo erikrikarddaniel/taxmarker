@@ -70,19 +70,24 @@ A sequence flagged by raxtax does not go on to the placement step, so it is neve
 
 The table is tab-separated, with a header line and these columns:
 
-| Column                     | Description                                                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `seq_name`                 | Sequence name                                                                                                                              |
-| `original_label`           | Declared taxonomy, as a `;`-separated lineage                                                                                              |
-| `predicted_label`          | Taxonomy proposed by the method                                                                                                            |
-| `lwr`                      | Confidence at the mismatching rank: sativa-epang's `Confidence`, or the raxtax confidence                                                  |
-| `original_label_exclusion` | sativa-epang's `OriginalLabelExclusion`: the placement weight outside the declared taxon at the mislabelled rank. `NA` for raxtax rows     |
-| `mismatch_rank`            | Rank where the lineages disagree, counted from the root (1 = first rank): the first differing rank for sativa, the checked rank for raxtax |
-| `method`                   | `sativa`, `raxtax`, or `raxtax_leaveout` for a flag of the second raxtax pass                                                              |
+| Column                      | Description                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seq_name`                  | Sequence name                                                                                                                                                                               |
+| `original_label`            | Declared taxonomy, as a `;`-separated lineage                                                                                                                                               |
+| `predicted_label`           | Taxonomy proposed by the method                                                                                                                                                             |
+| `lwr`                       | Confidence at the mismatching rank: sativa-epang's `Confidence`, or the raxtax confidence                                                                                                   |
+| `original_label_exclusion`  | sativa-epang's `OriginalLabelExclusion`: the placement weight outside the declared taxon at the mislabelled rank. `NA` for raxtax rows                                                      |
+| `mismatch_rank`             | Rank where the lineages disagree, counted from the root (1 = first rank): the first differing rank for sativa, the checked rank for raxtax                                                  |
+| `method`                    | `sativa`, `raxtax`, or `raxtax_leaveout` for a flag of the second raxtax pass                                                                                                               |
+| `identical_seq_other_taxon` | sativa-epang's `IdenticalSeqOtherTaxon`: `1` when a sequence identical to this one at every position of the alignment is declared under another lineage, `0` when not. `NA` for raxtax rows |
+| `stem_only_placement`       | sativa-epang's `StemOnlyPlacement`: `1` when all the placement weight is on the stem of the proposed taxon, the branch to its parent, `0` when not. `NA` for raxtax rows                    |
 
-A sativa-epang row with `lwr` 0.51 and `original_label_exclusion` near 1 is a stem placement: the sequence was placed on the branch between the proposed taxon and its parent.
+A sativa-epang row with `lwr` 0.51 and `original_label_exclusion` near 1 is a stem placement: the sequence was placed on the branch between the proposed taxon and its parent, and `stem_only_placement` is `1`.
 Sativa splits the weight of such a placement 0.49/0.51 between the two (a hardcoded value), so the 0.51 does not come from the data.
 The sequence is confidently outside its declared taxon, but it is not clear which neighbouring taxon it belongs to.
+A sativa-epang row with `identical_seq_other_taxon` `1` is a sequence that the input also holds, identical, under another lineage: one of the two labels is wrong, or the marker cannot tell the two taxa apart.
+On MislabelBench (archaeal 16S) the column is set on two thirds of the injected errors found and on 11% of the flags on correct labels, so it says why a flag can be contested, not that it is wrong, and leaving these rows out loses most of what the pipeline finds.
+Until sativa-epang 0.10.6, taxa that share identical sequences were merged before the test, which hid many of these flags; `--sativa_merge_identical` turns the merge back on (see [Leave-one-out placement](#leave-one-out-placement)).
 Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it.
 The pipeline does not tell flags caused by long-branch attraction from reliable ones ([#32](https://github.com/nf-core/taxmarker/issues/32)): a sequence on a very long branch can attract flags, and a divergent but correctly labelled sequence can be flagged.
 So the export errs towards leaving a correctly labelled sequence out, which can remove sparsely covered lineages.
@@ -449,6 +454,7 @@ See [Divided tree search](usage/divided_tree_search.md).
 - `sativaepang/`
   - `*.refjson`: the SATIVA reference: the tree, the alignment and the taxonomy in one file.
   - `*.model`: the model used for the placements.
+  - `*.merged_taxa.tsv`: with `--sativa_merge_identical`, the taxa merged because they share identical sequences.
   - `*.mis`: sativa-epang's own report of mislabelled sequences.
   - `*.mislabels.tsv`: the same mislabels with the columns of the [mislabels table](#mislabels).
   - `*.summary.txt`: run statistics: the number of sequences scored and of putative mislabels.
@@ -458,6 +464,18 @@ See [Divided tree search](usage/divided_tree_search.md).
 The placement uses the [sativa-epang](https://github.com/Aaramis/sativa-epang) fork of SATIVA, which places with EPA-ng.
 The sequences are split into folds; for each fold, its sequences are removed from the reference tree and placed back, and the placements are scored against the declared taxonomy.
 The folds and their placements are not published: each fold holds a near-complete copy of the alignment.
+
+By default every sequence keeps its declared lineage.
+With `--sativa_merge_identical`, taxa of which more than 60% of the sequences are identical to sequences of other taxa are merged into one taxon under their common ancestor before the test, named `__TAXCLUSTER<n>__<first member>`, and the `.mis` and the mislabels table report the merged lineage for their sequences.
+`--sativa_merge_min_seqs` leaves taxa with fewer sequences than it out of the merge.
+`*.merged_taxa.tsv` lists the merged taxa, one row per member, with a header line:
+
+| Column               | Description                                                        |
+| -------------------- | ------------------------------------------------------------------ |
+| `Marker`             | Name of the merged taxon, `__TAXCLUSTER<n>__<first member>`        |
+| `MergedTaxonomyPath` | Its lineage, as `original_label` in the mislabels table reports it |
+| `MemberTaxonomyPath` | Declared lineage of one taxon that went into it                    |
+| `MemberSequences`    | Number of sequences of that taxon                                  |
 
 ## Reporting
 

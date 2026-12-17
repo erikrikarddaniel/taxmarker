@@ -14,24 +14,30 @@ parser.add_argument('--min-lwr', type=float, default=0.5,
 opts = parser.parse_args()
 
 # .mis rows: SeqID, MislabeledLevel, OriginalLabel, ProposedLabel, Confidence, OriginalTaxonomyPath,
-# ProposedTaxonomyPath, PerRankConfidence. OriginalLabelExclusion (sativa-epang 0.10.2+) is read by
-# header name, NA when absent; other extra columns are ignored.
+# ProposedTaxonomyPath, PerRankConfidence. The columns sativa-epang appends after these are read by
+# header name, NA when absent: OriginalLabelExclusion (0.10.2+), IdenticalSeqOtherTaxon and
+# StemOnlyPlacement (0.10.6+). Other extra columns are ignored.
 # mismatch_rank comes from the first differing path token, because MislabeledLevel is a rank name, not a position.
+EXTRA_COLUMNS = {
+    'OriginalLabelExclusion': 'original_label_exclusion',
+    'IdenticalSeqOtherTaxon': 'identical_seq_other_taxon',
+    'StemOnlyPlacement': 'stem_only_placement',
+}
 rows = []
-exclusion_col = None
+extra_cols = {}
 with open(opts.mis_file) as fh:
     for line in fh:
         line = line.rstrip('\n')
         if line.startswith(';SeqID\t'):
             header = line[1:].split('\t')
-            if 'OriginalLabelExclusion' in header:
-                exclusion_col = header.index('OriginalLabelExclusion')
+            extra_cols = {name: header.index(mis_name) for mis_name, name in EXTRA_COLUMNS.items() if mis_name in header}
             continue
         if not line or line.startswith(';'):
             continue
         fields = line.split('\t')
         seq_name, _level, _original, _proposed, confidence, original_path, proposed_path, _per_rank = fields[:8]
-        exclusion = fields[exclusion_col] if exclusion_col is not None and exclusion_col < len(fields) else 'NA'
+        extra = {name: fields[extra_cols[name]] if name in extra_cols and extra_cols[name] < len(fields) else 'NA'
+                 for name in EXTRA_COLUMNS.values()}
         original_ranks = original_path.split(';')
         proposed_ranks = proposed_path.split(';')
         mismatch_rank = None
@@ -47,15 +53,18 @@ with open(opts.mis_file) as fh:
             'original_label': original_path,
             'predicted_label': proposed_path,
             'lwr': float(confidence),
-            'original_label_exclusion': exclusion,
             'mismatch_rank': mismatch_rank,
+            **extra,
         })
 
 with open(opts.mislabels_tsv, 'w') as fh:
-    print('seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod', file=fh)
+    # identical_seq_other_taxon and stem_only_placement come after method, so that reading the other columns by position keeps working.
+    print('seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\t'
+          'identical_seq_other_taxon\tstem_only_placement', file=fh)
     for row in rows:
         if row['lwr'] >= opts.min_lwr:
-            print(f"{row['seq_name']}\t{row['original_label']}\t{row['predicted_label']}\t{row['lwr']}\t{row['original_label_exclusion']}\t{row['mismatch_rank']}\tsativa", file=fh)
+            print(f"{row['seq_name']}\t{row['original_label']}\t{row['predicted_label']}\t{row['lwr']}\t{row['original_label_exclusion']}\t{row['mismatch_rank']}\tsativa\t"
+                  f"{row['identical_seq_other_taxon']}\t{row['stem_only_placement']}", file=fh)
 
 with open(opts.manifest_file) as fh:
     n_leaves = json.load(fh)['n_leaves']

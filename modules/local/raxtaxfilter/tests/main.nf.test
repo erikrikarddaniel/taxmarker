@@ -55,9 +55,10 @@ nextflow_process {
                 { assert mislabels.contains('SeqSevereMismatch') },
                 { assert !taxonomy.contains('SeqSevereMismatch') },
                 // method column marks these rows as raxtax, distinct from sativa-epang's.
-                { assert mislabels.readLines().every { it.startsWith('seq_name') || it.endsWith('\traxtax') } },
-                // Same columns as sativa-epang's misreport, with no exclusion of its own.
-                { assert mislabels.readLines().drop(1).every { it.split('\t')[4] == 'NA' } },
+                { assert mislabels.readLines().drop(1).every { it.split('\t')[6] == 'raxtax' } },
+                // Same columns as sativa-epang's misreport, with none of its own placement columns.
+                { assert mislabels.readLines()[0].split('\t').size() == 9 },
+                { assert mislabels.readLines().drop(1).every { [4, 7, 8].every { i -> it.split('\t')[i] == 'NA' } } },
                 // No warning when every lineage reaches the checked rank.
                 { assert path(process.out.warnings[0][1]).text == '' },
                 { assert snapshot(mislabels, taxonomy, alignment).match("default_rank") },
