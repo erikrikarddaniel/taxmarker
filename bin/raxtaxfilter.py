@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 from Bio import SeqIO
-from taxmarker_common import disagreement, first_pass_flags, leave_out_index, read_raxtax, read_taxonomy, unresolved_matcher
+from taxmarker_common import disagreement, first_pass_flags, rank_index, read_raxtax, read_taxonomy, unresolved_matcher
 
 
 parser = argparse.ArgumentParser()
@@ -14,7 +14,7 @@ parser.add_argument('out_taxonomy')
 parser.add_argument('out_alignment')
 parser.add_argument('out_mislabels')
 parser.add_argument('--filter-rank', type=int, default=1,
-                     help='Leaf-counted rank (1 = most specific) at which the best raxtax '
+                     help='Rank, counted from the deepest rank of the taxonomy (1 = most specific), at which the best raxtax '
                           'hit must agree with the declared taxonomy; disagreement there '
                           'flags the sequence as a likely mislabel.')
 parser.add_argument('--min-confidence', type=float, default=0.0,
@@ -36,7 +36,7 @@ if opts.folds:
     # be found at the ranks above it; a rank is skipped when the declared taxon has no member in the database or
     # when a name is a placeholder.
     unresolved = unresolved_matcher(opts.unresolved_pattern)
-    leave_out = leave_out_index(tax, opts.leave_out_rank)
+    leave_out = rank_index(tax, opts.leave_out_rank)
     fold, in_database = {}, {}
     with open(opts.folds) as fh:
         next(fh)

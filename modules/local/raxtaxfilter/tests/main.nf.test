@@ -374,6 +374,53 @@ nextflow_process {
 
     }
 
+    test("taxmarker - first pass: the rank is counted from the deepest lineage") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--filter-rank 2 --min-confidence 0.9'
+            }
+            process {
+                """
+                // GenG is filed under FamB but its sequences find GenB, so the family agrees and the genus does not.
+                // G3 and G4 are trimmed to the genus: counted from their own end rank 2 is the family, where they agree,
+                // counted from the deepest lineage it is the genus, like for G1 and G2.
+                // F1 and F2 stop at the family, above the genus, and find another domain: they are not checked.
+                def dir = java.nio.file.Files.createTempDirectory('raxtaxfilter')
+                def lineage = [
+                    A1: 'Bacteria;FamA;GenA;SpA1', A2: 'Bacteria;FamA;GenA;SpA2', A3: 'Bacteria;FamA;GenA;SpA3',
+                    B1: 'Bacteria;FamB;GenB;SpB1', B2: 'Bacteria;FamB;GenB;SpB2', B3: 'Bacteria;FamB;GenB;SpB3',
+                    G1: 'Bacteria;FamB;GenG;SpG1', G2: 'Bacteria;FamB;GenG;SpG2', G3: 'Bacteria;FamB;GenG', G4: 'Bacteria;FamB;GenG',
+                    F1: 'Bacteria;FamB', F2: 'Bacteria;FamB',
+                ]
+                def wrong = [ G1: 'Bacteria,FamB,GenB,SpB1', G2: 'Bacteria,FamB,GenB,SpB1', G3: 'Bacteria,FamB,GenB,SpB1', G4: 'Bacteria,FamB,GenB,SpB1',
+                              F1: 'Archaea,FamX,GenX,SpX1', F2: 'Archaea,FamX,GenX,SpX1' ]
+                dir.resolve('in.tax').text = lineage.collect { n, l -> "\${n}\\t\${l}" }.join('\\n') + '\\n'
+                dir.resolve('in.fasta').text = lineage.collect { n, l -> ">\${n}\\nACGT" }.join('\\n') + '\\n'
+                dir.resolve('pass1.out').text = lineage.keySet().collect { n ->
+                    "\${n};tax=\${lineage[n].replace(';', ',')};\\t\${wrong.containsKey(n) ? wrong[n] : lineage[n].replace(';', ',')}\\t1.00,1.00,0.95,0.50\\t0.0\\t0.9"
+                }.join('\\n') + '\\n'
+                input[0] = [ [ id:'depth' ], file(dir.resolve('pass1.out')), file(dir.resolve('in.tax')), file(dir.resolve('in.fasta')), [], [] ]
+                input[1] = 0
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def rows = path(process.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+
+            assertAll(
+                { assert rows.collect { it[0] } as Set == ['G1', 'G2', 'G3', 'G4'] as Set },
+                { assert rows.every { it[5] == '3' } },
+            )
+        }
+
+    }
+
     test("taxmarker - default rank - stub") {
 
         options "-stub"

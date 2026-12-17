@@ -2,7 +2,7 @@
 name: "raxtaxfilter"
 description: |
   Reduce a raxtax self-classification result to a best hit per query, compare it to the
-  declared taxonomy at a configurable leaf-counted rank, and split the input into a
+  declared taxonomy at a configurable rank, counted from the deepest rank of the taxonomy, and split the input into a
   surviving (non-flagged) taxonomy/alignment pair plus a mislabels report for sequences
   raxtax already found confidently mislabeled -- letting them skip the pipeline's much
   more expensive EPA-ng-based placement and scoring stage entirely.
