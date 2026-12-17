@@ -39,14 +39,14 @@ nextflow_process {
             def decision  = decisions.drop(1).collectEntries { row -> [ (row[0]): row[column] ] }
             assertAll(
                 { assert taxonomy.size() == 40 },
-                { assert taxonomy[0] == 'UnpCCeti\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis' },
-                { assert taxonomy[3] == 'UxjAloci\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Fabales;f__Fabaceae;g__Swartzia;s__Swartzia_simplex' },
+                { assert taxonomy[0] == 'UnpCCeti\tk__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Gentianales;f__Apocynaceae;g__Leichhardtia;s__Leichhardtia_australis' },
+                { assert taxonomy[3] == 'UxjAloci\tk__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Fabales;f__Fabaceae;g__Swartzia;s__Swartzia_simplex' },
                 // The family is checked too: Aceraceae becomes the input's own Sapindaceae.
-                { assert taxonomy[5] == 'UyvEquin\tk__Viridiplantae;p__Anthophyta;c__Eudicotyledonae;o__Sapindales;f__Sapindaceae;g__Acer;s__Acer_campestre' },
+                { assert taxonomy[5] == 'UyvEquin\tk__Plantae;p__Tracheophyta;c__Magnoliopsida;o__Sapindales;f__Sapindaceae;g__Acer;s__Acer_campestre' },
                 { assert decision['Leichhardtia'] == 'corrected' },
                 { assert decision['Swartzia'] == 'corrected' },
                 { assert decision['Acer'] == 'corrected' },
-                { assert decision['Morus'] == 'kept' },
+                { assert decision['Morus'] == 'renamed' },
                 { assert path(process.out.summary[0][1]).text.contains('8/8 names at genus found') },
                 { assert path(process.out.warnings[0][1]).text.isEmpty() },
                 { assert snapshot(process.out.taxonomy, process.out.decisions, process.out.versions).match() }
@@ -92,7 +92,7 @@ nextflow_process {
                 { assert decision('s__Cercospora_caricis') == 'review' },
                 { assert taxonomy['Case03'].endsWith('s__Cercospora_caricis') },
                 { assert decision('s__Russula_sp') == 'kept' },
-                { assert decision('s__Mentha_x_piperita') == 'kept' },
+                { assert decision('s__Mentha_x_piperita') == 'renamed' },
                 { assert row['s__Mentha_x_piperita'][column('kingdom_source')] == 'backbone' },
                 { assert decision('s__Gentiana_epichysantha') == 'corrected' },
                 { assert row['s__Gentiana_epichysantha'][column('merges')] == 'Gentiana panthaica' },

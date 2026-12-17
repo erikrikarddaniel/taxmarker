@@ -17,12 +17,12 @@
                     "nf-core/taxmarker": "v1.2.0dev"
                 }
             },
-            "user-alignment.backbone.tax:md5,d6c886ead4cf0766da77b0eb41b5f88d",
-            "user-alignment.backbone_decisions.tsv:md5,e950eb5b9fe76b7b8536b50b095d7a52",
+            "user-alignment.backbone.tax:md5,c3a0a9b8b2204690cb56fad830a0f217",
+            "user-alignment.backbone_decisions.tsv:md5,705130d9f708152774d7a3bfe1480df2",
             "user-alignment.backbone_warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
-            "user-alignment.backbone_summary.txt:md5,0f2abef85743bef88b03704cffdb8f18"
+            "user-alignment.backbone_summary.txt:md5,06cd2d0ebfd49fb1cfa640537103707f"
         ],
-        "timestamp": "2026-12-14T10:44:55.815648",
+        "timestamp": "2026-12-15T11:35:36.559199098",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"
