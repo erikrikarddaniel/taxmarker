@@ -1,24 +1,24 @@
 {
     "one_job": {
         "content": [
-            "user-alignment.mislabels.tsv:md5,ec4d0b9f448d26f85699d6c03268ee00",
+            "user-alignment.mislabels.tsv:md5,e3254832a29504b7284ae731d6f62301",
             "user-alignment.summary.txt:md5,ac13396bae7956ddbb0e24acee54c836"
         ],
-        "timestamp": "2026-12-14T14:44:19.00873765",
+        "timestamp": "2026-12-16T21:49:48.906385823",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "folds_split": {
         "content": [
-            "user-alignment.mislabels.tsv:md5,ec4d0b9f448d26f85699d6c03268ee00",
+            "user-alignment.mislabels.tsv:md5,e3254832a29504b7284ae731d6f62301",
             "user-alignment.summary.txt:md5,ac13396bae7956ddbb0e24acee54c836"
         ],
-        "timestamp": "2026-12-14T14:44:49.09850791",
+        "timestamp": "2026-12-16T21:50:30.112989055",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "-profile test": {
@@ -35,19 +35,19 @@
                     "raxmlng": "2.0.3"
                 },
                 "SATIVAEPANG_LOOPLACE": {
-                    "sativaepang": "0.10.5"
+                    "sativaepang": "0.10.6"
                 },
                 "SATIVAEPANG_LOOSCORE": {
-                    "sativaepang": "0.10.5"
+                    "sativaepang": "0.10.6"
                 },
                 "SATIVAEPANG_LOOTASKS": {
-                    "sativaepang": "0.10.5"
+                    "sativaepang": "0.10.6"
                 },
                 "SATIVAEPANG_MISREPORT": {
                     "python": "3.12.12"
                 },
                 "SATIVAEPANG_REFERENCE": {
-                    "sativaepang": "0.10.5"
+                    "sativaepang": "0.10.6"
                 },
                 "TAXONOMYTREE": {
                     "python": "3.12.12"
@@ -111,7 +111,7 @@
                 "user-alignment.representatives.fasta:md5,0ad3ff854bc27adf0b30b8a4e3627b61",
                 "user-alignment.representatives.tax:md5,506b2a5dc1a69fceeb6ba65cde042633",
                 "user-alignment.selection.tsv:md5,2e5054af4c63fc8741c037ce318028e8",
-                "user-alignment.mislabels.tsv:md5,287559d47c7e21d4cde87df50d8ec1e6",
+                "user-alignment.mislabels.tsv:md5,468d0a65c7b05a229128fa735ae78e4e",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "user-alignment.prepared.fasta:md5,452d9754506eefcb9ed4891fc569f93a",
                 "user-alignment.prepared.tax:md5,f634269ab9aea1616bf9b76758f6cd44",
@@ -119,8 +119,8 @@
                 "user-alignment.raxml.bestModel:md5,f6d67e811d1303d5afc6e2a47db26319",
                 "user-alignment.raxml.bestTree:md5,639aa6bdfee9f77150926477a836308b",
                 "user-alignment.raxml.startTree:md5,8a914f74ef36042f6d9a98f351b74f0c",
-                "user-alignment.mis:md5,d0e5d295d11c8e27716c53d8c053cdf9",
-                "user-alignment.mislabels.tsv:md5,287559d47c7e21d4cde87df50d8ec1e6",
+                "user-alignment.mis:md5,0dc122d111ae485176fd47cc1d1628c0",
+                "user-alignment.mislabels.tsv:md5,468d0a65c7b05a229128fa735ae78e4e",
                 "user-alignment.model:md5,f6d67e811d1303d5afc6e2a47db26319",
                 "user-alignment.summary.txt:md5,fa6d93fc7361278e4e940c9af53775ac",
                 "user-alignment.guide.nwk:md5,114aa03acc33196f205e1e031bb16451",
@@ -131,10 +131,10 @@
                 "user-alignment.weightfiltered.ungapped.fasta:md5,2d4d46cc6ffcc739450530ceeeabb665"
             ]
         ],
-        "timestamp": "2026-12-14T14:43:21.936042409",
+        "timestamp": "2026-12-16T21:48:36.670009891",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.10.7"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "placement_outputs": {

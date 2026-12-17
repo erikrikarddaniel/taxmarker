@@ -4,6 +4,4 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - bioconda::sativa-epang=0.10.5
-  - conda-forge::findutils=4.10.0
-  - conda-forge::procps-ng=4.0.4
+  - bioconda::sativa-epang=0.10.6

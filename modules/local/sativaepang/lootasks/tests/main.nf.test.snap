@@ -167,12 +167,12 @@
                     [
                         "SATIVAEPANG_LOOTASKS",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:50:01.464802331",
+        "timestamp": "2026-12-16T21:46:05.813594248",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -346,12 +346,12 @@
                     [
                         "SATIVAEPANG_LOOTASKS",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:50:09.537113518",
+        "timestamp": "2026-12-16T21:46:19.569122074",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
@@ -381,12 +381,12 @@
                     [
                         "SATIVAEPANG_LOOTASKS",
                         "sativaepang",
-                        "0.10.5"
+                        "0.10.6"
                     ]
                 ]
             }
         ],
-        "timestamp": "2026-12-14T12:50:17.1420054",
+        "timestamp": "2026-12-16T21:46:28.600737096",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "26.04.4"
