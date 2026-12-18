@@ -129,9 +129,12 @@ workflow SATIVA {
         ch_reference.join(ch_placed)
     )
 
-    // Only the manifest is read, and loo-place leaves it as lootasks wrote it.
+    // Only the manifest is read, and loo-place leaves it as lootasks wrote it. The taxonomy gives the declared
+    // lineages, which the .mis replaces with the merged taxon under -merge-identical.
     SATIVAEPANG_MISREPORT(
-        SATIVAEPANG_LOOSCORE.out.mis.join(SATIVAEPANG_LOOTASKS.out.taskdir)
+        SATIVAEPANG_LOOSCORE.out.mis
+            .join(SATIVAEPANG_LOOTASKS.out.taskdir)
+            .join(ch_reference_input.map { meta, _alignment, taxonomy, _taxcode, _reftree, _refmodel -> [ meta, taxonomy ] })
     )
 
     emit:

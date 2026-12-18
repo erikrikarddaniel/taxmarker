@@ -112,6 +112,28 @@ nextflow_pipeline {
         }
     }
 
+    // The merged taxa table is written on every run but only published with the merge, so -profile test does not list it.
+    test("-profile test, the merge of identical sequences publishes the merged taxa") {
+
+        when {
+            params {
+                outdir                 = "$outputDir"
+                skip_clustering        = true
+                sativa_merge_identical = true
+            }
+        }
+
+        then {
+            assert workflow.success
+            def merged = path("$outputDir/sativaepang/user-alignment.merged_taxa.tsv").readLines()
+            assertAll(
+                { assert merged[0] == 'Marker\tMergedTaxonomyPath\tMemberTaxonomyPath\tMemberSequences' },
+                // The two species of the test data that share an identical sequence, one row each.
+                { assert merged.drop(1).collect { line -> line.split('\t')[0] } == ['__TAXCLUSTER1__DupSpecies1'] * 2 }
+            )
+        }
+    }
+
     test("-profile test, one fold per job names each job after its fold") {
 
         when {
@@ -370,6 +392,23 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assert new File("$launchDir/meta/nextflow.log").text.contains("WARN  nextflow.Nextflow - --run_divided_tree_search has no effect")
+        }
+    }
+
+    test("-profile test, a minimum merge size without the merge warns") {
+
+        when {
+            params {
+                outdir                = "$outputDir"
+                skip_clustering       = true
+                skip_sativa           = true
+                sativa_merge_min_seqs = 2
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File("$launchDir/meta/nextflow.log").text.contains("WARN  nextflow.Nextflow - --sativa_merge_min_seqs has no effect")
         }
     }
 
