@@ -11,6 +11,7 @@ import argparse
 import csv
 import sys
 from collections import Counter
+from taxmarker_common import read_taxonomy
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('mislabels')
@@ -23,12 +24,8 @@ parser.add_argument('--min-placed', type=int, default=5,
                     help='Placed sequences a species needs for its share to count.')
 opts = parser.parse_args()
 
-lineage = {}
-with open(opts.taxonomy) as fh:
-    for line in fh:
-        if line.strip():
-            name, lin = line.rstrip('\n').split('\t')[:2]
-            lineage[name] = lin
+# A species is the lineage of the sequence here, not original_label, and is normalised as misreport.py does it.
+lineage = {name: ';'.join(ranks) for name, ranks in read_taxonomy(opts.taxonomy).items()}
 placed = Counter(lineage.values())
 
 with open(opts.mislabels) as fh:
@@ -44,12 +41,16 @@ def species_flag(row):
 unplaced = sorted({row['seq_name'] for row in rows if row['seq_name'] not in lineage})
 if unplaced:
     sys.exit(f'{len(unplaced)} flagged sequences are not in the taxonomy of the placed sequences, for example {unplaced[0]}')
-flagged = Counter((row['original_label'], row['predicted_label']) for row in rows if species_flag(row))
+def pair(row):
+    return lineage[row['seq_name']], row['predicted_label']
+
+
+flagged = Counter(pair(row) for row in rows if species_flag(row))
 pairs = []
 for (species, neighbour), n in flagged.items():
     share = n / placed[species]
-    separable = placed[species] >= opts.min_placed and share >= opts.min_share
-    pairs.append((species, neighbour, placed[species], n, share, 'not_separable' if separable else 'mislabel'))
+    verdict = 'not_separable' if placed[species] >= opts.min_placed and share >= opts.min_share else 'mislabel'
+    pairs.append((species, neighbour, placed[species], n, share, verdict))
 pairs.sort(key=lambda p: (-p[4], p[0], p[1]))
 not_separable = {(p[0], p[1]) for p in pairs if p[5] == 'not_separable'}
 
@@ -63,4 +64,4 @@ with open(opts.out_flags, 'w') as out:
         sys.exit(0)
     writer = csv.DictWriter(out, fieldnames=header, delimiter='\t', lineterminator='\n')
     writer.writeheader()
-    writer.writerows(row for row in rows if not (species_flag(row) and (row['original_label'], row['predicted_label']) in not_separable))
+    writer.writerows(row for row in rows if not (species_flag(row) and pair(row) in not_separable))
