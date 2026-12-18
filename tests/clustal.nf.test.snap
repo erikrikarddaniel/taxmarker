@@ -41,7 +41,7 @@
                     "nf-core/taxmarker": "v1.2.0dev"
                 }
             },
-            "user-alignment.mislabels.tsv:md5,468d0a65c7b05a229128fa735ae78e4e",
+            "user-alignment.mislabels.tsv:md5,79bf16fae7123da1bc6ae5f7c388b306",
             "user-alignment.summary.txt:md5,fa6d93fc7361278e4e940c9af53775ac"
         ],
         "timestamp": "2026-12-16T21:47:50.72570609",
