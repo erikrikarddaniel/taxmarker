@@ -41,8 +41,12 @@ def species_flag(row):
 unplaced = sorted({row['seq_name'] for row in rows if row['seq_name'] not in lineage})
 if unplaced:
     sys.exit(f'{len(unplaced)} flagged sequences are not in the taxonomy of the placed sequences, for example {unplaced[0]}')
+
+
 def pair(row):
-    return lineage[row['seq_name']], row['predicted_label']
+    species = lineage[row['seq_name']]
+    # The proposed lineage can go deeper than the species, below a lineage that stops at the genus for instance.
+    return species, ';'.join(row['predicted_label'].split(';')[:len(species.split(';'))])
 
 
 flagged = Counter(pair(row) for row in rows if species_flag(row))

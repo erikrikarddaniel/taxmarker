@@ -196,7 +196,7 @@ Without prefixes, the species is the last rank of the deepest lineage, and the r
 If the deepest lineage stops at the genus, set `--export_species_rank` to the position of the species in a full lineage, e.g. `7` for `Domain;Phylum;Class;Order;Family;Genus;Species`; shorter lineages then get no `addSpecies()` record.
 
 Each file holds at most N sequences per species (all of them for `all`), ranked by weight (`--sequence_weights` or `--upstream GTDB`) times length.
-Only sequences that passed every check that ran are exported.
+Only sequences that passed every check that ran are exported, except with `--run_unseparable` (below).
 A cluster member inherits its representative's verdict, so identical copies from different genomes can fill a species' N slots.
 Sequences dropped by a filter before the last check, such as short fragments, are left out.
 

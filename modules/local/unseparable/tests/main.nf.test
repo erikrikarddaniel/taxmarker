@@ -360,6 +360,45 @@ nextflow_process {
 
     }
 
+    test("taxmarker - a neighbour is named to the depth of the lineage of the flagged sequences") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--min-share 0.5 --min-placed 5'
+            }
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('unseparable')
+                def pre = 'Bacteria;Pro;Cla;Ord;Fam;GenX;'
+                def placed = [ SpA: 6 ]
+                def flagged = [ [ 'SpA', 'SpB;sub1', 2, 7, 1, null ], [ 'SpA', 'SpB;sub2', 2, 7, 3, null ] ]
+                dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
+                    flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def lines = path(process.out.flags[0][1]).readLines()
+            def flags = lines.drop(1).collect { it.split('\t')[0] } as Set
+            def pairs = path(process.out.pairs[0][1]).readLines()
+
+            assertAll(
+                { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert flags == [] as Set },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable'] },
+            )
+        }
+
+    }
+
     test("taxmarker - the thresholds come from the arguments") {
 
         config "./nextflow.config"

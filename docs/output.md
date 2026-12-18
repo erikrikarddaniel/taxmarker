@@ -122,7 +122,7 @@ So the export errs towards leaving a correctly labelled sequence out, which can 
 </details>
 
 `export/` holds everything the pipeline produces for use after the run.
-The exported sequences are the ones that passed every check that ran, at most N per species, ranked by weight times length; with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
+The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also those of [species the marker cannot separate](#species-the-marker-cannot-separate), at most N per species, ranked by weight times length; with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
 See [Reference export](usage.md#reference-export) and [Reference for phylogenetic placement](usage.md#reference-for-phylogenetic-placement) in the usage documentation for how the sequences are chosen and how the reference phylogeny is built.
 
 ## Input preparation
@@ -502,7 +502,8 @@ A species whose flags are spread over several neighbours is judged one neighbour
 Only flags at the species rank count: those where the lineages of the sequence and of the neighbour first differ at the last rank of the sequence's lineage.
 A flag that differs higher up, at the genus or above, does not count.
 The species is the lineage the sequence has in the taxonomy given to the placement, not the text of `original_label`.
-For a lineage that stops above the species, the last rank of the lineage is the rank that counts.
+For a lineage that stops above the species, the last rank of the lineage is the rank that counts, and the neighbour is named to that rank.
+Only the placement's flags are looked at: a sequence that raxtax flagged stays out of the export, which with the default `--raxtax_filter_rank` concerns flags above the species.
 The sequences of a not separable pair stay in the [mislabels table](#mislabels) but are not left out of the [export](#export).
 The count is of placed sequences, which are the representatives that remain after the clustering, so a species with many near-identical sequences may have too few to reach `--unseparable_min_placed`.
 A small species whose whole membership is mislabelled looks the same as a pair the marker cannot separate, and is kept as well.
