@@ -7,7 +7,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,87c21e0831d561ba5fd1ce9fdd59bb0d"
+                        "test.mislabels.tsv:md5,a526592f7bec71c143c6cfef07c78de6"
                     ]
                 ],
                 "summary": [
@@ -23,10 +23,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-26T13:55:14.481242695",
+        "timestamp": "2026-12-17T18:50:45.589666",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "no flagged sequences": {
@@ -37,7 +37,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,c9cb3fda6f15e93aeb2cf0a4e6347661"
+                        "test.mislabels.tsv:md5,6b287848cb41c6a39b1c4348301864e7"
                     ]
                 ],
                 "summary": [
@@ -53,10 +53,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-26T13:54:49.967982885",
+        "timestamp": "2026-12-17T18:50:31.483941",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "taxonomy paths differ only in depth -- mismatch_rank is never null": {
@@ -67,7 +67,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,3de79cf039259d631caf231b930df779"
+                        "test.mislabels.tsv:md5,cd92dd9b77499e02d8cc4397ad9fa87d"
                     ]
                 ],
                 "summary": [
@@ -83,10 +83,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-26T13:55:05.844627983",
+        "timestamp": "2026-12-17T18:50:41.058666",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "stem placement: lwr 0.510 with an exclusion near 1": {
@@ -97,7 +97,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,dc6d10a7600b7e2e0c17cc80bdad36f2"
+                        "test.mislabels.tsv:md5,ee234c44a3a9548e88acb44deec0f6d9"
                     ]
                 ],
                 "summary": [
@@ -113,10 +113,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-26T13:55:22.383302882",
+        "timestamp": "2026-12-17T18:50:49.91244",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "below-threshold confidence excluded from mislabels but still scored": {
@@ -127,7 +127,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,e0ef22d64ab99bc4ff7e957d8d617206"
+                        "test.mislabels.tsv:md5,4a3ffcecb4b943b49e53f62d6231f9fb"
                     ]
                 ],
                 "summary": [
@@ -143,10 +143,10 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-26T13:54:58.2678675",
+        "timestamp": "2026-12-17T18:50:36.737986",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     },
     "stub": {
@@ -179,6 +179,36 @@
             "nextflow": "26.04.0"
         }
     },
+    "IdenticalSeqOtherTaxon and StemOnlyPlacement are read by name": {
+        "content": [
+            {
+                "mislabels": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.mislabels.tsv:md5,1971eb4d0cb85e64975f83db24bbca69"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.summary.txt:md5,56a4108cce0596abb4cb76b7b698a228"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,0648ee041aad9fcfbd9b50c62d50cb69"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T18:49:28.248588",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
+        }
+    },
     "one flagged sequence": {
         "content": [
             {
@@ -187,7 +217,7 @@
                         {
                             "id": "test"
                         },
-                        "test.mislabels.tsv:md5,b4e3b06f275d5e5e78acb60fb1d4c125"
+                        "test.mislabels.tsv:md5,7fc173be8aac2220fc5ef05dd7c2e2aa"
                     ]
                 ],
                 "summary": [
@@ -203,10 +233,40 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-26T13:54:42.08431117",
+        "timestamp": "2026-12-17T18:50:26.738697",
         "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.0"
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
+        }
+    },
+    "original_label is the declared lineage, not the merged taxon": {
+        "content": [
+            {
+                "mislabels": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.mislabels.tsv:md5,654c705661336839f0a9600168aa8b12"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.summary.txt:md5,c3a237ebcca302619e4158ec239557d9"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,0648ee041aad9fcfbd9b50c62d50cb69"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T19:37:15.315332",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "26.04.4"
         }
     }
 }

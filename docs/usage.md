@@ -148,6 +148,33 @@ If RAxML-NG stops with a branch length error (BRLEN out-of-bounds), for example 
 
 `--taxcode` (`bac`, `bot`, `zoo` or `vir`, default `bac`) is the taxonomic code passed to sativa-epang, which governs its nomenclature-revision suggestions.
 
+## Taxa that share identical sequences
+
+By default, the leave-one-out test keeps every sequence under its declared lineage, also when the input holds identical sequences under different taxa.
+The `identical_seq_other_taxon` column of the [mislabels table](output.md#mislabels) marks the flagged sequences that have an identical sequence under another lineage.
+
+`--sativa_merge_identical` turns on sativa-epang's merge of such taxa (`-merge-identical`) before the test.
+sativa-epang looks at each group of sequences that are identical in the alignment it is given, with `?` and upper-case `N` counted as gaps, and counts, for each taxon in the group, its sequences in the group.
+A taxon qualifies when that count is more than 60% of its sequences, and of at least `--sativa_merge_min_seqs` sequences when that is set; the taxa that qualify in the same group, if there are at least two, are merged into one.
+A taxon here is a whole declared lineage, and its sequences are those that reach the placement step, after the clustering, the raxtax prefilter and the gap or profile-coverage filter.
+The merged taxon, `__TAXCLUSTER<n>__<first member>`, sits under the common ancestor of its members, and all their sequences, not only the identical ones, are tested under it.
+This is not the merge of sativa-epang 0.10.5 and earlier, which put the merged taxon under the lineage of its first member.
+`sativaepang/*.merged_taxa.tsv` lists the merged taxa (see [Output](output.md#leave-one-out-placement)), and the mislabels table keeps the declared lineage in `original_label`.
+
+With the clustering on (the default), the pipeline keeps one representative per cluster and taxon, and identical sequences fall in the same cluster, so each taxon of a group of identical sequences mostly counts one sequence in it.
+The clustering compares the raw sequences without gaps, and sativa-epang the alignment, which with `--hmm` is trimmed to the profile and masked, so two representatives of one taxon that differ as raw sequences can still be identical in the alignment.
+In practice the merge then mostly takes taxa left with a single representative, and `--sativa_merge_min_seqs` of 2 or more mostly turns it off.
+With `--skip_clustering`, the counts are those of the input sequences, as in a direct sativa-epang run.
+
+The merge also hides wrong labels: when several sequences copied from one taxon carry the label of another, they are identical to sequences of the taxon they came from, and the two taxa are merged.
+On MislabelBench (GTDB archaeal 16S, with sativa-epang alone, outside taxmarker), the recall of wrong labels shared by several sequences was 38% with the merge of 0.10.5 and 52% without the merge, which flagged 3% more correct labels than 0.10.5 did (5,456 against 5,290 flags summed over 63 sets).
+How these figures carry over to the pipeline, which clusters its input by default, has not been measured.
+
+`--sativa_merge_min_seqs` only applies with `--sativa_merge_identical`, and is ignored with a warning without it.
+
+The two parameters reach sativa-epang through `ext.args` of `SATIVAEPANG_REFERENCE` in `conf/modules.config`.
+An `ext.args` of your own for that process, in a [custom configuration](#custom-configuration), replaces them, and `*.merged_taxa.tsv` is then published only if `--sativa_merge_identical` is also given, since the publication follows the parameter.
+
 ## Reference export
 
 With `--export_n_per_species` or `--run_reference`, the final products of a run are in `export/`: the files below, the reference of `--run_reference` (next section) and a copy of the mislabels table (`*.mislabels.tsv`, see [Output](output.md#mislabels)).

@@ -58,6 +58,8 @@ params {
     min_profile_cover: Float
     min_profile_cover_rescue: Float
     folds_per_job: Integer?
+    sativa_merge_identical: Boolean
+    sativa_merge_min_seqs: Integer?
     unseparable_min_share: Float
     unseparable_min_placed: Integer
     export_species_rank: Integer?
@@ -115,6 +117,8 @@ workflow NFCORE_TAXMARKER {
         params.raxmlng_model,
         params.raxmlng_reference_model,
         params.folds_per_job,
+        params.sativa_merge_identical,
+        params.sativa_merge_min_seqs,
         params.run_unseparable,
         params.export_n_per_species,
         params.export_species_rank,

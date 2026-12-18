@@ -71,19 +71,31 @@ A sequence flagged by raxtax does not go on to the placement step, so it is neve
 
 The table is tab-separated, with a header line and these columns:
 
-| Column                     | Description                                                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `seq_name`                 | Sequence name                                                                                                                              |
-| `original_label`           | Declared taxonomy, as a `;`-separated lineage                                                                                              |
-| `predicted_label`          | Taxonomy proposed by the method                                                                                                            |
-| `lwr`                      | Confidence at the mismatching rank: sativa-epang's `Confidence`, or the raxtax confidence                                                  |
-| `original_label_exclusion` | sativa-epang's `OriginalLabelExclusion`: the placement weight outside the declared taxon at the mislabelled rank. `NA` for raxtax rows     |
-| `mismatch_rank`            | Rank where the lineages disagree, counted from the root (1 = first rank): the first differing rank for sativa, the checked rank for raxtax |
-| `method`                   | `sativa`, `raxtax`, or `raxtax_leaveout` for a flag of the second raxtax pass                                                              |
+| Column                      | Description                                                                                                                                                                                                                                                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seq_name`                  | Sequence name                                                                                                                                                                                                                                                                                                         |
+| `original_label`            | Declared taxonomy, as a `;`-separated lineage: the whole lineage, as in the taxonomy the method was given                                                                                                                                                                                                             |
+| `predicted_label`           | Taxonomy proposed by the method. For sativa, sativa-epang's `ProposedTaxonomyPath`, the whole proposed lineage, which can go deeper than the mismatching rank; with `--sativa_merge_identical` it can hold a merged taxon, `__TAXCLUSTER<n>__<first member>`, listed in [`merged_taxa.tsv`](#leave-one-out-placement) |
+| `lwr`                       | Confidence at the mismatching rank: sativa-epang's `Confidence`, or the raxtax confidence                                                                                                                                                                                                                             |
+| `original_label_exclusion`  | sativa-epang's `OriginalLabelExclusion`: the placement weight outside the declared taxon at the mislabelled rank. `NA` for raxtax rows                                                                                                                                                                                |
+| `mismatch_rank`             | Rank where the lineages disagree, counted from the root (1 = first rank): for sativa the rank it tested, the first rank where its own declared and proposed paths differ (which can name a merged taxon), the checked rank for raxtax                                                                                 |
+| `method`                    | `sativa`, `raxtax`, or `raxtax_leaveout` for a flag of the second raxtax pass                                                                                                                                                                                                                                         |
+| `identical_seq_other_taxon` | sativa-epang's `IdenticalSeqOtherTaxon`: `1` when the alignment given to sativa-epang holds a sequence identical to this one under another lineage, `0` when not. `NA` for raxtax rows                                                                                                                                |
+| `stem_only_placement`       | sativa-epang's `StemOnlyPlacement`: `1` when all the placement weight is on the stem of the proposed taxon, the branch to its parent, `0` when not. `NA` for raxtax rows                                                                                                                                              |
 
-A sativa-epang row with `lwr` 0.51 and `original_label_exclusion` near 1 is a stem placement: the sequence was placed on the branch between the proposed taxon and its parent.
-Sativa splits the weight of such a placement 0.49/0.51 between the two (a hardcoded value), so the 0.51 does not come from the data.
+A sativa-epang row with `stem_only_placement` `1` is a stem placement: the sequence was placed on the branch between the proposed taxon and its parent.
+Sativa splits the weight of such a placement 0.49/0.51 between the two (a hardcoded value), so its `lwr` is 0.51 whatever the data.
 The sequence is confidently outside its declared taxon, but it is not clear which neighbouring taxon it belongs to.
+`lwr` 0.51 alone does not identify these rows: on MislabelBench, 132 flags on correct labels and 10 on injected errors had a confidence of 0.510 without all their weight on a stem.
+The column is the marker to use.
+
+A sativa-epang row with `identical_seq_other_taxon` `1` has an identical sequence under another lineage, in the alignment given to sativa-epang: after the clustering, which keeps one representative per cluster and taxon, the raxtax prefilter and the gap or profile-coverage filter.
+Identical means equal at every position of the alignment, upper and lower case told apart, with `?` and upper-case `N` counted as gaps.
+The whole lineage is compared, so the column is also `1` when the other sequence has a less resolved lineage, for example one cut at the genus by `--unresolved_rank_pattern`, which is not a wrong label.
+Otherwise one of the two labels is wrong, or the marker cannot tell the two taxa apart.
+On MislabelBench (archaeal 16S, with sativa-epang alone, outside taxmarker) the column was set on two thirds of the injected errors found and on 11% of the flags on correct labels, so it says why a flag can be contested, not that it is wrong, and leaving these rows out loses most of what the pipeline finds.
+Before sativa-epang 0.10.6, taxa that share identical sequences were merged before the test, which hid many of these flags; `--sativa_merge_identical` turns a merge back on (see [Taxa that share identical sequences](usage.md#taxa-that-share-identical-sequences)).
+
 Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it, except for the [species the marker cannot separate](#species-the-marker-cannot-separate) with `--run_unseparable`.
 The pipeline does not tell flags caused by long-branch attraction from reliable ones ([#32](https://github.com/nf-core/taxmarker/issues/32)): a sequence on a very long branch can attract flags, and a divergent but correctly labelled sequence can be flagged.
 So the export errs towards leaving a correctly labelled sequence out, which can remove sparsely covered lineages.
@@ -450,6 +462,7 @@ See [Divided tree search](usage/divided_tree_search.md).
 - `sativaepang/`
   - `*.refjson`: the SATIVA reference: the tree, the alignment and the taxonomy in one file.
   - `*.model`: the model used for the placements.
+  - `*.merged_taxa.tsv`: with `--sativa_merge_identical`, the taxa merged because they share identical sequences.
   - `*.mis`: sativa-epang's own report of mislabelled sequences.
   - `*.mislabels.tsv`: the same mislabels with the columns of the [mislabels table](#mislabels).
   - `*.summary.txt`: run statistics: the number of sequences scored and of putative mislabels.
@@ -459,6 +472,18 @@ See [Divided tree search](usage/divided_tree_search.md).
 The placement uses the [sativa-epang](https://github.com/Aaramis/sativa-epang) fork of SATIVA, which places with EPA-ng.
 The sequences are split into folds; for each fold, its sequences are removed from the reference tree and placed back, and the placements are scored against the declared taxonomy.
 The folds and their placements are not published: each fold holds a near-complete copy of the alignment.
+
+By default every sequence keeps its declared lineage.
+With `--sativa_merge_identical`, taxa that share identical sequences are merged into one taxon under their common ancestor before the test, named `__TAXCLUSTER<n>__<first member>`; [Taxa that share identical sequences](usage.md#taxa-that-share-identical-sequences) gives the rule, and why with the clustering on it mostly merges taxa left with a single representative.
+The `.mis` then reports the merged lineage for their sequences, and its `ProposedTaxonomyPath`, the `predicted_label` of the mislabels table, can name a merged taxon; `original_label` keeps the declared lineage.
+`*.merged_taxa.tsv` lists the merged taxa, one row per member, with a header line, and is published only with `--sativa_merge_identical`:
+
+| Column               | Description                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `Marker`             | Name of the merged taxon, `__TAXCLUSTER<n>__<first member>`                                   |
+| `MergedTaxonomyPath` | Its lineage, as `OriginalTaxonomyPath` in the `.mis` reports it                               |
+| `MemberTaxonomyPath` | Declared lineage of one taxon that went into it                                               |
+| `MemberSequences`    | Number of sequences of that taxon given to sativa-epang, after the clustering and the filters |
 
 ### Species the marker cannot separate
 
@@ -475,7 +500,8 @@ When most of a species' placed sequences are flagged towards the same other spec
 The pair is not separable when at least `--unseparable_min_share` of the placed sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
 A species whose flags are spread over several neighbours is judged one neighbour at a time, so it keeps its flags.
 Only flags at the species rank count: those where the lineages of the sequence and of the neighbour first differ at the last rank of the sequence's lineage.
-A flag that differs higher up, at the genus or above, does not count, however the label is cut.
+A flag that differs higher up, at the genus or above, does not count.
+The species is the lineage the sequence has in the taxonomy given to the placement, not the text of `original_label`.
 For a lineage that stops above the species, the last rank of the lineage is the rank that counts.
 The sequences of a not separable pair stay in the [mislabels table](#mislabels) but are not left out of the [export](#export).
 The count is of placed sequences, which are the representatives that remain after the clustering, so a species with many near-identical sequences may have too few to reach `--unseparable_min_placed`.

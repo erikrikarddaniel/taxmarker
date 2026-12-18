@@ -9,7 +9,7 @@ process SATIVAEPANG_MISREPORT {
         'quay.io/biocontainers/python:3.12.12' }"
 
     input:
-    tuple val(meta), path(mis), path(taskdir)
+    tuple val(meta), path(mis), path(taskdir), path(taxonomy)
 
     output:
     tuple val(meta), path("*.mislabels.tsv"), emit: mislabels
@@ -23,7 +23,7 @@ process SATIVAEPANG_MISREPORT {
     def prefix = task.ext.prefix ?: "${meta.id}"
     def args   = task.ext.args   ?: ''
     """
-    misreport.py "${mis}" "${taskdir}/manifest.json" "${prefix}.mislabels.tsv" "${prefix}.summary.txt" ${args}
+    misreport.py "${mis}" "${taskdir}/manifest.json" "${taxonomy}" "${prefix}.mislabels.tsv" "${prefix}.summary.txt" ${args}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

@@ -80,6 +80,25 @@ output:
             that gets deleted.
           pattern: "*.model"
           ontologies: []
+  merged_taxa:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[ id:'sample1' ]`
+      - "*.merged_taxa.tsv":
+          type: file
+          description: |
+            The taxa merged because they share identical sequences, one row per member:
+            Marker (name of the merged taxon), MergedTaxonomyPath (its lineage, as the
+            .mis reports it), MemberTaxonomyPath (the member's declared lineage) and
+            MemberSequences. Only the header line unless `-merge-identical` is given in
+            `ext.args`. Optional, since sativa-epang before 0.10.6 does not write it.
+            In nf-core/taxmarker, `--sativa_merge_identical` and `--sativa_merge_min_seqs`
+            set `ext.args`, and the table is published only with the first: an `ext.args`
+            of the user's own replaces both, and the table is then published only if
+            `--sativa_merge_identical` is also given.
+          pattern: "*.merged_taxa.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
   versions_sativaepang:
     - - ${task.process}:
           type: string
