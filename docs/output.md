@@ -491,13 +491,15 @@ The `.mis` then reports the merged lineage for their sequences, and its `Propose
 <summary>Output files</summary>
 
 - `unseparable/` (with `--run_unseparable`)
-  - `*.pairs.tsv`: one row per pair of species with a flag at the species rank: the species, the neighbour it was placed in, the number of its placed sequences, the number flagged towards the neighbour, their share, and the verdict (`not_separable` or `mislabel`).
+  - `*.pairs.tsv`: one row per pair of species with a flag at the species rank: the species, the neighbour it was placed in, the number of its placed sequences (`placed`), the number flagged towards the neighbour (`flagged`) and their share (`share`), the same three counted over all sequences the placed ones stand for (`sequences`, `flagged_sequences`, `sequence_share`), and the verdict (`not_separable` or `mislabel`).
   - `*.flags.tsv`: the rows of the placement's mislabels table that the export treats as flagged, which are all of them except those of the pairs that are not separable.
 
 </details>
 
 When most of a species' placed sequences are flagged towards the same other species, the marker does not tell the two apart, and the flags are no evidence of mislabelling.
-The pair is not separable when at least `--unseparable_min_share` of the placed sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
+The pair is not separable when at least `--unseparable_min_share` of the sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
+The share must be reached twice: over the placed sequences, and over all sequences they stand for after the clustering.
+The first keeps many copies of one mislabelled sequence flagged, the second keeps a few mislabelled sequences flagged among many identical correct ones.
 A species whose flags are spread over several neighbours is judged one neighbour at a time, so it keeps its flags.
 Only flags at the species rank count: those where the lineages of the sequence and of the neighbour first differ at the last rank of the sequence's lineage.
 A flag that differs higher up, at the genus or above, does not count.
@@ -505,7 +507,7 @@ The species is the lineage the sequence has in the taxonomy given to the placeme
 For a lineage that stops above the species, the last rank of the lineage is the rank that counts, and the neighbour is named to that rank.
 Only the placement's flags are looked at: a sequence that raxtax flagged stays out of the export, which with the default `--raxtax_filter_rank` concerns flags above the species.
 The sequences of a not separable pair stay in the [mislabels table](#mislabels) but are not left out of the [export](#export).
-The count is of placed sequences, which are the representatives that remain after the clustering, so a species with many near-identical sequences may have too few to reach `--unseparable_min_placed`.
+Placed sequences are the representatives that remain after the clustering, so a species with many near-identical sequences may have too few to reach `--unseparable_min_placed`.
 A small species whose whole membership is mislabelled looks the same as a pair the marker cannot separate, and is kept as well.
 
 ## Reporting

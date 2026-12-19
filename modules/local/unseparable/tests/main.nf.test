@@ -26,7 +26,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -40,9 +40,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == [] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t6\t4\t0.667\tnot_separable'] },
             )
         }
 
@@ -65,7 +65,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -79,9 +79,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == [] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t6\t4\t0.667\tnot_separable'] },
             )
         }
 
@@ -104,7 +104,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${(pre + sp).replace(';', '; ')}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -118,9 +118,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == [] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t6\t4\t0.667\tnot_separable'] },
             )
         }
 
@@ -143,7 +143,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -157,9 +157,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == [] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t3\t0.500\tnot_separable'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t3\t0.500\t6\t3\t0.500\tnot_separable'] },
             )
         }
 
@@ -182,7 +182,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -196,7 +196,7 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpA_1', 'SpA_2', 'SpA_3', 'SpA_4'] as Set },
                 { assert pairs.drop(1).isEmpty() },
             )
@@ -221,7 +221,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -235,9 +235,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpA_1', 'SpA_2'] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t2\t0.333\tmislabel'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t2\t0.333\t6\t2\t0.333\tmislabel'] },
             )
         }
 
@@ -260,7 +260,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -274,9 +274,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpA_1', 'SpA_2', 'SpA_3'] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t3\t3\t1.000\tmislabel'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t3\t3\t1.000\t3\t3\t1.000\tmislabel'] },
             )
         }
 
@@ -299,7 +299,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -313,9 +313,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpF_1', 'SpF_2', 'SpF_3', 'SpF_4', 'SpF_5', 'SpF_6'] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpF\tGenX;SpB\t10\t3\t0.300\tmislabel', 'GenX;SpF\tGenX;SpG\t10\t3\t0.300\tmislabel'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpF\tGenX;SpB\t10\t3\t0.300\t10\t3\t0.300\tmislabel', 'GenX;SpF\tGenX;SpG\t10\t3\t0.300\t10\t3\t0.300\tmislabel'] },
             )
         }
 
@@ -338,7 +338,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -352,7 +352,7 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpH_1', 'SpH_2', 'SpH_3', 'SpH_4', 'SpH_5', 'SpH_6'] as Set },
                 { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == [] },
             )
@@ -377,7 +377,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -391,9 +391,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == [] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t6\t4\t0.667\tnot_separable'] },
             )
         }
 
@@ -416,7 +416,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -430,9 +430,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpA_1', 'SpA_2', 'SpA_3', 'SpA_4'] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tmislabel'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t6\t4\t0.667\tmislabel'] },
             )
         }
 
@@ -455,7 +455,7 @@ nextflow_process {
                 dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
                     flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -469,9 +469,9 @@ nextflow_process {
 
             assertAll(
                 { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
-                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tverdict' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
                 { assert flags == ['SpC_1'] as Set },
-                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\tnot_separable', 'GenX;SpC\tGenX;SpB\t6\t1\t0.167\tmislabel'] },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t6\t4\t0.667\tnot_separable', 'GenX;SpC\tGenX;SpB\t6\t1\t0.167\t6\t1\t0.167\tmislabel'] },
             )
         }
 
@@ -490,7 +490,7 @@ nextflow_process {
                 def dir = java.nio.file.Files.createTempDirectory('unseparable')
                 dir.resolve('in.tax').text = 'A_1\\tBacteria;A\\n'
                 dir.resolve('in.mislabels.tsv').text = ''
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }
@@ -499,7 +499,133 @@ nextflow_process {
             assert process.success
             assertAll(
                 { assert path(process.out.flags[0][1]).text == '' },
-                { assert path(process.out.pairs[0][1]).readLines() == ['species\tneighbour\tplaced\tflagged\tshare\tverdict'] },
+                { assert path(process.out.pairs[0][1]).readLines() == ['species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict'] },
+            )
+        }
+
+    }
+
+    test("taxmarker - many identical correct sequences keep the few mislabels of a species flagged") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--min-share 0.5 --min-placed 5'
+            }
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('unseparable')
+                def pre = 'Bacteria;Pro;Cla;Ord;Fam;GenX;'
+                def placed = [ SpA: 6, SpB: 10 ]
+                def copies = [ SpA_6: 200 ]
+                def flagged = [ [ 'SpA', 'SpB', 5, 7, 1, null ] ]
+                dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
+                    flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.selection.tsv').text = 'cluster_id\\ttaxon\\tseq_name\\tlength\\tweight\\tscore\\tis_representative\\n' +
+                    placed.collect { sp, n -> (1..n).collect { i -> ([ "\${sp}_\${i}\tTrue" ] + (2..<((copies["\${sp}_\${i}"] ?: 1) + 1)).collect { m -> "\${sp}_\${i}_m\${m}\tFalse" }).collect { row -> def (name, rep) = row.split('\t'); "\${sp}_\${i}\t\${pre + sp}\t\${name}\t50\t1.000000\t1.000000\t\${rep}" } } }.flatten().join('\\n') + '\\n'
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), file(dir.resolve('in.selection.tsv')) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def lines = path(process.out.flags[0][1]).readLines()
+            def flags = lines.drop(1).collect { it.split('\t')[0] } as Set
+            def pairs = path(process.out.pairs[0][1]).readLines()
+
+            assertAll(
+                { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
+                { assert flags == (1..5).collect { "SpA_" + it } as Set },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t5\t0.833\t205\t5\t0.024\tmislabel'] },
+            )
+        }
+
+    }
+
+    test("taxmarker - many copies of one mislabelled sequence stay flagged") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--min-share 0.5 --min-placed 5'
+            }
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('unseparable')
+                def pre = 'Bacteria;Pro;Cla;Ord;Fam;GenX;'
+                def placed = [ SpA: 6, SpB: 10 ]
+                def copies = [ SpA_1: 200 ]
+                def flagged = [ [ 'SpA', 'SpB', 1, 7, 1, null ] ]
+                dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
+                    flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.selection.tsv').text = 'cluster_id\\ttaxon\\tseq_name\\tlength\\tweight\\tscore\\tis_representative\\n' +
+                    placed.collect { sp, n -> (1..n).collect { i -> ([ "\${sp}_\${i}\tTrue" ] + (2..<((copies["\${sp}_\${i}"] ?: 1) + 1)).collect { m -> "\${sp}_\${i}_m\${m}\tFalse" }).collect { row -> def (name, rep) = row.split('\t'); "\${sp}_\${i}\t\${pre + sp}\t\${name}\t50\t1.000000\t1.000000\t\${rep}" } } }.flatten().join('\\n') + '\\n'
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), file(dir.resolve('in.selection.tsv')) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def lines = path(process.out.flags[0][1]).readLines()
+            def flags = lines.drop(1).collect { it.split('\t')[0] } as Set
+            def pairs = path(process.out.pairs[0][1]).readLines()
+
+            assertAll(
+                { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
+                { assert flags == [ 'SpA_1' ] as Set },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t1\t0.167\t205\t200\t0.976\tmislabel'] },
+            )
+        }
+
+    }
+
+    test("taxmarker - a species flagged over both representatives and sequences is not separable") {
+
+        config "./nextflow.config"
+
+        when {
+            params {
+                module_args = '--min-share 0.5 --min-placed 5'
+            }
+            process {
+                """
+                def dir = java.nio.file.Files.createTempDirectory('unseparable')
+                def pre = 'Bacteria;Pro;Cla;Ord;Fam;GenX;'
+                def placed = [ SpA: 6, SpB: 10 ]
+                def copies = [ SpA_1: 3, SpA_6: 2 ]
+                def flagged = [ [ 'SpA', 'SpB', 4, 7, 1, null ] ]
+                dir.resolve('in.tax').text = placed.collect { sp, n -> (1..n).collect { i -> "\${sp}_\${i}\\t\${pre + sp}" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.mislabels.tsv').text = 'seq_name\\toriginal_label\\tpredicted_label\\tlwr\\toriginal_label_exclusion\\tmismatch_rank\\tmethod\\tidentical_seq_other_taxon\\tstem_only_placement\\n' +
+                    flagged.collect { from, to, n, rank, s, o -> (s..<(s + n)).collect { i -> "\${from}_\${i}\\t\${o ?: pre + from}\\t\${to.contains(';') ? to : pre + to}\\t1.000\\tNA\\t\${rank}\\tsativa\\t0\\t0" } }.flatten().join('\\n') + '\\n'
+                dir.resolve('in.selection.tsv').text = 'cluster_id\\ttaxon\\tseq_name\\tlength\\tweight\\tscore\\tis_representative\\n' +
+                    placed.collect { sp, n -> (1..n).collect { i -> ([ "\${sp}_\${i}\tTrue" ] + (2..<((copies["\${sp}_\${i}"] ?: 1) + 1)).collect { m -> "\${sp}_\${i}_m\${m}\tFalse" }).collect { row -> def (name, rep) = row.split('\t'); "\${sp}_\${i}\t\${pre + sp}\t\${name}\t50\t1.000000\t1.000000\t\${rep}" } } }.flatten().join('\\n') + '\\n'
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), file(dir.resolve('in.selection.tsv')) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def lines = path(process.out.flags[0][1]).readLines()
+            def flags = lines.drop(1).collect { it.split('\t')[0] } as Set
+            def pairs = path(process.out.pairs[0][1]).readLines()
+
+            assertAll(
+                { assert lines[0] == 'seq_name\toriginal_label\tpredicted_label\tlwr\toriginal_label_exclusion\tmismatch_rank\tmethod\tidentical_seq_other_taxon\tstem_only_placement' },
+                { assert pairs[0] == 'species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict' },
+                { assert flags == [] as Set },
+                { assert pairs.drop(1).collect { it.replaceAll('Bacteria;Pro;Cla;Ord;Fam;', '') } == ['GenX;SpA\tGenX;SpB\t6\t4\t0.667\t9\t6\t0.667\tnot_separable'] },
             )
         }
 
@@ -520,7 +646,7 @@ nextflow_process {
                 def dir = java.nio.file.Files.createTempDirectory('unseparable')
                 dir.resolve('in.tax').text = 'A_1\\tBacteria;A\\n'
                 dir.resolve('in.mislabels.tsv').text = 'seq_name\\n'
-                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')) ]
+                input[0] = [ [ id:'t' ], file(dir.resolve('in.mislabels.tsv')), file(dir.resolve('in.tax')), [] ]
                 """
             }
         }

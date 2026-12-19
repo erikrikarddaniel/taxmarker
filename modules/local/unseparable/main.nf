@@ -8,7 +8,7 @@ process UNSEPARABLE {
         'quay.io/biocontainers/biopython:1.84' }"
 
     input:
-    tuple val(meta), path(mislabels), path(taxonomy)
+    tuple val(meta), path(mislabels), path(taxonomy), path(selection)
 
     output:
     tuple val(meta), path("*.pairs.tsv"),   emit: pairs
@@ -20,9 +20,10 @@ process UNSEPARABLE {
 
     script:
     def args   = task.ext.args   ?: ''
+    def selection_arg = selection ? "--selection ${selection}" : ''
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    unseparable.py "${mislabels}" "${taxonomy}" "${prefix}.pairs.tsv" "${prefix}.flags.tsv" ${args}
+    unseparable.py "${mislabels}" "${taxonomy}" "${prefix}.pairs.tsv" "${prefix}.flags.tsv" ${selection_arg} ${args}
     """
 
     stub:

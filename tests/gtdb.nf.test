@@ -81,7 +81,7 @@ nextflow_pipeline {
                 // DupHaloA and DupSulfoA carry each other's full lineage but differ at the phylum, so they are no
                 // species-level flags: no pair, the table passes through, and both stay out of the export. A species-level
                 // flag needs input this dataset does not have, and the module tests cover it.
-                { assert pairs == ['species\tneighbour\tplaced\tflagged\tshare\tverdict'] },
+                { assert pairs == ['species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict'] },
                 { assert path("$outputDir/unseparable/user-alignment.flags.tsv").text == mislabels },
                 { assert !generalAll.any { it.contains('DupHaloA') || it.contains('DupSulfoA') } },
             )

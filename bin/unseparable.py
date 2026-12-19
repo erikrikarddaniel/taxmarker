@@ -18,8 +18,9 @@ parser.add_argument('mislabels')
 parser.add_argument('taxonomy', help='seq_name<TAB>lineage of the sequences that were placed')
 parser.add_argument('out_pairs')
 parser.add_argument('out_flags')
+parser.add_argument('--selection', help='selection.tsv of the clustering, to count the sequences each placed representative stands for')
 parser.add_argument('--min-share', type=float, default=0.5,
-                    help='Share of the placed sequences of a species that is flagged towards one other species at or above which the pair is not separable.')
+                    help='Share of the sequences of a species that is flagged towards one other species, over the placed ones and over all they stand for, at or above which the pair is not separable.')
 parser.add_argument('--min-placed', type=int, default=5,
                     help='Placed sequences a species needs for its share to count.')
 opts = parser.parse_args()
@@ -27,6 +28,23 @@ opts = parser.parse_args()
 # A species is the lineage of the sequence here, not original_label, and is normalised as misreport.py does it.
 lineage = {name: ';'.join(ranks) for name, ranks in read_taxonomy(opts.taxonomy).items()}
 placed = Counter(lineage.values())
+
+# Identical correct sequences collapse into one representative while divergent mislabelled ones stay apart, so the
+# share is also counted over every cluster member.
+size = Counter()
+if opts.selection:
+    with open(opts.selection) as fh:
+        members = list(csv.DictReader(fh, delimiter='\t'))
+    representative = {(m['cluster_id'], m['taxon']): m['seq_name'] for m in members if m['is_representative'] == 'True'}
+    size.update(representative[m['cluster_id'], m['taxon']] for m in members)
+    missing = sorted(set(lineage) - set(size))
+    if missing:
+        sys.exit(f'{len(missing)} placed sequences are not representatives in {opts.selection}, for example {missing[0]}')
+else:
+    size.update(lineage.keys())
+sequences = Counter()
+for name, species in lineage.items():
+    sequences[species] += size[name]
 
 with open(opts.mislabels) as fh:
     reader = csv.DictReader(fh, delimiter='\t')
@@ -49,19 +67,26 @@ def pair(row):
     return species, ';'.join(row['predicted_label'].split(';')[:len(species.split(';'))])
 
 
-flagged = Counter(pair(row) for row in rows if species_flag(row))
+flagged = Counter()
+flagged_sequences = Counter()
+for row in rows:
+    if species_flag(row):
+        flagged[pair(row)] += 1
+        flagged_sequences[pair(row)] += size[row['seq_name']]
 pairs = []
 for (species, neighbour), n in flagged.items():
     share = n / placed[species]
-    verdict = 'not_separable' if placed[species] >= opts.min_placed and share >= opts.min_share else 'mislabel'
-    pairs.append((species, neighbour, placed[species], n, share, verdict))
+    sequence_share = flagged_sequences[species, neighbour] / sequences[species]
+    verdict = 'not_separable' if placed[species] >= opts.min_placed and min(share, sequence_share) >= opts.min_share else 'mislabel'
+    pairs.append((species, neighbour, placed[species], n, share,
+                  sequences[species], flagged_sequences[species, neighbour], sequence_share, verdict))
 pairs.sort(key=lambda p: (-p[4], p[0], p[1]))
-not_separable = {(p[0], p[1]) for p in pairs if p[5] == 'not_separable'}
+not_separable = {(p[0], p[1]) for p in pairs if p[-1] == 'not_separable'}
 
 with open(opts.out_pairs, 'w') as out:
-    print('species\tneighbour\tplaced\tflagged\tshare\tverdict', file=out)
-    for species, neighbour, n_placed, n, share, verdict in pairs:
-        print(f'{species}\t{neighbour}\t{n_placed}\t{n}\t{share:.3f}\t{verdict}', file=out)
+    print('species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict', file=out)
+    for species, neighbour, n_placed, n, share, n_sequences, n_flagged_sequences, sequence_share, verdict in pairs:
+        print(f'{species}\t{neighbour}\t{n_placed}\t{n}\t{share:.3f}\t{n_sequences}\t{n_flagged_sequences}\t{sequence_share:.3f}\t{verdict}', file=out)
 
 with open(opts.out_flags, 'w') as out:
     if header is None:

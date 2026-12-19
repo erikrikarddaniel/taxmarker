@@ -347,7 +347,7 @@ workflow TAXMARKER {
             log.warn("--run_unseparable only lists the pairs without --export_n_per_species or --run_reference: the export is where its verdicts apply.")
         }
         UNSEPARABLE(
-            ch_sativa_mislabels.join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] })
+            ch_sativa_mislabels.join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] }).join(ch_selection)
         )
         ch_export_mislabels = UNSEPARABLE.out.flags
     }

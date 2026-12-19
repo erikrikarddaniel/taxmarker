@@ -34,6 +34,12 @@ input:
         pattern: "*.{tax,tsv}"
         ontologies:
           - edam: http://edamontology.org/format_3475 # TSV
+    - selection:
+        type: file
+        description: selection.tsv of the clustering, to count the sequences each placed representative stands for, or empty without clustering.
+        pattern: "*.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475 # TSV
 output:
   pairs:
     - - meta:
