@@ -47,7 +47,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - [Taxonomy tree](#taxonomy-tree) - The taxonomy as a tree, used as a constraint for the tree search
   - [Reference tree](#reference-tree) - The reference phylogeny built by RAxML-NG
   - [Leave-one-out placement](#leave-one-out-placement) - sativa-epang's reference, placements and scores
-  - [Species the marker cannot separate](#species-the-marker-cannot-separate) - Pairs of species whose flags are kept out of the export
+  - [Species the marker cannot separate](#species-the-marker-cannot-separate) - Flagged sequences that are kept for export because the marker cannot separate their species from a neighbour
 - Reporting
   - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
   - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
@@ -96,7 +96,7 @@ Otherwise one of the two labels is wrong, or the marker cannot tell the two taxa
 On MislabelBench (archaeal 16S, with sativa-epang alone, outside taxmarker) the column was set on two thirds of the injected errors found and on 11% of the flags on correct labels, so it says why a flag can be contested, not that it is wrong, and leaving these rows out loses most of what the pipeline finds.
 Before sativa-epang 0.10.6, taxa that share identical sequences were merged before the test, which hid many of these flags; `--sativa_merge_identical` turns a merge back on (see [Taxa that share identical sequences](usage.md#taxa-that-share-identical-sequences)).
 
-Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it, except for the [species the marker cannot separate](#species-the-marker-cannot-separate) with `--run_unseparable`.
+Every flagged sequence is left out of the exported sequence files (`*.n<N>.*`, `*.all.*`) and the reference phylogeny, stem placements included, and a flagged cluster representative takes the other members of its cluster with it, except, with `--run_unseparable`, for sequences flagged towards a neighbouring [species the marker cannot separate](#species-the-marker-cannot-separate) from their own.
 The pipeline does not tell flags caused by long-branch attraction from reliable ones ([#32](https://github.com/nf-core/taxmarker/issues/32)): a sequence on a very long branch can attract flags, and a divergent but correctly labelled sequence can be flagged.
 So the export errs towards leaving a correctly labelled sequence out, which can remove sparsely covered lineages.
 
@@ -122,7 +122,7 @@ So the export errs towards leaving a correctly labelled sequence out, which can 
 </details>
 
 `export/` holds everything the pipeline produces for use after the run.
-The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also those of [species the marker cannot separate](#species-the-marker-cannot-separate), at most N per species, ranked by weight times length; with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
+The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also the flagged ones kept because the marker cannot [separate their species](#species-the-marker-cannot-separate) from the neighbour, at most N per species, ranked by weight times length; with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
 See [Reference export](usage.md#reference-export) and [Reference for phylogenetic placement](usage.md#reference-for-phylogenetic-placement) in the usage documentation for how the sequences are chosen and how the reference phylogeny is built.
 
 ## Input preparation
@@ -491,25 +491,51 @@ The `.mis` then reports the merged lineage for their sequences, and its `Propose
 <summary>Output files</summary>
 
 - `unseparable/` (with `--run_unseparable`)
-  - `*.pairs.tsv`: one row per pair of species with a flag at the species rank: the species, the neighbour it was placed in, the number of its placed sequences (`placed`), the number flagged towards the neighbour (`flagged`) and their share (`share`), the same three counted over all sequences the placed ones stand for (`sequences`, `flagged_sequences`, `sequence_share`), and the verdict (`not_separable` or `mislabel`).
-  - `*.flags.tsv`: the rows of the placement's mislabels table that the export treats as flagged, which are all of them except those of the pairs that are not separable.
+  - `*.pairs.tsv`: one row per pair of species with a flag at the species rank: the species, the neighbour it was placed in, the number of its placed sequences (`placed`), the number flagged towards the neighbour (`flagged`) and their share (`share`), the same three counted over all sequences the placed ones stand for (`sequences`, `flagged_sequences`, `sequence_share`), and the verdict: `not_separable` (the flagged sequences of the pair are kept for export) or `mislabel` (they are left out).
+  - `*.flags.tsv`: the rows of the placement's mislabels table that the export still acts on: all rows except those of the pairs that are not separable. A representative listed here is left out together with its cluster members.
 
 </details>
 
-When most of a species' placed sequences are flagged towards the same other species, the marker does not tell the two apart, and the flags are no evidence of mislabelling.
-The pair is not separable when at least `--unseparable_min_share` of the sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
-The share must be reached twice: over the placed sequences, and over all sequences they stand for after the clustering.
-With the clustering on, the first keeps many copies of one mislabelled sequence flagged and the second keeps a few mislabelled sequences flagged among many identical correct ones.
-With `--skip_clustering` every sequence is placed and the two shares are the same, so many identical mislabelled sequences count one by one.
-A species whose flags are spread over several neighbours is judged one neighbour at a time: it keeps the flags towards each neighbour that does not reach the share on its own.
+When at least half (by default) of a species' placed sequences are flagged towards the same other species, the pipeline takes this to mean that the marker does not tell the two apart, rather than that they are mislabelled.
+Such a pair of species is called not separable, and the export does not treat its flagged sequences as flagged, i.e. they are kept for export.
+The verdict is one-way: it covers the sequences of A flagged towards B, and the flagged sequences of B are judged on the numbers of B.
+The [mislabels table](#mislabels) still lists them.
+
+A pair is not separable when both of these hold:
+
+- at least `--unseparable_min_share` (default 0.5) of the sequences of the species are flagged towards the neighbour;
+- the species has at least `--unseparable_min_placed` (default 5) placed sequences.
+
+Placed sequences are those that reach the placement: the cluster representatives that neither raxtax nor the length filters removed.
+Both shares count only them and the sequences they stand for.
+The share must be reached twice: over the placed sequences (`share`), and over all sequences they stand for (`sequence_share`).
+With `--skip_clustering` every placed sequence stands only for itself, and the two shares are the same.
+
+The examples below use the default values, for a species A with flags towards its neighbours B and C.
+In the first six, each placed sequence stands only for itself, as with `--skip_clustering`.
+
+| Placed sequences of A                       | Flagged at the species rank | Share                           | In the export                                       |
+| ------------------------------------------- | --------------------------- | ------------------------------- | --------------------------------------------------- |
+| 10                                          | 8 towards B                 | 0.8                             | All 10 are kept: the 8 are not treated as flagged.  |
+| 10                                          | 3 towards B                 | 0.3                             | The 3 are left out. The other 7 are kept.           |
+| 10                                          | 5 towards B, 5 towards C    | 0.5 for B, 0.5 for C            | All 10 are kept.                                    |
+| 10                                          | 4 towards B, 4 towards C    | 0.4 for B, 0.4 for C            | The 8 are left out. The other 2 are kept.           |
+| 10                                          | 6 towards B, 2 towards C    | 0.6 for B, 0.2 for C            | The 2 towards C are left out. The other 8 are kept. |
+| 4                                           | 4 towards B                 | 1.0, but fewer than 5 placed    | All 4 are left out.                                 |
+| 6, one standing for 200 identical sequences | the other 5, towards B      | 0.83 of placed, 0.02 of all 205 | The 5 are left out. The 200 are kept.               |
+| 6, one standing for 200 identical sequences | that one, towards B         | 0.17 of placed, 0.98 of all 205 | The 200 are left out. The other 5 are kept.         |
+
+Kept sequences can be exported like any other sequence of the species, up to the N of `--export_n_per_species`.
+A lower `--unseparable_min_share` keeps more flagged sequences for export, a higher one keeps fewer: above 0.5, all 10 in the third example are left out.
+
+Each neighbour is judged on its own, as in the fifth example.
 Only flags at the species rank count: those where the lineages of the sequence and of the neighbour first differ at the last rank of the sequence's lineage.
-A flag that differs higher up, at the genus or above, does not count.
+A sequence whose flag differs higher up, at the genus or above, is left out of the export as usual.
 The species is the lineage the sequence has in the taxonomy given to the placement, not the text of `original_label`.
 For a lineage that stops above the species, the last rank of the lineage is the rank that counts, and the neighbour is named to that rank.
-Only the placement's flags are looked at: a sequence that raxtax flagged stays out of the export, which with the default `--raxtax_filter_rank` concerns flags above the species.
-The sequences of a not separable pair stay in the [mislabels table](#mislabels) but are not left out of the [export](#export).
-Placed sequences are the representatives that remain after the clustering, so a species with many near-identical sequences may have too few to reach `--unseparable_min_placed`.
-A small species whose whole membership is mislabelled looks the same as a pair the marker cannot separate, and is kept as well.
+Only the placement's flags are looked at: a sequence that raxtax flagged stays out of the [export](#export), which with the default `--raxtax_filter_rank` concerns flags above the species.
+After the clustering, a species with many near-identical sequences may have fewer than `--unseparable_min_placed` placed sequences, and its flagged sequences are then left out.
+A species with few sequences, but at least `--unseparable_min_placed` placed, that are all mislabelled towards the same species looks the same as a pair the marker cannot separate, and is kept for export as well.
 
 ## Reporting
 
