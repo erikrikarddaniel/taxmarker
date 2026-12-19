@@ -398,7 +398,7 @@
                     "maximum": 1,
                     "default": 0.5,
                     "description": "Share of a species' sequences flagged towards one other species at or above which the pair is not separable, required over the placed sequences and over all they stand for.",
-                    "help_text": "Only used with `--run_unseparable`. Judged one neighbour at a time: a species whose flags are spread over several neighbours keeps its flags. There is no clear break in the distribution of shares in GTDB, so the value is open for discussion.",
+                    "help_text": "Only used with `--run_unseparable`. Judged one neighbour at a time: a species whose flags are spread over several neighbours keeps the flags towards each neighbour that does not reach the share on its own. There is no clear break in the distribution of shares in GTDB, so the value is open for discussion.",
                     "fa_icon": "fas fa-percentage"
                 },
                 "unseparable_min_placed": {

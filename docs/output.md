@@ -499,8 +499,9 @@ The `.mis` then reports the merged lineage for their sequences, and its `Propose
 When most of a species' placed sequences are flagged towards the same other species, the marker does not tell the two apart, and the flags are no evidence of mislabelling.
 The pair is not separable when at least `--unseparable_min_share` of the sequences of the species are flagged towards the neighbour, and the species has at least `--unseparable_min_placed` placed sequences.
 The share must be reached twice: over the placed sequences, and over all sequences they stand for after the clustering.
-The first keeps many copies of one mislabelled sequence flagged, the second keeps a few mislabelled sequences flagged among many identical correct ones.
-A species whose flags are spread over several neighbours is judged one neighbour at a time, so it keeps its flags.
+With the clustering on, the first keeps many copies of one mislabelled sequence flagged and the second keeps a few mislabelled sequences flagged among many identical correct ones.
+With `--skip_clustering` every sequence is placed and the two shares are the same, so many identical mislabelled sequences count one by one.
+A species whose flags are spread over several neighbours is judged one neighbour at a time: it keeps the flags towards each neighbour that does not reach the share on its own.
 Only flags at the species rank count: those where the lineages of the sequence and of the neighbour first differ at the last rank of the sequence's lineage.
 A flag that differs higher up, at the genus or above, does not count.
 The species is the lineage the sequence has in the taxonomy given to the placement, not the text of `original_label`.

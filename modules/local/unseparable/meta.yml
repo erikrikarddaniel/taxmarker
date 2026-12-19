@@ -2,8 +2,8 @@
 name: "unseparable"
 description: |
   Find the species that the marker cannot separate from a neighbour among the flags of the
-  placement: when a large share of the placed sequences of a species is flagged at the species
-  rank towards the same other species, the flags of that pair are taken out of the flagged set.
+  placement: when a large share of a species, counted over the placed sequences and over all
+  sequences they stand for, is flagged at the species rank towards the same other species, the flags of that pair are taken out of the flagged set.
 keywords:
   - taxonomy
   - mislabels
@@ -48,7 +48,7 @@ output:
             id:'sample1' ]`
       - "*.pairs.tsv":
           type: file
-          description: One row per pair of species with a flag at the species rank, with the number of placed and flagged sequences, the share and the verdict (`not_separable` or `mislabel`).
+          description: One row per pair of species with a flag at the species rank, with the number of placed and flagged sequences and their share, the same three over all sequences the placed ones stand for, and the verdict (`not_separable` or `mislabel`).
           pattern: "*.pairs.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475 # TSV
