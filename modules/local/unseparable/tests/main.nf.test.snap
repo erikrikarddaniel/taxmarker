@@ -1,0 +1,36 @@
+{
+    "taxmarker - stub": {
+        "content": [
+            {
+                "flags": [
+                    [
+                        {
+                            "id": "t"
+                        },
+                        "t.flags.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "pairs": [
+                    [
+                        {
+                            "id": "t"
+                        },
+                        "t.pairs.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "UNSEPARABLE",
+                        "python",
+                        "3.12.12"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-17T20:43:30.625018595",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

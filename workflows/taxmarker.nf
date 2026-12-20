@@ -18,6 +18,7 @@ include { GAPFILTER              } from '../modules/local/gapfilter/main'
 include { PROFILECOVER           } from '../modules/local/profilecover/main'
 include { RAXTAX_PREFILTER       } from '../subworkflows/local/raxtax_prefilter'
 include { SATIVA as SWF_SATIVA   } from '../subworkflows/local/sativa'
+include { UNSEPARABLE            } from '../modules/local/unseparable/main'
 include { EXPORTREFERENCE        } from '../modules/local/exportreference/main'
 include { TAXONOMY2PHYLOGENY as TAXONOMY2PHYLOGENY_REFERENCE } from '../subworkflows/local/taxonomy2phylogeny/main'
 
@@ -55,6 +56,7 @@ workflow TAXMARKER {
     folds_per_job      // value:   folds each placement job places, or null for all in one
     sativa_merge_identical // value: merge the taxa that share identical sequences before the leave-one-out test? (passed on by conf/modules.config)
     sativa_merge_min_seqs  // value: smallest taxon the merge takes, or null for sativa-epang's default (passed on by conf/modules.config)
+    run_unseparable    // value:   keep the sequences of species the marker cannot separate out of the export's flagged set?
     export_n_per_species // value: comma-separated sequences per species to export (a number or 'all'), or null to skip the export
     export_species_rank // value:  rank of the species in lineages without rank prefixes, or null for the depth of the deepest lineage
     run_reference      // value:   build the reference tree for phylogenetic placement from the sequences that pass every step?
@@ -335,13 +337,27 @@ workflow TAXMARKER {
     if (export_species_rank && !export_counts) {
         log.warn("--export_species_rank has no effect without --export_n_per_species or --run_reference.")
     }
+    // Species the marker cannot separate from a neighbour keep their flags in mislabels.tsv, but the export does not drop them.
+    def ch_export_mislabels = ch_sativa_mislabels
+    if (run_unseparable) {
+        if (skip_sativa) {
+            log.warn("--run_unseparable has no effect with --skip_sativa: there are no placement flags to judge.")
+        }
+        if (!export_counts) {
+            log.warn("--run_unseparable only lists the pairs without --export_n_per_species or --run_reference: the export is where its verdicts apply.")
+        }
+        UNSEPARABLE(
+            ch_sativa_mislabels.join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] }).join(ch_selection)
+        )
+        ch_export_mislabels = UNSEPARABLE.out.flags
+    }
     if (export_counts) {
         EXPORTREFERENCE(
             ch_sequences_for_resolve
                 .join(ch_taxonomy_checked)
                 .join(ch_selection)
                 .join(ch_for_sativa.map { meta, tax, aln -> [ meta, tax, run_reference ? aln : [] ] })
-                .combine(ch_sativa_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
+                .combine(ch_export_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
             export_counts,
             export_species_rank ?: ''
         )

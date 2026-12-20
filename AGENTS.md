@@ -94,6 +94,12 @@ main.nf
               │     placement/scoring to Auguste Gardette's sativa-epang fork (EPA-ng-based);
               │     --run_divided_tree_search searches the tree in parts and grafts them
               │     (subworkflows/local/divided_tree_search/)
+              ├── UNSEPARABLE           (modules/local/unseparable/) -- optional,
+              │     --run_unseparable to enable; finds the species that the marker cannot separate
+              │     from a neighbour among the placement's flags (most of a species flagged at the species
+              │     rank towards one other species, over the placed sequences and over all they stand
+              │     for) and takes their flags out of the set EXPORTREFERENCE drops; mislabels.tsv is
+              │     unchanged
               ├── EXPORTREFERENCE       (modules/local/exportreference/) -- optional,
               │     --export_n_per_species to enable; exports the sequences that passed every
               │     check, N per species, for DADA2 and similar classifiers; with

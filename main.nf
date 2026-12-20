@@ -33,6 +33,7 @@ params {
     skip_sativa: Boolean
     run_reference: Boolean
     run_divided_tree_search: Boolean
+    run_unseparable: Boolean
     tree_part_max_tips: Integer
     tree_part_min_tips: Integer
     tree_part_reps: Integer
@@ -59,6 +60,8 @@ params {
     folds_per_job: Integer?
     sativa_merge_identical: Boolean
     sativa_merge_min_seqs: Integer?
+    unseparable_min_share: Float
+    unseparable_min_placed: Integer
     export_species_rank: Integer?
     align_chunk_size: Integer
     taxonomy_backbone: String
@@ -116,6 +119,7 @@ workflow NFCORE_TAXMARKER {
         params.folds_per_job,
         params.sativa_merge_identical,
         params.sativa_merge_min_seqs,
+        params.run_unseparable,
         params.export_n_per_species,
         params.export_species_rank,
         params.run_reference,

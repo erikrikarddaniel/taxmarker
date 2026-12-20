@@ -196,9 +196,17 @@ Without prefixes, the species is the last rank of the deepest lineage, and the r
 If the deepest lineage stops at the genus, set `--export_species_rank` to the position of the species in a full lineage, e.g. `7` for `Domain;Phylum;Class;Order;Family;Genus;Species`; shorter lineages then get no `addSpecies()` record.
 
 Each file holds at most N sequences per species (all of them for `all`), ranked by weight (`--sequence_weights` or `--upstream GTDB`) times length.
-Only sequences that passed every check that ran are exported.
+Only sequences that passed every check that ran are exported, except with `--run_unseparable` (below).
 A cluster member inherits its representative's verdict, so identical copies from different genomes can fill a species' N slots.
 Sequences dropped by a filter before the last check, such as short fragments, are left out.
+
+With `--run_unseparable`, the export also keeps the sequences flagged towards a neighbouring species that the marker cannot separate from their own.
+For example, with `--skip_clustering`, if 8 of the 10 sequences of species A are flagged at the species rank towards species B, the 8 are not treated as flagged, i.e. they are kept for export.
+If only 3 of the 10 are, the 3 are left out as usual.
+The mislabels table lists the flagged sequences in both cases.
+The species has to have at least `--unseparable_min_placed` (default 5) placed sequences, and at least `--unseparable_min_share` (default 0.5) of its sequences have to be flagged towards the same neighbour, counted both over the placed sequences and over all sequences they stand for.
+`unseparable/*.pairs.tsv` lists every pair with a flag at the species rank, with its share and verdict.
+See [Output](output.md#species-the-marker-cannot-separate) for the whole rule and more examples.
 
 ## Reference for phylogenetic placement
 

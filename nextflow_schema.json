@@ -385,11 +385,35 @@
             "fa_icon": "fas fa-file-export",
             "description": "Export the cleaned sequences as reference files, and optionally a reference tree for phylogenetic placement.",
             "properties": {
+                "run_unseparable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "In the export, do not treat sequences as flagged when the marker cannot separate their species from the neighbour they were placed in, and list such species in `unseparable/`.",
+                    "help_text": "When at least half (by default) of a species' sequences are flagged at the species rank towards the same neighbouring species (`--unseparable_min_share`, counted both over the placed sequences and over all sequences they stand for after the clustering), the pipeline takes this to mean that the marker does not tell the two apart, rather than that the sequences are mislabelled. The export then does not treat those sequences as flagged, i.e. keeps them. For example, without clustering, with 8 of 10 sequences flagged towards one neighbour the 8 are kept, with 3 of 10 they are left out. `mislabels.tsv` still lists every flag. `unseparable/*.pairs.tsv` has one row per pair of species with a flag at the species rank, with its share and verdict. Needs the placement (not `--skip_sativa`).",
+                    "fa_icon": "fas fa-link"
+                },
+                "unseparable_min_share": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.5,
+                    "description": "Share of a species' sequences flagged towards one other species at or above which the pair is not separable, required over the placed sequences and over all they stand for.",
+                    "help_text": "Only used with `--run_unseparable`. Judged one neighbour at a time: with flags spread over several neighbours, the sequences flagged towards a neighbour that does not reach the share on its own are left out of the export. A lower value keeps more flagged sequences for export. There is no clear break in the distribution of shares in GTDB, so the value is open for discussion.",
+                    "fa_icon": "fas fa-percentage"
+                },
+                "unseparable_min_placed": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 5,
+                    "description": "Placed sequences a species needs for `--unseparable_min_share` to apply.",
+                    "help_text": "Only used with `--run_unseparable`. With fewer placed sequences, a share such as 1 of 1 says nothing, and the flagged sequences are left out of the export as usual.",
+                    "fa_icon": "fas fa-sort-numeric-up"
+                },
                 "export_n_per_species": {
                     "type": ["string", "integer"],
                     "pattern": "^\\s*(\\d+|all)(\\s*,\\s*(\\d+|all))*\\s*$",
                     "description": "Export reference FASTA files with at most this many sequences per species, e.g. `1,5,all` for one set of files per number, `all` meaning no limit.",
-                    "help_text": "Each number gives four files in `export/`: three gzipped FASTA files, one for DADA2's `addSpecies()`, one for its `assignTaxonomy()` and one keeping the original headers, and a `*.names.txt` listing the names. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
+                    "help_text": "Each number gives four files in `export/`: three gzipped FASTA files, one for DADA2's `addSpecies()`, one for its `assignTaxonomy()` and one keeping the original headers, and a `*.names.txt` listing the names. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict; --run_unseparable is the exception. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
                     "fa_icon": "fas fa-file-export"
                 },
                 "export_species_rank": {
