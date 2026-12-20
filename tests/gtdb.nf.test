@@ -69,7 +69,8 @@ nextflow_pipeline {
                     'RS_GCF_000022425.1~NC_012632.1', 'RS_GCF_000022465.1~NC_012622.1', 'RS_GCF_000189555.1~NC_017276.1',
                     'RS_GCF_000328285.1~NZ_ANPG01000769.1', 'RS_GCF_003383005.1~NZ_PSYT01000007.1',
                 ]
-                def lines = new URL('https://raw.githubusercontent.com/nf-core/test-datasets/taxmarker/testdata/gtdb_archaea_16s.tax')
+                def base = new ConfigSlurper().parse(new File("$baseDir/tests/nextflow.config").toURI().toURL()).params.pipelines_testdata_base_path
+                def lines = new URL(base + 'taxmarker/testdata/gtdb_archaea_16s.tax')
                     .readLines()
                     .collect { it.split('\t')[0] in renamed ? it + '_B' : it }
                 new File("$outputDir").mkdirs()
