@@ -61,29 +61,53 @@ nextflow_pipeline {
 
         when {
             params {
-                outdir               = "$outputDir"
-                skip_raxtax          = true
-                export_n_per_species = '1,all'
-                run_unseparable      = true
-                unseparable_min_placed = 1
-                unseparable_min_share  = 0.05
+                // Each of these sequences is identical to several others of its species. Under a second species name,
+                // which the marker cannot tell from the first, they are all flagged towards that species. With at
+                // least 3 placed sequences required, the three of S. islandicus_B are not separable and the two of
+                // H. volcanii_B stay mislabels.
+                def renamed = [
+                    'RS_GCF_000022425.1~NC_012632.1', 'RS_GCF_000022465.1~NC_012622.1', 'RS_GCF_000189555.1~NC_017276.1',
+                    'RS_GCF_000328285.1~NZ_ANPG01000769.1', 'RS_GCF_003383005.1~NZ_PSYT01000007.1',
+                ]
+                def base = new ConfigSlurper().parse(new File("$baseDir/tests/nextflow.config").toURI().toURL()).params.pipelines_testdata_base_path
+                def lines = new URL(base + 'taxmarker/testdata/gtdb_archaea_16s.tax')
+                    .readLines()
+                    .collect { it.split('\t')[0] in renamed ? it + '_B' : it }
+                new File("$outputDir").mkdirs()
+                new File("$outputDir/renamed.tax").text = lines.join('\n') + '\n'
+
+                outdir                 = "$outputDir"
+                taxonomy               = "$outputDir/renamed.tax"
+                skip_raxtax            = true
+                skip_clustering        = true
+                export_n_per_species   = 'all'
+                run_unseparable        = true
+                unseparable_min_placed = 3
             }
         }
 
         then {
             assert workflow.success
 
-            def mislabels  = path("$outputDir/mislabels/user-alignment.mislabels.tsv").text
-            def pairs      = path("$outputDir/unseparable/user-alignment.pairs.tsv").readLines()
-            def generalAll = path("$outputDir/export/user-alignment.all.general.fna.gz").linesGzip
+            def table    = path("$outputDir/mislabels/user-alignment.mislabels.tsv").readLines()
+            def pairs    = path("$outputDir/unseparable/user-alignment.pairs.tsv").readLines().drop(1)
+                .collect { def f = it.split('\t'); [f[0].tokenize(';').last(), f[1].tokenize(';').last(), f[2], f[3], f[-1]] }
+            def exported = path("$outputDir/export/user-alignment.all.names.txt").readLines().toSet()
+            def kept     = ['RS_GCF_000022425.1_NC_012632.1', 'RS_GCF_000022465.1_NC_012622.1', 'RS_GCF_000189555.1_NC_017276.1']
+            def leftOut  = ['RS_GCF_000328285.1_NZ_ANPG01000769.1', 'RS_GCF_003383005.1_NZ_PSYT01000007.1']
 
             assertAll(
-                // DupHaloA and DupSulfoA carry each other's full lineage but differ at the phylum, so they are no
-                // species-level flags: no pair, the table passes through, and both stay out of the export. A species-level
-                // flag needs input this dataset does not have, and the module tests cover it.
-                { assert pairs == ['species\tneighbour\tplaced\tflagged\tshare\tsequences\tflagged_sequences\tsequence_share\tverdict'] },
-                { assert path("$outputDir/unseparable/user-alignment.flags.tsv").text == mislabels },
-                { assert !generalAll.any { it.contains('DupHaloA') || it.contains('DupSulfoA') } },
+                { assert pairs.toSet() == [
+                    ['Saccharolobus islandicus_B', 'Saccharolobus islandicus', '3', '3', 'not_separable'],
+                    ['Haloferax volcanii_B', 'Haloferax volcanii', '2', '2', 'mislabel'],
+                ].toSet() },
+                // All five are flagged; only those of the pair that is not separable are exported.
+                { assert (kept + leftOut).every { name -> table.any { it.startsWith(name + '\t') } } },
+                { assert exported.containsAll(kept) },
+                { assert !leftOut.any { it in exported } },
+                // DupHaloA and DupSulfoA carry each other's lineage and differ at the phylum: no species-level flags.
+                { assert !exported.contains('DupHaloA') && !exported.contains('DupSulfoA') },
+                { assert path("$outputDir/unseparable/user-alignment.flags.tsv").readLines() == table.findAll { !(it.split('\t')[0] in kept) } },
             )
         }
 
