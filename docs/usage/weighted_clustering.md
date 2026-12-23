@@ -3,7 +3,7 @@
 Before anything else sees the input (alignment, raxtax, placement), the pipeline reduces it to one representative sequence per (cluster, taxon) pair.
 This collapses near-duplicate sequences of the same taxon -- common in real reference databases such as GTDB, which can carry dozens of genomes per species -- before the much more expensive downstream steps run on them.
 
-Three parameters control this, all optional:
+Three parameters control this, all optional, and none has an effect with `--skip_clustering`:
 
 - `--sequence_weights`: a two-column table (`sequence_id<TAB>weight`) used to break ties when picking a representative.
   Sequences absent from the table default to weight 1.

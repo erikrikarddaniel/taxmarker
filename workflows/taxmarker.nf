@@ -46,6 +46,7 @@ workflow TAXMARKER {
     sequence_weights   // value:   path to a two-column weight table, or null/empty if not supplied
     min_weight         // value:   absolute weight cutoff, or null/empty to skip it
     skip_raxtax        // value:   skip the raxtax prefilter?
+    raxtax_filter_rank // value:   rank, counted from the deepest rank of the taxonomy, that the first raxtax pass checks; only read for a warning here, conf/modules.config passes it on
     raxtax_leave_out_rank // value: rank, counted from the deepest rank of the taxonomy, whose taxa the raxtax prefilter leaves out in a second pass, or 0 for the first pass alone
     skip_gapfilter     // value:   skip the gap filter (already-aligned or MAFFT-aligned input)?
     skip_profile_cover // value:   skip the profile-coverage filter (hmmalign-derived input)?
@@ -219,6 +220,9 @@ workflow TAXMARKER {
         ch_clustered = WEIGHTED_CLUSTERING.out.representatives
         ch_selection = WEIGHTED_CLUSTERING.out.selection
     } else {
+        if (min_weight != null || sequence_weights || upstream == 'GTDB') {
+            log.warn("Sequence weights and --min_weight have no effect with --skip_clustering.")
+        }
         ch_clustered = ch_checked
         ch_selection = ch_checked.map { meta, _tax, _seq -> [ meta, [] ] }
     }
@@ -241,6 +245,9 @@ workflow TAXMARKER {
         ch_raxtax_mislabels = RAXTAX_PREFILTER.out.mislabels
         RAXTAX_PREFILTER.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     } else {
+        if (raxtax_leave_out_rank > 0) {
+            log.warn("--raxtax_leave_out_rank has no effect with --skip_raxtax.")
+        }
         ch_for_alignment    = ch_clustered
         ch_raxtax_mislabels = channel.empty()
     }
@@ -346,10 +353,18 @@ workflow TAXMARKER {
         if (!export_counts) {
             log.warn("--run_unseparable only lists the pairs without --export_n_per_species or --run_reference: the export is where its verdicts apply.")
         }
-        UNSEPARABLE(
-            ch_sativa_mislabels.join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] }).join(ch_selection)
-        )
-        ch_export_mislabels = UNSEPARABLE.out.flags
+        if (run_sativa) {
+            if (!skip_raxtax && raxtax_filter_rank == 1) {
+                log.warn("With --raxtax_filter_rank 1, raxtax can flag sequences of species that the marker cannot separate before the placement, and --run_unseparable does not keep those.")
+            }
+            // A lost match would otherwise end the run without an export and without an error.
+            UNSEPARABLE(
+                ch_sativa_mislabels
+                    .join(ch_for_sativa.map { meta, tax, _aln -> [ meta, tax ] }, failOnMismatch: true)
+                    .join(ch_selection, failOnMismatch: true)
+            )
+            ch_export_mislabels = UNSEPARABLE.out.flags
+        }
     }
     if (export_counts) {
         EXPORTREFERENCE(
@@ -357,7 +372,7 @@ workflow TAXMARKER {
                 .join(ch_taxonomy_checked)
                 .join(ch_selection)
                 .join(ch_for_sativa.map { meta, tax, aln -> [ meta, tax, run_reference ? aln : [] ] })
-                .combine(ch_export_mislabels.map { _meta, tsv -> [ tsv ] }.ifEmpty([[]])),
+                .combine(run_sativa ? ch_export_mislabels.map { _meta, tsv -> [ tsv ] } : channel.value([[]])),
             export_counts,
             export_species_rank ?: ''
         )

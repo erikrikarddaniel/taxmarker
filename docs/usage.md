@@ -187,7 +187,7 @@ The files are:
 
 - `*.n<N>.addSpecies.fna.gz`: `>ID Genus species`, for DADA2's `addSpecies()`.
 - `*.n<N>.assignTaxonomy.fna.gz`: `>rank1;rank2;...;species;`, rank prefixes such as `d__` removed, for DADA2's `assignTaxonomy()`.
-- `*.n<N>.general.fna.gz`: the original headers, unchanged.
+- `*.n<N>.general.fna.gz`: the original headers, unchanged. A taxonomy in the headers stays as it was in the input, also with `--taxonomy_backbone_apply`.
 - `*.n<N>.names.txt`: the names of the exported sequences, one per line.
 
 `addSpecies()` needs a genus and a species for each sequence.
@@ -195,7 +195,7 @@ Lineages with rank prefixes (`g__`, `s__`) give them directly.
 Without prefixes, the species is the last rank of the deepest lineage, and the run warns which rank it took.
 If the deepest lineage stops at the genus, set `--export_species_rank` to the position of the species in a full lineage, e.g. `7` for `Domain;Phylum;Class;Order;Family;Genus;Species`; shorter lineages then get no `addSpecies()` record.
 
-Each file holds at most N sequences per species (all of them for `all`), ranked by weight (`--sequence_weights` or `--upstream GTDB`) times length.
+Each file holds at most N sequences per species (all of them for `all`), ranked by weight (`--sequence_weights` or `--upstream GTDB`) times length, or by length alone with `--skip_clustering`, which leaves the weights out.
 Only sequences that passed every check that ran are exported, except with `--run_unseparable` (below).
 A cluster member inherits its representative's verdict, so identical copies from different genomes can fill a species' N slots.
 Sequences dropped by a filter before the last check, such as short fragments, are left out.

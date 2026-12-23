@@ -109,6 +109,7 @@ workflow NFCORE_TAXMARKER {
         params.sequence_weights,
         params.min_weight,
         params.skip_raxtax,
+        params.raxtax_filter_rank,
         params.raxtax_leave_out_rank,
         params.skip_gapfilter,
         params.skip_profile_cover,
