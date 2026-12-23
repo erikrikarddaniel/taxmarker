@@ -284,7 +284,7 @@ They are skipped with `--skip_raxtax`.
 <summary>Output files</summary>
 
 - `raxtaxformat/`
-  - `*.raxtax.fasta`: the sequences without gaps, with headers in raxtax's format, `>id;tax=<lineage>;`.
+  - `*.raxtax.fasta`: the sequences without gaps, with headers in raxtax's format, `>id;tax=<lineage>;`. A comma inside a name is written `%2C`, and a `%` `%25`, here and in `raxtax.out`, because raxtax separates the ranks by commas.
 
 </details>
 

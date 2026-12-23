@@ -237,6 +237,69 @@ nextflow_process {
 
     }
 
+    test("taxmarker - spaces around the ranks are removed, spaces inside a name kept") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/prepareinput_spaced")
+                dir.mkdirs()
+                def tax = file("\${dir}/spaced.tax")
+                // The same species, separated by '; ' and by ';'.
+                tax.text = 'S1\\td__Bacteria; p__P; c__C; o__O; f__F; g__Gx; s__Gx alpha\\n' +
+                    'S2\\td__Bacteria;p__P;c__C;o__O;f__F;g__Gx;s__Gx alpha\\n' +
+                    'S3\\t d__Bacteria ;p__P; ; o__O; s__ \\n'
+                def seqs = file("\${dir}/spaced.fasta")
+                seqs.text = '>S1\\nACGT\\n>S2\\nACGT\\n>S3\\nACGT\\n'
+                input[0] = [ [ id:'prepareinput_test' ], tax, seqs ]
+                input[1] = params.unresolved_rank_pattern
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.taxonomy[0][1]).readLines() == [
+                    'S1\td__Bacteria;p__P;c__C;o__O;f__F;g__Gx;s__Gx alpha',
+                    'S2\td__Bacteria;p__P;c__C;o__O;f__F;g__Gx;s__Gx alpha',
+                    // The empty rank inside the lineage keeps its place.
+                    'S3\td__Bacteria;p__P;;o__O',
+                ] }
+            )
+        }
+
+    }
+
+    test("taxmarker - embedded taxonomy - spaces around the ranks are removed") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/prepareinput_spaced_embedded")
+                dir.mkdirs()
+                def seqs = file("\${dir}/spaced.fasta")
+                seqs.text = '>S1 d__Bacteria; p__P; g__Gx; s__Gx alpha [locus_tag=x]\\nACGT\\n' +
+                    // A name in brackets is no [key=value] block.
+                    '>S2 Bacteria; [Clostridium]; [Clostridium] innocuum [locus_tag=x] [contig_len=9]\\nACGT\\n'
+                input[0] = [ [ id:'prepareinput_test' ], [], seqs ]
+                input[1] = params.unresolved_rank_pattern
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.taxonomy[0][1]).readLines() == [
+                    'S1\td__Bacteria;p__P;g__Gx;s__Gx alpha',
+                    'S2\tBacteria;[Clostridium];[Clostridium] innocuum',
+                ] }
+            )
+        }
+
+    }
+
     test("taxmarker - embedded taxonomy drops trailing empty and placeholder ranks") {
 
         when {

@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- [#NN](https://github.com/nf-core/taxmarker/pull/NN) Spaces around the ranks of a lineage (`d__Bacteria; p__Bacillota`) are removed; with them, the `addSpecies()` export was empty for lineages with rank prefixes, and `--taxonomy_backbone_apply` could split a species in two. A species written with underscores (`s__Amanita_muscaria`) is exported to `addSpecies()` as `Amanita muscaria`, not `Amanita Amanita_muscaria`. A comma in a rank name no longer shifts the ranks in the raxtax prefilter, which flagged correct sequences. A name in brackets (`; [Clostridium] innocuum`) no longer ends a taxonomy read from the sequence headers (by @erikrikarddaniel)
+
 ### `Dependencies`
 
 | Dependency   | Old version | New version |

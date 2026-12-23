@@ -19,6 +19,7 @@ nextflow_workflow {
     //   genus   the genus F1G3 is declared under the family F2 (a genus of F1 filed under another family, genus label kept)
     //   single  the sequence F1G1S1 carries the lineage and genus label F2G1 of another family
     //   identical  F1G4S1, the only sequence of a fourth genus of F1, has the sequence of F4G1S1, the only sequence of an unrelated family
+    //   comma      as single, and the family F1 and its species have a comma, and the text that stands for one in raxtax's input, in their names
     //   outlier    OUT1 has a lineage of nine ranks, two more than every other sequence
     def generator = """
         def rnd = new Random(7)
@@ -38,7 +39,13 @@ nextflow_workflow {
                         declaredFamily = 'F2'
                         declaredGenus = 'F2G1'
                     }
-                    tax.append("\${name}\\td__X;p__P;c__C;o__O;f__\${declaredFamily};g__\${declaredGenus};s__\${name}\\n")
+                    def comma = scenario == 'comma' && declaredFamily == 'F1' ? ', group%2CA' : ''
+                    if (scenario == 'comma' && name == 'F1G1S1') {
+                        declaredFamily = 'F2'
+                        declaredGenus = 'F2G1'
+                        comma = ''
+                    }
+                    tax.append("\${name}\\td__X;p__P;c__C;o__O;f__\${declaredFamily}\${comma};g__\${declaredGenus};s__\${name}\${comma}\\n")
                     seq.append(">\${name}\\n\${mutate.call(genus, 0.02d)}\\n")
                 }
             }
@@ -171,6 +178,54 @@ nextflow_workflow {
                 // so the second pass must not skip exact matches.
                 { assert rows.collect { it[0] } == ['F1G4S1'] },
                 { assert rows[0][2].contains('f__F4') && rows[0][6] == 'raxtax_leaveout' },
+            )
+        }
+
+    }
+
+    test("taxmarker - names with a comma are not taken for more ranks") {
+
+        when {
+            workflow {
+                "def scenario = 'comma'\n" + generator + "input[1] = 0"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def rows = path(workflow.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+
+            assertAll(
+                // raxtax separates the ranks by commas too: a comma taken as one shifts the genus of all of F1.
+                { assert rows.collect { it[0] } == ['F1G1S1'] },
+                // The names come back as declared.
+                { assert rows[0][2].startsWith('d__X;p__P;c__C;o__O;f__F1, group%2CA;g__F1G1;s__F1G1S') && rows[0][2].endsWith(', group%2CA') },
+                { assert path(workflow.out.kept[0][1]).readLines().contains('F1G2S1\td__X;p__P;c__C;o__O;f__F1, group%2CA;g__F1G2;s__F1G2S1, group%2CA') },
+            )
+        }
+
+    }
+
+    test("taxmarker - with the genus left out: names with a comma are not taken for more ranks") {
+
+        when {
+            workflow {
+                "def scenario = 'comma'\n" + generator + "input[1] = 2"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def rows = path(workflow.out.mislabels[0][1]).readLines().drop(1).collect { it.split('\t') as List }
+
+            assertAll(
+                // raxtax separates the ranks by commas too: a comma taken as one shifts the genus of all of F1.
+                { assert rows.collect { it[0] } == ['F1G1S1'] },
+                // The names come back as declared.
+                { assert rows[0][2].startsWith('d__X;p__P;c__C;o__O;f__F1, group%2CA;g__F1G1;s__F1G1S') && rows[0][2].endsWith(', group%2CA') },
+                { assert path(workflow.out.kept[0][1]).readLines().contains('F1G2S1\td__X;p__P;c__C;o__O;f__F1, group%2CA;g__F1G2;s__F1G2S1, group%2CA') },
             )
         }
 

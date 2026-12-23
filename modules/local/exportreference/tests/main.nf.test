@@ -223,6 +223,56 @@ nextflow_process {
 
     }
 
+    test("a species written with underscores is exported as genus and epithet") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/exportreference_underscore")
+                dir.mkdirs()
+                def lineages = [
+                    U_1: 'k__Fungi;f__Amanitaceae;g__Amanita;s__Amanita_muscaria',
+                    U_2: 'k__Fungi;f__Lamiaceae;g__Mentha;s__Mentha_x_piperita',
+                    U_6: 'k__Fungi;f__Lamiaceae;g__Mentha;s__Mentha_x_smithiana',
+                    U_3: 'k__Bacteria;f__F;g__Candidatus_Foo;s__Candidatus_Foo_bar',
+                    // GTDB's suffixes are part of the names.
+                    U_4: 'd__Bacteria;f__Bacillaceae;g__Bacillus_A;s__Bacillus_A cereus_K',
+                    // Another genus in the species name: left as written.
+                    U_5: 'k__Fungi;f__F;g__Aman;s__Amanita_pantherina',
+                ]
+                def seqs = file("\${dir}/input.fna")
+                seqs.text = lineages.keySet().collect { n -> ">\${n}\\nACGT\\n" }.join('')
+                def tax = file("\${dir}/checked.tax")
+                tax.text = lineages.collect { n, t -> "\${n}\\t\${t}\\n" }.join('')
+                input[0] = [ [ id:'export_test' ], seqs, tax, [], tax, [], [] ]
+                input[1] = [ 1 ]
+                input[2] = ''
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def headers = { ch -> path([ ch[0][1] ].flatten()[0]).linesGzip.findAll { it.startsWith('>') } as Set }
+
+            assertAll(
+                { assert headers(process.out.addspecies) == [
+                    '>U_1 Amanita muscaria',
+                    // DADA2 reads the third field only as the species: two hybrids must differ there.
+                    '>U_2 Mentha x_piperita',
+                    '>U_6 Mentha x_smithiana',
+                    '>U_3 Candidatus_Foo bar',
+                    '>U_4 Bacillus_A cereus_K',
+                    '>U_5 Aman Amanita_pantherina',
+                ] as Set },
+                // assignTaxonomy keeps the names of the taxonomy.
+                { assert headers(process.out.assigntaxonomy).contains('>Fungi;Amanitaceae;Amanita;Amanita_muscaria;') },
+            )
+        }
+
+    }
+
     test("taxa without genus and species are left out of addSpecies only") {
 
         when {
