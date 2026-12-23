@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
-- [#NN](https://github.com/nf-core/taxmarker/pull/NN) Sequences that vsearch leaves out of the clustering, by default those shorter than 32 or longer than 50,000 bases, are now listed in `clusterselect/*.excluded.tsv` and give a warning: they used to disappear without a message. Sequences of only gaps are dropped at the input preparation with a warning, as empty ones are (by @erikrikarddaniel)
+- [#161](https://github.com/nf-core/taxmarker/pull/161) Sequences that vsearch leaves out of the clustering, by default those shorter than 32 or longer than 50,000 bases, are now listed in `clusterselect/*.excluded.tsv` and give a warning: they used to disappear without a message. Sequences of only gaps are dropped at the input preparation with a warning, as empty ones are (by @erikrikarddaniel)
 
 ### `Dependencies`
 
