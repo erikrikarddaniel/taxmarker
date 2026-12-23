@@ -27,7 +27,31 @@
                     ]
                 ],
                 "3": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.excluded.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "4": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "5": [
                     "versions.yml:md5,846c0557161fbdf25af2ab39f0980d0c"
+                ],
+                "excluded": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.excluded.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
                 ],
                 "selection": [
                     [
@@ -55,6 +79,14 @@
                 ],
                 "versions": [
                     "versions.yml:md5,846c0557161fbdf25af2ab39f0980d0c"
+                ],
+                "warnings": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
                 ]
             }
         ],

@@ -158,6 +158,7 @@ The taxonomy comes from the `--taxonomy` file when one is given.
 Without it, it is read from the sequence headers, as in GTDB files (`>id taxonomy;string`).
 Empty or placeholder ranks at the end of a lineage (such as `s__`, `;;` or a name matching `--unresolved_rank_pattern`) are removed, so a sequence annotated only to genus ends at the genus.
 Sequences without any annotation are dropped, with a warning.
+So are sequences that are empty or have only gaps.
 
 Characters that some tools cannot handle (any character other than letters, digits, `_`, `.`, `-`, `|` and `/`) are replaced with `_` in the names of both the taxonomy and the sequences.
 These are the names used in all later files, except the `*.general.fna.gz` files in [`export/`](#export), which keep the original headers.
@@ -255,6 +256,8 @@ See the [VSEARCH manual](https://github.com/torognes/vsearch) for all columns.
   - `*.representatives.fasta`: one sequence per pair of cluster and taxon, the representatives.
   - `*.representatives.tax`: the taxonomy of the representatives.
   - `*.selection.tsv`: every sequence that was considered, its score and whether it was chosen.
+  - `*.excluded.tsv`: the sequences that VSEARCH left out because of its [length limits](usage/weighted_clustering.md#sequence-length-limits), with their length without gaps (columns `seq_name` and `length`).
+  - `*.warnings.txt`: the number and names of the sequences left out, which is also shown as a warning in the log; empty if there are none.
 
 </details>
 

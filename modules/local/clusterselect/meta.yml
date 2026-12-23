@@ -68,6 +68,24 @@ output:
           type: file
           description: Every cluster member considered, its score, and whether it was chosen as representative.
           pattern: "*.selection.tsv"
+  excluded:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - excluded_tsv:
+          type: file
+          description: The sequences that are in no cluster, because of VSEARCH's length limits, with their non-gap length.
+          pattern: "*.excluded.tsv"
+  warnings:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information. e.g. `[
+            id:'sample1' ]`
+      - warnings_txt:
+          type: file
+          description: The number and names of the sequences that are in no cluster. Empty if there are none.
+          pattern: "*.warnings.txt"
   versions:
     - - ${task.process}:
           type: string

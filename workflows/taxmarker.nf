@@ -218,6 +218,7 @@ workflow TAXMARKER {
         WEIGHTED_CLUSTERING(ch_checked, ch_sequence_weights, min_weight)
         ch_clustered = WEIGHTED_CLUSTERING.out.representatives
         ch_selection = WEIGHTED_CLUSTERING.out.selection
+        WEIGHTED_CLUSTERING.out.warnings.subscribe { _meta, warnings_file -> logText(warnings_file, true) }
     } else {
         ch_clustered = ch_checked
         ch_selection = ch_checked.map { meta, _tax, _seq -> [ meta, [] ] }

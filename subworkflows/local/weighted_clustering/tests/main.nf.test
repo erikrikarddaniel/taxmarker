@@ -17,8 +17,6 @@ nextflow_workflow {
                 def tax = File.createTempFile('test', '.tax')
                 tax.text = 'SeqA1\\td__X;p__A\\n' + 'SeqA2\\td__X;p__A\\n' + 'SeqB\\td__X;p__B\\n'
                 def seq = File.createTempFile('test', '.fasta')
-                // vsearch's default --minseqlength is 32 -- shorter records are
-                // silently dropped, not an error, not reported.
                 seq.text = '>SeqA1\\n' + ('ACGTACGATCGATCGATCGATCGA' * 3) + '\\n' +
                     '>SeqA2\\n' + ('ACGTACGATCGATCGATCGATCGA' * 3) + '\\n' +
                     '>SeqB\\n' + ('TTTTGGGGCCCCAAAA' * 3) + '\\n'
@@ -42,6 +40,39 @@ nextflow_workflow {
                 { assert (sequences.contains('>SeqA1') ^ sequences.contains('>SeqA2')) },
                 { assert sequences.contains('>SeqB') },
                 { assert taxonomy.contains('d__X;p__B') },
+            )
+        }
+
+    }
+
+    test("sequences outside vsearch's length limits are listed, the others are clustered") {
+
+        when {
+            workflow {
+                """
+                def rnd = new Random(3)
+                def rand = { int n -> (1..n).collect { 'ACGT'[rnd.nextInt(4)] }.join() }
+                def seqs = [ Short31: rand.call(31), Short32: rand.call(32), Long50000: rand.call(50000), Long50001: rand.call(50001) ]
+                def tax = File.createTempFile('test', '.tax')
+                tax.text = seqs.keySet().collect { n -> "\${n}\\td__X;p__\${n}\\n" }.join('')
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = seqs.collect { n, s -> ">\${n}\\n\${s}\\n" }.join('')
+                input[0] = Channel.of([ [ id:'test' ], file(tax.toString()), file(seq.toString()) ])
+                input[1] = Channel.value([ [] ])
+                input[2] = null
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def selected = path(workflow.out.selection[0][1]).readLines().drop(1).collect { it.split('\t')[2] }
+
+            assertAll(
+                { assert selected.sort() == [ 'Long50000', 'Short32' ] },
+                { assert path(workflow.out.excluded[0][1]).readLines().drop(1) == [ 'Long50001\t50001', 'Short31\t31' ] },
+                { assert path(workflow.out.warnings[0][1]).text.contains('Long50001, Short31') },
             )
         }
 

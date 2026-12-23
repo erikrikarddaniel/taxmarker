@@ -67,6 +67,9 @@ nextflow_process {
                 { assert selection.contains('SeqLongLowWeight') },
                 { assert selection.contains('SeqShortHighWeight\t50\t3.000000\t1.500000\tTrue') },
                 { assert selection.contains('SeqLongLowWeight\t100\t1.000000\t1.000000\tFalse') },
+                // Every sequence is in a cluster.
+                { assert path(process.out.excluded[0][1]).text == 'seq_name\tlength\n' },
+                { assert path(process.out.warnings[0][1]).text.isEmpty() },
                 { assert process.out.versions }
             )
         }
@@ -214,6 +217,69 @@ nextflow_process {
                 { assert !sequences.contains('>SeqPadded') },
                 // Winning record's own content is untouched (still whatever it was on input).
                 { assert sequences.contains('ACGTACGT') },
+            )
+        }
+
+    }
+
+    test("sequences in no cluster are listed and give a warning") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('test', '.tax')
+                tax.text = 'SeqA\\td__X;p__A\\nSeqShort\\td__X;p__B\\nSeqTiny\\td__X;p__A\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>SeqA\\nACGTACGTAC\\n>SeqShort\\nAC--GT\\n>SeqTiny\\nA\\n'
+                def uc = File.createTempFile('test', '.uc.tsv.gz')
+                def gz = new java.util.zip.GZIPOutputStream(new FileOutputStream(uc))
+                gz.write('S\\t0\\t10\\t*\\t+\\t0\\t0\\t*\\tSeqA\\t*\\n'.getBytes('UTF-8'))
+                gz.close()
+                input[0] = [ [ id:'test' ], file(tax.toString()), file(seq.toString()), file(uc.toString()), [] ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+
+            def warning = path(process.out.warnings[0][1]).text
+
+            assertAll(
+                // Length without gaps.
+                { assert path(process.out.excluded[0][1]).readLines() == [ 'seq_name\tlength', 'SeqShort\t4', 'SeqTiny\t1' ] },
+                { assert warning.startsWith('VSEARCH left out 2 sequence(s)') },
+                { assert warning.trim().endsWith(': SeqShort, SeqTiny') },
+                { assert path(process.out.taxonomy[0][1]).text == 'SeqA\td__X;p__A\n' },
+                { assert !path(process.out.selection[0][1]).text.contains('SeqShort') },
+            )
+        }
+
+    }
+
+    test("no sequence in any cluster fails with an explanation") {
+
+        when {
+            process {
+                """
+                def tax = File.createTempFile('test', '.tax')
+                tax.text = 'SeqA\\td__X;p__A\\nSeqShort\\td__X;p__B\\nSeqTiny\\td__X;p__A\\n'
+                def seq = File.createTempFile('test', '.fasta')
+                seq.text = '>SeqA\\nACGTACGTAC\\n>SeqShort\\nAC--GT\\n>SeqTiny\\nA\\n'
+                def uc = File.createTempFile('test', '.uc.tsv.gz')
+                def gz = new java.util.zip.GZIPOutputStream(new FileOutputStream(uc))
+                gz.write(''.getBytes('UTF-8'))
+                gz.close()
+                input[0] = [ [ id:'test' ], file(tax.toString()), file(seq.toString()), file(uc.toString()), [] ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.errorReport).toString().contains('VSEARCH left out every sequence') },
+                { assert (process.stdout + process.errorReport).toString().contains('--skip_clustering') },
             )
         }
 

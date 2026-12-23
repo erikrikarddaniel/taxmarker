@@ -81,7 +81,7 @@ nextflow_process {
 
     }
 
-    test("taxmarker - external taxonomy file, no embedded text, no warning") {
+    test("taxmarker - external taxonomy file, no embedded text, no warning about it") {
 
         when {
             process {
@@ -103,7 +103,8 @@ nextflow_process {
 
             assertAll(
                 { assert taxonomy.contains('SeqGood1\tBacteria;PhylumA;ClassA') },
-                { assert path(process.out.warnings[0][1]).text.trim().isEmpty() },
+                // SeqBad2 is only gaps. No other warning.
+                { assert path(process.out.warnings[0][1]).text.trim() == 'Dropped 1 empty sequence(s): SeqBad2' },
             )
         }
 
@@ -874,6 +875,35 @@ nextflow_process {
                     'Dropped 1 empty sequence(s): SeqC',
                 ] },
                 // Without the empty one, all sequences have one length.
+                { assert process.out.aligned[0][1] == 'true' },
+            )
+        }
+
+    }
+
+    test("taxmarker - a sequence of only gaps is dropped as empty, with a warning") {
+
+        when {
+            process {
+                """
+                def dir = file("\${workDir}/prepareinput_allgap")
+                dir.mkdirs()
+                def tax = file("\${dir}/allgap.tax")
+                tax.text = 'S1\\tA;B\\nGaps\\tA;C\\nUnknown\\tA;D\\n'
+                def seqs = file("\${dir}/allgap.fasta")
+                seqs.text = '>S1\\nAC-GT\\n>Gaps\\n--.~-\\n>Unknown\\nNN-NN\\n'
+                input[0] = [ [ id:'prepareinput_test' ], tax, seqs ]
+                input[1] = params.unresolved_rank_pattern
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.sequences[0][1]).readLines().findAll { it.startsWith('>') } == [ '>S1', '>Unknown' ] },
+                { assert path(process.out.taxonomy[0][1]).readLines() == [ 'S1\tA;B', 'Unknown\tA;D' ] },
+                { assert path(process.out.warnings[0][1]).text.contains('Dropped 1 empty sequence(s): Gaps') },
                 { assert process.out.aligned[0][1] == 'true' },
             )
         }
