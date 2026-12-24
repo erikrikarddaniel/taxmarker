@@ -122,7 +122,7 @@ So the export errs towards leaving a correctly labelled sequence out, which can 
 </details>
 
 `export/` holds everything the pipeline produces for use after the run.
-The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also the flagged ones kept because the marker cannot [separate their species](#species-the-marker-cannot-separate) from the neighbour, at most N per species, ranked by weight times length; with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
+The exported sequences are the ones that passed every check that ran, and with `--run_unseparable` also the flagged ones kept because the marker cannot [separate their species](#species-the-marker-cannot-separate) from the neighbour, at most N per species, ranked by weight times length (length alone with `--skip_clustering`); with `all` instead of a number, the files are named `*.all.*` and hold every sequence that passed.
 See [Reference export](usage.md#reference-export) and [Reference for phylogenetic placement](usage.md#reference-for-phylogenetic-placement) in the usage documentation for how the sequences are chosen and how the reference phylogeny is built.
 
 ## Input preparation
@@ -537,6 +537,7 @@ A sequence whose flag differs higher up, at the genus or above, is left out of t
 The species is the lineage the sequence has in the taxonomy given to the placement, not the text of `original_label`.
 For a lineage that stops above the species, the last rank of the lineage is the rank that counts, and the neighbour is named to that rank.
 Only the placement's flags are looked at: a sequence that raxtax flagged stays out of the [export](#export), which with the default `--raxtax_filter_rank` concerns flags above the species.
+With `--raxtax_filter_rank 1`, raxtax can flag sequences of such species before the placement, with a confidence of at least `--raxtax_min_confidence`, and those are not kept.
 After the clustering, a species with many near-identical sequences may have fewer than `--unseparable_min_placed` placed sequences, and its flagged sequences are then left out.
 A species with few sequences, but at least `--unseparable_min_placed` placed, that are all mislabelled towards the same species looks the same as a pair the marker cannot separate, and is kept for export as well.
 

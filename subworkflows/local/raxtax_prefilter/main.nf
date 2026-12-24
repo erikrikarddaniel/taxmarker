@@ -69,6 +69,8 @@ workflow RAXTAX_PREFILTER {
         ch_second_pass = RAXTAX_LEAVEOUT.out.out
             .map { meta, raxtax_out -> [ groupKey(meta.findAll { key, _value -> !(key in [ 'fold', 'folds' ]) }, meta.folds), raxtax_out ] }
             .groupTuple()
+            // A groupKey left in the meta makes later joins lose the sample.
+            .map { key, raxtax_outs -> [ key.target, raxtax_outs ] }
         ch_folds_table = RAXTAXFOLDS.out.table
         ch_folds_warnings = RAXTAXFOLDS.out.warnings
     }

@@ -413,7 +413,7 @@
                     "type": ["string", "integer"],
                     "pattern": "^\\s*(\\d+|all)(\\s*,\\s*(\\d+|all))*\\s*$",
                     "description": "Export reference FASTA files with at most this many sequences per species, e.g. `1,5,all` for one set of files per number, `all` meaning no limit.",
-                    "help_text": "Each number gives four files in `export/`: three gzipped FASTA files, one for DADA2's `addSpecies()`, one for its `assignTaxonomy()` and one keeping the original headers, and a `*.names.txt` listing the names. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict; --run_unseparable is the exception. Within a species, sequences are ranked by weight (see --sequence_weights) times length.",
+                    "help_text": "Each number gives four files in `export/`: three gzipped FASTA files, one for DADA2's `addSpecies()`, one for its `assignTaxonomy()` and one keeping the original headers, and a `*.names.txt` listing the names. Only sequences that passed every check are exported, cluster members inheriting their representative's verdict; --run_unseparable is the exception. Within a species, sequences are ranked by weight (see --sequence_weights) times length, or by length alone with --skip_clustering.",
                     "fa_icon": "fas fa-file-export"
                 },
                 "export_species_rank": {

@@ -113,6 +113,69 @@ nextflow_pipeline {
 
     }
 
+    test("-profile test_gtdb, species the marker cannot separate, after the second raxtax pass") {
+
+        when {
+            params {
+                // The input of the test above. No sequence of these two species is flagged by raxtax.
+                def renamed = [
+                    'RS_GCF_000022425.1~NC_012632.1', 'RS_GCF_000022465.1~NC_012622.1', 'RS_GCF_000189555.1~NC_017276.1',
+                    'RS_GCF_000328285.1~NZ_ANPG01000769.1', 'RS_GCF_003383005.1~NZ_PSYT01000007.1',
+                ]
+                def base = new ConfigSlurper().parse(new File("$baseDir/tests/nextflow.config").toURI().toURL()).params.pipelines_testdata_base_path
+                def lines = new URL(base + 'taxmarker/testdata/gtdb_archaea_16s.tax')
+                    .readLines()
+                    .collect { it.split('\t')[0] in renamed ? it + '_B' : it }
+                new File("$outputDir").mkdirs()
+                new File("$outputDir/renamed.tax").text = lines.join('\n') + '\n'
+
+                outdir                 = "$outputDir"
+                taxonomy               = "$outputDir/renamed.tax"
+                raxtax_leave_out_rank  = 2
+                skip_clustering        = true
+                export_n_per_species   = 'all'
+                run_unseparable        = true
+                unseparable_min_placed = 3
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def table    = path("$outputDir/mislabels/user-alignment.mislabels.tsv").readLines()
+            def flags    = path("$outputDir/unseparable/user-alignment.flags.tsv").readLines().drop(1).collect { it.split('\t')[0] }.toSet()
+            def exported = path("$outputDir/export/user-alignment.all.names.txt").readLines().toSet()
+            def kept     = ['RS_GCF_000022425.1_NC_012632.1', 'RS_GCF_000022465.1_NC_012622.1', 'RS_GCF_000189555.1_NC_017276.1'].toSet()
+            def placed   = table.drop(1).collect { it.split('\t') }.findAll { it[6] == 'sativa' }.collect { it[0] }.toSet()
+
+            assertAll(
+                { assert table.any { it.contains('\traxtax_leaveout\t') } },
+                { assert flags.containsAll(['RS_GCF_000328285.1_NZ_ANPG01000769.1', 'RS_GCF_003383005.1_NZ_PSYT01000007.1']) },
+                // The flags of the placement reach the export: only the sequences of the pair that is not separable are exported.
+                { assert placed - flags == kept },
+                { assert exported.intersect(placed) == kept },
+            )
+        }
+
+    }
+
+    test("-profile test_gtdb, a raxtax check at the species rank with --run_unseparable warns") {
+
+        when {
+            params {
+                outdir             = "$outputDir"
+                run_unseparable    = true
+                raxtax_filter_rank = 1
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File("$launchDir/meta/nextflow.log").text.contains("WARN  nextflow.Nextflow - With --raxtax_filter_rank 1, raxtax can flag")
+        }
+
+    }
+
     test("-profile test_gtdb, raxtax default (genus, confidence 0.9)") {
 
         when {

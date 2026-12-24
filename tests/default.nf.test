@@ -428,4 +428,29 @@ nextflow_pipeline {
             assert new File("$launchDir/meta/nextflow.log").text.contains("WARN  nextflow.Nextflow - --export_species_rank has no effect")
         }
     }
+
+    test("-profile test, options of skipped steps warn") {
+
+        when {
+            params {
+                outdir                = "$outputDir"
+                skip_clustering       = true
+                skip_raxtax           = true
+                skip_sativa           = true
+                min_weight            = 0
+                raxtax_leave_out_rank = 2
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def log = new File("$launchDir/meta/nextflow.log").text
+
+            assertAll(
+                { assert log.contains("WARN  nextflow.Nextflow - Sequence weights and --min_weight have no effect") },
+                { assert log.contains("WARN  nextflow.Nextflow - --raxtax_leave_out_rank has no effect") },
+            )
+        }
+    }
 }
