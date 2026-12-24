@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### `Fixed`
 
 - [#161](https://github.com/nf-core/taxmarker/pull/161) Sequences that vsearch leaves out of the clustering, by default those shorter than 32 or longer than 50,000 bases, are now listed in `clusterselect/*.excluded.tsv` and give a warning: they used to disappear without a message. Sequences of only gaps are dropped at the input preparation with a warning, as empty ones are (by @erikrikarddaniel)
+- [#160](https://github.com/nf-core/taxmarker/pull/160) Spaces around the ranks of a lineage (`d__Bacteria; p__Bacillota`) are removed; with them, the `addSpecies()` export was empty for lineages with rank prefixes, and `--taxonomy_backbone_apply` could split a species in two. A species written with underscores (`s__Amanita_muscaria`) is exported to `addSpecies()` as `Amanita muscaria`, not `Amanita Amanita_muscaria`. A comma in a rank name no longer shifts the ranks in the raxtax prefilter, which flagged correct sequences. A name in brackets (`; [Clostridium] innocuum`) no longer ends a taxonomy read from the sequence headers (by @erikrikarddaniel)
 
 ### `Dependencies`
 

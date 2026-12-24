@@ -98,6 +98,9 @@ def species_name(taxon):
         return None
     if not genus.strip() or not species.strip():
         return None
+    # UNITE writes Amanita_muscaria. DADA2 takes one word as the species, so Mentha_x_piperita becomes Mentha x_piperita.
+    if species.startswith(genus + '_'):
+        species = f"{genus} {species[len(genus) + 1:]}"
     return species if species.startswith(genus + ' ') else f"{genus} {species}"
 
 for n in counts:
