@@ -65,9 +65,11 @@
             },
             [
                 "clusterselect",
+                "clusterselect/user-alignment.excluded.tsv",
                 "clusterselect/user-alignment.representatives.fasta",
                 "clusterselect/user-alignment.representatives.tax",
                 "clusterselect/user-alignment.selection.tsv",
+                "clusterselect/user-alignment.warnings.txt",
                 "mislabels",
                 "mislabels/user-alignment.mislabels.tsv",
                 "multiqc",
@@ -108,9 +110,11 @@
                 "weightfilter/user-alignment.weightfiltered.ungapped.fasta"
             ],
             [
+                "user-alignment.excluded.tsv:md5,7cfd137cc38063760e35f17cc609f8ca",
                 "user-alignment.representatives.fasta:md5,0ad3ff854bc27adf0b30b8a4e3627b61",
                 "user-alignment.representatives.tax:md5,506b2a5dc1a69fceeb6ba65cde042633",
                 "user-alignment.selection.tsv:md5,2e5054af4c63fc8741c037ce318028e8",
+                "user-alignment.warnings.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "user-alignment.mislabels.tsv:md5,79bf16fae7123da1bc6ae5f7c388b306",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "user-alignment.prepared.fasta:md5,452d9754506eefcb9ed4891fc569f93a",

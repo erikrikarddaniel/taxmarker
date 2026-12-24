@@ -69,4 +69,6 @@ workflow WEIGHTED_CLUSTERING {
     emit:
     representatives = CLUSTERSELECT.out.taxonomy.join(CLUSTERSELECT.out.sequences) // channel: [ val(meta), path(taxonomy), path(sequences) ], representatives only
     selection       = CLUSTERSELECT.out.selection                                  // channel: [ val(meta), path(selection) ], per-sequence cluster, weight and representative table
+    excluded        = CLUSTERSELECT.out.excluded                                   // channel: [ val(meta), path(excluded) ], the sequences VSEARCH left out
+    warnings        = CLUSTERSELECT.out.warnings                                   // channel: [ val(meta), path(txt) ], empty when there is nothing to warn about
 }

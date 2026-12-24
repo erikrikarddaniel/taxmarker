@@ -34,6 +34,28 @@ Conversely, mismatches that fall _inside_ the shared/aligned region (not at the 
 This is what lets the pipeline's default settings correctly merge, say, a full-length 16S sequence and a shorter deposited fragment of the same organism (the fragment's implied "missing" tail is just a terminal gap on the longer sequence).
 The corresponding risk -- a short, spuriously-identical overlap merging two sequences that shouldn't be merged -- is bounded downstream: representative selection groups by `(cluster, taxon)`, so a cross-taxon spurious merge can't produce a wrong cross-taxon representative; only a same-taxon spurious merge could pick between two genuinely different same-species fragments, which the pipeline treats as an acceptable simplification for its purpose (one representative sequence per taxon, not preservation of every individual record).
 
+## Sequence length limits
+
+By default, VSEARCH only takes sequences of 32 to 50,000 bases.
+The others are left out of the run: they are listed in `clusterselect/*.excluded.tsv`, and a warning gives their number and names.
+
+Some markers are shorter than 32 bases, for example parts of the _trnL_ P6 loop.
+Lower the limit for them in a config file given with `-c`:
+
+```groovy
+process {
+    withName: 'VSEARCH_CLUSTER' {
+        ext.args = { "--minseqlength 10 --id ${params.cluster_identity}" }
+    }
+}
+```
+
+`--maxseqlength` raises the upper limit in the same way.
+Keep the limits close to the length of the marker:
+
+- raxtax checks a sequence only if its genus has another member. A very short fragment counts as one, but matches poorly, so a correct full-length sequence can be flagged.
+- A few very long sequences make VSEARCH much slower. When the pipeline aligns with MAFFT, they can also add so many gap columns that the gap filter drops the sequences of normal length.
+
 ## `--upstream`: computing weights automatically for a known data source
 
 `--upstream` names the data source `--sequences`/`--taxonomy` came from, to enable source-specific pipeline behaviour.

@@ -43,6 +43,18 @@ output:
         Per-sequence cluster, weight and representative table
         Structure: [ val(meta), path(selection) ]
       pattern: "*.selection.tsv"
+  - excluded:
+      type: file
+      description: |
+        The sequences that VSEARCH left out because of its length limits
+        Structure: [ val(meta), path(excluded) ]
+      pattern: "*.excluded.tsv"
+  - warnings:
+      type: file
+      description: |
+        The number and names of the sequences left out, empty if there are none
+        Structure: [ val(meta), path(warnings) ]
+      pattern: "*.warnings.txt"
 authors:
   - "@erikrikarddaniel"
 maintainers:

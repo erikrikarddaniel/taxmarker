@@ -4,7 +4,7 @@ import re
 import sys
 from Bio import SeqIO
 from Bio.Seq import Seq
-from taxmarker_common import opener, rank_name, sanitize
+from taxmarker_common import GAP_CHARS, opener, rank_name, sanitize
 
 taxonomy_in, sequences_in, taxonomy_out, sequences_out, warnings_out, aligned_out, unresolved_pattern = sys.argv[1:8]
 try:
@@ -93,12 +93,15 @@ if with_invalid:
         + ' sequence(s): ' + ', '.join(with_invalid)
     )
 
+def has_residues(record):
+    return bool(str(record.seq).strip(GAP_CHARS))
+
 # An empty record has nothing to test, and one would make an aligned input look unaligned.
-empty = [record.id for record in records if not len(record.seq)]
+empty = dict.fromkeys(record.id for record in records if not has_residues(record))
 if empty:
     warnings.append('Dropped ' + str(len(empty)) + ' empty sequence(s): ' + ', '.join(empty))
-    embedded = [text for record, text in zip(records, embedded) if len(record.seq)]
-    records = [record for record in records if len(record.seq)]
+    embedded = [text for record, text in zip(records, embedded) if has_residues(record)]
+    records = [record for record in records if has_residues(record)]
     if not records:
         sys.exit('No sequence in --sequences has any residue.')
 sequence_ids = [record.id for record in records]

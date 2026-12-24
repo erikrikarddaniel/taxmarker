@@ -14,6 +14,8 @@ process CLUSTERSELECT {
     tuple val(meta), path("*.representatives.tax"),   emit: taxonomy
     tuple val(meta), path("*.representatives.fasta"), emit: sequences
     tuple val(meta), path("*.selection.tsv"),         emit: selection
+    tuple val(meta), path("*.excluded.tsv"),          emit: excluded
+    tuple val(meta), path("*.warnings.txt"),          emit: warnings
     path "versions.yml",                              emit: versions, topic: versions
 
     when:
@@ -25,7 +27,8 @@ process CLUSTERSELECT {
     def weights_in = weights ? "${weights}" : ''
     """
     clusterselect.py "${taxonomy}" "${sequences}" "${uc}" "${weights_in}" \\
-        "${prefix}.representatives.tax" "${prefix}.representatives.fasta" "${prefix}.selection.tsv"
+        "${prefix}.representatives.tax" "${prefix}.representatives.fasta" "${prefix}.selection.tsv" \\
+        "${prefix}.excluded.tsv" "${prefix}.warnings.txt"
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
@@ -36,7 +39,7 @@ process CLUSTERSELECT {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.representatives.tax ${prefix}.representatives.fasta ${prefix}.selection.tsv
+    touch ${prefix}.representatives.tax ${prefix}.representatives.fasta ${prefix}.selection.tsv ${prefix}.excluded.tsv ${prefix}.warnings.txt
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python3 --version | sed 's/Python //')
