@@ -2,7 +2,7 @@
 # Written by Daniel Lundin and released under the MIT license, as part of nf-core/taxmarker.
 import sys
 from Bio import SeqIO
-from taxmarker_common import GAP_CHARS
+from taxmarker_common import GAP_CHARS, raxtax_lineage
 
 alignment, taxonomy, out_fasta = sys.argv[1:4]
 
@@ -22,7 +22,7 @@ with open(taxonomy) as fh:
 with open(out_fasta, 'w') as out_fh:
     for record in SeqIO.parse(alignment, 'fasta'):
         lineage = tax.get(record.id, '')
-        raxtax_tax = ','.join(part.strip() for part in lineage.split(';'))
+        raxtax_tax = raxtax_lineage(part.strip() for part in lineage.split(';'))
         seq = str(record.seq).translate(SEQ_TRANSLATION)
         print(f'>{record.id};tax={raxtax_tax};', file=out_fh)
         print(seq, file=out_fh)

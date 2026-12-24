@@ -39,13 +39,15 @@ def embedded_taxonomy(record):
     # GTDB puts the taxonomy after the id.
     # A trailing `[key=value]` block (locus_tag, contig_len, ...) is dropped: it varies per record and would give same-taxon records different taxonomies.
     text = record.description[len(record.id):].strip()
-    return text.split(' [', 1)[0]
+    # A name in brackets, such as [Clostridium] innocuum, has no `=`.
+    return re.split(r' \[[^][=]*=', text, maxsplit=1)[0]
 
 # SATIVA reads a trailing placeholder or empty rank as a real taxon name, so every
 # lineage must end at its last named rank. A rank matching the pattern is never the
 # only one left: an annotated sequence keeps its first rank.
+# Later steps compare lineages as text, so spaces around a rank would make two taxa of one.
 def trim_lineage(lineage):
-    ranks = lineage.split(';')
+    ranks = [rank.strip() for rank in lineage.split(';')]
     while ranks:
         name = rank_name(ranks[-1])
         if not name or (len(ranks) > 1 and unresolved is not None and unresolved.search(name)):

@@ -89,6 +89,12 @@ def read_taxonomy(path):
     return tax
 
 
+# raxtax separates the ranks by commas, so a comma inside a name is escaped in its input, and with it
+# the escape character, so that read_raxtax gives every name back as it was.
+def raxtax_lineage(ranks):
+    return ','.join(rank.replace('%', '%25').replace(',', '%2C') for rank in ranks)
+
+
 def read_raxtax(path):
     """{sequence name: [(predicted lineage, confidence per rank), ...]} from raxtax.out.
     raxtax reports the full FASTA header (`name;tax=...;`) as the query."""
@@ -99,7 +105,8 @@ def read_raxtax(path):
             if not line:
                 continue
             query, lineage, confidences, _local_signal, _global_signal = line.split('\t')
-            hits[query.split(';', 1)[0]].append((lineage.split(','), [float(c) for c in confidences.split(',')]))
+            ranks = [rank.replace('%2C', ',').replace('%25', '%') for rank in lineage.split(',')]
+            hits[query.split(';', 1)[0]].append((ranks, [float(c) for c in confidences.split(',')]))
     return hits
 
 
